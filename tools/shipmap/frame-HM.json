@@ -1,0 +1,7 @@
+{
+  "_about": "How Royal drew Harmony's plans (profile 2396); see shipframe.py. gapDeck: the committed data was built with deck 7's gap between the banks.",
+  "source": "Harmony, deck plans for sailings from May 21, 2026",
+  "scale": "single",
+  "bankGap": [230, 244],
+  "gapDeck": 7
+}

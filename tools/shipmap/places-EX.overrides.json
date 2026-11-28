@@ -1,0 +1,20 @@
+{
+  "_about": "Hand-checked fixes for Explorer (profile 2372) after reading the label file and the rendered plans. Everything else is matched to the venue table automatically.",
+  "rename": [
+    {"text": "SAPPHIRE DINING ROOM", "venue": ["Sapphire Dining Room", "Main Dining Room {deck}"]},
+    {"text": "STAIRCASE ENTRANCE TO SLIDES", "venue": "The Perfect Storm Waterslides"}
+  ],
+  "kinds": {
+    "BAR": "bar",
+    "WHIRLPOOL": "whirlpool",
+    "WHIRLPOOLS": "whirlpool",
+    "SWIMMING POOL": "pool"
+  },
+  "split": [],
+  "add": [
+    {"venue": "Pool Deck", "deck": 11, "a": 150.0, "x": 0.0, "note": "not labeled on the plan; between the pool bar and the main pools"},
+    {"venue": "Main Pool", "deck": 11, "a": 161.3, "x": -6.7, "note": "the plan's port 'SWIMMING POOL' label beside the aft pools"},
+    {"venue": "Main Pool", "deck": 11, "a": 162.3, "x": 6.4, "note": "the plan's starboard 'SWIMMING POOL' label beside the aft pools"}
+  ],
+  "drop": []
+}

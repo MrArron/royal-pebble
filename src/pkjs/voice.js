@@ -32,7 +32,8 @@
 'use strict';
 
 var DATA = {
-  HM: require('./data/voice-HM')
+  HM: require('./data/voice-HM'),
+  EX: require('./data/voice-EX')
 };
 
 // ------------------------------------------------------------------ grammar

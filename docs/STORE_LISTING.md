@@ -57,9 +57,9 @@ ON THE PHONE (the app's settings page, works offline)
 
 SHIPS
 - Cruise lines: Royal Caribbean today. The app is built so other lines can be added later.
-- Ship GPS and voice directions (ships mapped so far): Harmony of the Seas.
+- Ship GPS and voice directions (ships mapped so far): Harmony of the Seas, Explorer of the Seas.
 - Every other Royal Caribbean ship gets everything else: schedule, alerts, my info and the directory by deck.
-- Want your ship mapped? The tools that mapped Harmony are in the project on GitHub, and pull requests adding ships are welcome.
+- Want your ship mapped? The tools that mapped these ships are in the project on GitHub, and pull requests adding ships are welcome.
 
 FREE AND OPEN SOURCE, FOREVER
 Royal Pebble is a free, open-source hobby project (MIT License). It will never charge money, sell a premium version, show ads or put features behind a paywall. The source code is on GitHub.
@@ -86,7 +86,7 @@ Notes on the text:
 ## 4. Release notes (first release)
 
 ```
-First appstore release. All-aboard countdown, today's schedule, starred-event alerts, ship directory, Ship GPS on Harmony of the Seas, voice questions and offline settings. Free and open source; not affiliated with Royal Caribbean.
+First appstore release. All-aboard countdown, today's schedule, starred-event alerts, ship directory, Ship GPS on Harmony and Explorer of the Seas, voice questions and offline settings. Free and open source; not affiliated with Royal Caribbean.
 ```
 
 Later releases: one or two plain sentences on what changed for the wearer,

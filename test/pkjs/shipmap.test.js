@@ -113,7 +113,7 @@ test('decks and ship names for the Help page', function() {
   assert.ok(decks.length > 10 && decks.indexOf(8) !== -1, decks.join(','));
   assert.deepStrictEqual(decks.slice().sort(function(a, b) { return a - b; }), decks, 'lowest first');
   assert.deepStrictEqual(map.decks('XX'), []);
-  assert.deepStrictEqual(map.shipNames(), ['Harmony of the Seas']);
+  assert.deepStrictEqual(map.shipNames(), ['Harmony of the Seas', 'Explorer of the Seas']);
 });
 
 test('a route is quick enough for the phone', function() {
@@ -196,6 +196,87 @@ test('restroom line and headers', function() {
   assert.strictEqual(text.fromHeader({kind: 'cabin', cabin: '8130'}), 'FROM YOUR CABIN');
   assert.strictEqual(text.fromHeader({kind: 'stop', venue: 'Royal Theater'}), 'FROM ROYAL THEATER');
   assert.strictEqual(text.fromHeader({kind: 'spoken', venue: 'Solarium'}, 'Solarium'), 'FROM SOLARIUM');
+});
+
+// --- Explorer (EX) -------------------------------------------------------
+
+var PEX = require('../../src/pkjs/data/places-EX');
+// Cabins from Royal's public plans, fore to aft on several decks.
+var EX_CABINS = ['2552', '3540', '6214', '6500', '7371', '7694', '9501', '9694', '1230', '1637', '1888', '1802'];
+// Reached only through a door the plans don't draw (conflicts-EX.json bow-deck-door).
+var EX_UNSURE = ['Observation Deck', 'Outdoor Deck'];
+
+test('EX: every venue spot is reachable from cabins on several decks, certainly but for the bow deck', function() {
+  EX_CABINS.forEach(function(c) {
+    var from = map.cabin('EX', c);
+    assert.ok(from, 'cabin ' + c);
+    Object.keys(PEX.venues).forEach(function(v) {
+      var r = map.route('EX', from, map.venue('EX', v));
+      assert.ok(r && r.steps.length && !r.approx, c + ' > ' + v);
+      assert.strictEqual(!!r.unsure, EX_UNSURE.indexOf(v) !== -1, c + ' > ' + v);
+    });
+  });
+});
+
+test('EX: closest restroom for every venue spot', function() {
+  Object.keys(PEX.venues).forEach(function(v) {
+    map.venue('EX', v).forEach(function(p) {
+      var r = map.restroom('EX', p);
+      assert.ok(r && !r.approx, v + ' deck ' + p.deck);
+    });
+  });
+  var sol = map.restroom('EX', map.venue('EX', 'Solarium Bar')[0]);
+  assert.strictEqual(sol.deck, 11);
+  assert.ok(sol.metres < 30, 'Solarium Bar restroom ' + sol.metres + ' m');
+});
+
+test('EX: decks 6-9 cross only at the ends and the lobbies, named from this ship\'s banks', function() {
+  // Behind the Promenade void: port to starboard goes by a lobby or an end block.
+  var r = map.route('EX', map.cabin('EX', '8280'), map.cabin('EX', '8580'));
+  var cross = r.steps.filter(function(s) { return s.do === 'cross'; });
+  assert.strictEqual(cross.length, 1);
+  assert.ok(/^(Forward|Aft) lobby$/.test(cross[0].at), cross[0].at);
+  var b = map.banks('EX');
+  assert.ok(Math.abs(cross[0].a - (cross[0].at === 'Aft lobby' ? b.aft : b.fwd)) < 12, String(cross[0].a));
+  assert.ok(r.metres > 60, 'not straight across the void: ' + r.metres);
+});
+
+test('EX: Main Dining Room floors, the three-deck dining room and the spa-to-slides walk', function() {
+  [3, 4, 5].forEach(function(n) {
+    var to = map.route('EX', map.cabin('EX', '7371'), map.venue('EX', 'Main Dining Room ' + n));
+    assert.strictEqual(to.to.deck, n);
+  });
+  assert.strictEqual(map.route('EX', map.cabin('EX', '6214'), map.venue('EX', 'Sapphire Dining Room')).to.deck, 5);
+  var r = map.route('EX', map.venue('EX', 'Vitality Spa')[0], map.venue('EX', 'FlowRider'));
+  assert.ok(r.metres > 150 && r.metres < 320, String(r.metres));
+});
+
+test('EX: step lines fit the watch, with no side words until confirmed', function() {
+  var banks = map.banks('EX');
+  ['m', 'ft', 'steps'].forEach(function(units) {
+    EX_CABINS.forEach(function(c) {
+      var from = map.cabin('EX', c);
+      Object.keys(PEX.venues).forEach(function(v) {
+        var r = map.route('EX', from, map.venue('EX', v));
+        text.steps(r, from, {units: units, banks: banks, name: v}).forEach(function(s, i, all) {
+          assert.ok(!/\b(port|stbd|starboard)\b/.test(s.text), s.text);
+          if (i < all.length - 1) {
+            assert.ok(s.text.length <= 22, c + ' > ' + v + ': ' + s.text);
+          }
+        });
+      });
+    });
+  });
+});
+
+test('EX: flip mirrors the sides', function() {
+  assert.strictEqual(map.cabin('EX', '8580').side, 'Port');
+  map.setFlip('EX', {all: true});
+  try {
+    assert.strictEqual(map.cabin('EX', '8580').side, 'Starboard');
+  } finally {
+    map.setFlip('EX', null);
+  }
 });
 
 // --- where routes start --------------------------------------------------

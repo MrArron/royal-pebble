@@ -1,0 +1,9 @@
+{
+  "_about": "How Royal drew Explorer's plans (profile 2372); see shipframe.py. Each deck is drawn to its own scale. The plans show no elevator lobby but the forward and aft ones.",
+  "source": "Explorer, deck plans profile 2372, sailings Apr 23, 2026 - Apr 16, 2027",
+  "scale": "per-deck",
+  "_about_oneBank": "Decks whose plan shows one lobby, and which bank it is. Deck 10: only the aft pair is drawn. Decks 13 and 14: judged to be the aft elevators (conflicts-EX.json upper-deck-lobby).",
+  "oneBank": {"10": "aft", "13": "aft", "14": "aft"},
+  "_about_matched": "Deck 15 shows no elevator: its two stair flights (centre y 178.4) are lined up on the inner pair on deck 14 (centre y 301.6), scaled by the ratio of the pairs' spacing (conflicts-EX.json skylight-chapel-spot).",
+  "matched": {"15": {"deck": 14, "deckY": 301.6, "y": 178.4, "scale": 0.671, "x": 65.3}}
+}

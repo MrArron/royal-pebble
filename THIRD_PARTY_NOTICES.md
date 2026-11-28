@@ -19,7 +19,7 @@ data. No third-party libraries are bundled.
 | Howard Hinnant's `days_from_civil` / `civil_from_days` ([date algorithms](https://howardhinnant.github.io/date_algorithms.html)) | Counting days without time zones, watch and phone | Public domain | Yes (reimplemented) |
 | [jdeath/CheckRoyalCaribbeanPrice](https://github.com/jdeath/CheckRoyalCaribbeanPrice) | Knowledge of Royal Caribbean's web endpoints, the public web-app `AppKey` and login client used in `src/pkjs/royal.js` | MIT, Copyright (c) 2025 jdeath (notice in [`LICENSE`](LICENSE)) | Yes (the endpoint and key values) |
 | Clay (Pebble's configuration library) | The idea of a local `data:` URL settings page; no Clay code is included | MIT | No |
-| Royal Caribbean's published deck plans (Harmony of the Seas) | Measured to build the venue table and Ship GPS map (`tools/shipmap/`) | Royal Caribbean's material; the app ships derived facts (positions, names), not the images | Derived data only (see `docs/STORE_READINESS.md` §3) |
+| Royal Caribbean's published deck plans (Harmony of the Seas, Explorer of the Seas) | Measured to build the venue tables and Ship GPS maps (`tools/shipmap/`) | Royal Caribbean's material; the app ships derived facts (positions, names), not the images | Derived data only (see `docs/STORE_READINESS.md` §3) |
 
 Watch fonts (Gothic, Bitham, LECO) are the firmware's system fonts and are
 not bundled.

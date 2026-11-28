@@ -588,7 +588,7 @@ cursor's pill when selected.
 
 The directory works on any ship with a venue table. The Ship GPS (distances,
 restrooms, routes) needs a ship map, measured from Royal's deck plans
-(`tools/shipmap/`); Harmony is the only mapped ship. The phone builds every
+(`tools/shipmap/`); Harmony and Explorer are the mapped ships. The phone builds every
 page and sends one at a time, so this needs the phone nearby; without it:
 `Connect your phone` / `Select tries again`.
 
@@ -742,7 +742,7 @@ again`, `Voice isn't available`. Byte limits: `WATCH_PROTOCOL.md`, Voice.
 **Phone:** fixed commands first (`src/pkjs/voicecard.js`), then the matcher
 (`src/pkjs/voice.js`): command and category words live only in its `GRAMMAR`;
 venue names, aliases and mishearings only in the generated lexicon
-`src/pkjs/data/voice-HM.js` (`tools/voice/`). Every card starts with `HEARD`,
+`src/pkjs/data/voice-<SHIP>.js` (`tools/voice/`). Every card starts with `HEARD`,
 so the user sees what was heard and matched before anything happens. Matcher
 decisions D1-D22 are in the Phase 5 voice plan (kept outside the repo);
 the behavior they produce is below.
@@ -1119,7 +1119,9 @@ period is 60 minutes today. Make it longer if you like.`
   time, **Evening reminder to reserve** time, ship clock note, device label,
   **Test alerts** (§8.6).
 - **Map check** (mapped ships): one row per open conflict
-  (`tools/shipmap/conflicts-HM.json`) with what each source says, answered
+  (`tools/shipmap/conflicts-<SHIP>.json`) with what each source says (website
+  plans, then the Royal app, other web pages and the schedule where an entry
+  has them), answered
   `website right` / `app right` / `neither` / `not checked`, an optional
   where and a note; `Flagged on watch – add details` rows; `Found by the app`
   rows; **Add a problem**; **Copy notes**; Clear notes. Brief: "Map check".

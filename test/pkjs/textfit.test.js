@@ -194,21 +194,32 @@ function lineInfo(page) {
   });
 }
 
+// The same on Explorer (a made-up use of a plan cabin).
+var ECTX = JSON.parse(JSON.stringify(PCTX));
+ECTX.bundle.ship = {code: 'EX', name: 'Explorer of the Seas'};
+ECTX.bundle.schedule.venues = ['Studio B', 'The Palace Theatre'];
+ECTX.settings.me = {deck: 'Deck 7', stateroom: '7214'};
+ECTX.now = PCTX.now;
+
 function pages(round) {
   var out = [];
-  var n = directory.places('HM').length;
-  for (var i = 0; i < n; i++) {
-    var ref = directory.REF_PLACE + i;
-    out.push({tag: 'place ' + i, page: pagelines.placeLines(directory.buildPage(ref, PCTX), {round: round})});
-    [false, true].forEach(function(rest) {
-      out.push({tag: 'route ' + i + (rest ? ' restroom' : ''), page: pagelines.routeLines(directory.routePage(ref, rest, PCTX), {round: round})});
+  [['HM', PCTX], ['EX', ECTX]].forEach(function(s) {
+    var ship = s[0], ctx = s[1];
+    var n = directory.places(ship).length;
+    for (var i = 0; i < n; i++) {
+      var ref = directory.REF_PLACE + i;
+      out.push({tag: ship + ' place ' + i, page: pagelines.placeLines(directory.buildPage(ref, ctx), {round: round})});
+      [false, true].forEach(function(rest) {
+        out.push({tag: ship + ' route ' + i + (rest ? ' restroom' : ''),
+                  page: pagelines.routeLines(directory.routePage(ref, rest, ctx), {round: round})});
+      });
+    }
+    [1, 2].forEach(function(b) {
+      out.push({tag: ship + ' bank ' + b, page: pagelines.placeLines(directory.buildPage(directory.REF_BANK + b, ctx), {round: round})});
     });
-  }
-  [1, 2].forEach(function(b) {
-    out.push({tag: 'bank ' + b, page: pagelines.placeLines(directory.buildPage(directory.REF_BANK + b, PCTX), {round: round})});
+    out.push({tag: ship + ' event route', page: pagelines.routeLines(
+      directory.eventRoutePage({start: 1440 + 20 * 60, venue: 'Studio B'}, ctx), {round: round})});
   });
-  out.push({tag: 'event route', page: pagelines.routeLines(directory.eventRoutePage({start: 1440 + 20 * 60, venue: 'Studio B'}, PCTX),
-                                                           {round: round})});
   return out;
 }
 
@@ -217,7 +228,7 @@ test('pages: no line over its buffer or box, both platforms', function() {
     var round = textfit.budgetOf(platform).round;
     var b = textfit.budgetOf(platform);
     var all = pages(round);
-    assert.ok(all.length > 250, 'every place on the ship, place page and routes');
+    assert.ok(all.length > 400, 'every place on both ships, place page and routes');
     var cut = 0;
     all.forEach(function(p) {
       lineInfo(p.page).forEach(function(l) {

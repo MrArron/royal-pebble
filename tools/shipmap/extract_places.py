@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """Find venues, elevator lobbies, stairwells and restrooms on Royal's deck-plan SVGs.
 
-Usage: python extract_places.py <svg_dir> <ship_code> <ship_length_m> <out_dir>
-Needs: playwright (Chromium), opencv-python, pytesseract + tesseract.
+Usage: python extract_places.py <svg_dir> <ship_code> <ship_length_m> <out_dir> [labels.json]
+Needs: playwright (Chromium), opencv-python, and pytesseract + tesseract unless
+a hand-read label file is given.
 
 Venue labels on the plans are drawn as letter outlines, not text. So this
 script measures every letter in the browser, groups letters into labels, reads
 each label with OCR, and places it in the same ship frame as the cabins
 (tools/shipmap/extract_cabins.py): a = metres aft of the bow, x = metres from the
 centreline (negative = port).
+
+With a hand-read file (tools/shipmap/labels-<SHIP>.json, {"decks": {"5": [[a, x,
+text], ...]}}) nothing is read by OCR: each letter group takes the text of the
+entry within 2 m of it, other groups (symbols) stay blank, and an entry that
+matches no group stops the build.
 
 Writes to out_dir:
   labels.json      every label found: deck, OCR text, confidence, a, x, size
@@ -19,11 +25,10 @@ import json, os, re, sys
 
 import cv2
 import numpy as np
-import pytesseract
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from extract_cabins import elevator_banks  # noqa: E402
+from shipframe import Frame, launch, load_decks  # noqa: E402
 
 K = 14            # pixels per SVG unit when rendering for OCR
 GAP = float(os.environ.get("GAP", "0.9"))  # letters closer than 2*GAP units belong to one label
@@ -31,7 +36,7 @@ STAIR_FILL = '#E5CC93'
 
 MEASURE = r'''() => {
   const bb = el => { const b = el.getBBox(); return [b.x, b.y, b.width, b.height]; };
-  const sym = document.getElementById('SYMBOLS_AND_VENUES');
+  const sym = document.getElementById('SYMBOLS_AND_VENUES') || document.getElementById('VENUES_AND_SYMBOLS');
   const icons = document.getElementById('ICONS');
   const glyphs = sym ? [...sym.children].map(bb) : [];
   const iconBoxes = icons ? [...icons.children].map(bb) : [];
@@ -69,6 +74,7 @@ def union_boxes(boxes, gap):
 
 def ocr(crop):
     """Best reading over the four orientations: (text, confidence)."""
+    import pytesseract
     best = ('', -1.0)
     for rot in (cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE, None, cv2.ROTATE_180):
         img = crop if rot is None else cv2.rotate(crop, rot)
@@ -88,40 +94,24 @@ def ocr(crop):
 def main():
     svg_dir, ship, length_m, out_dir = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]
     os.makedirs(os.path.join(out_dir, 'review'), exist_ok=True)
-    decks = {}
-    for f in os.listdir(svg_dir):
-        m = re.fullmatch(r'deck-(\d+)\.svg', f)
-        if m:
-            decks[int(m.group(1))] = open(os.path.join(svg_dir, f), encoding='utf-8').read()
+    hand = None
+    if len(sys.argv) > 5:
+        hand = json.load(open(sys.argv[5], encoding='utf-8'))['decks']
+    decks = load_decks(svg_dir)
 
     # Ship frame, same rules as extract_cabins.py.
-    info = {}
-    for d, svg in decks.items():
-        vb = list(map(float, re.search(r'viewBox="([^"]*)"', svg).group(1).split()))
-        info[d] = {'vb': vb, 'banks': elevator_banks(svg)}
-    gap = next(i['banks'][1] - i['banks'][0] for i in info.values() if i['banks'][0] is not None)
-    for d in sorted(info):
-        f, a = info[d]['banks']
-        if f is None and a is not None:
-            f = a - gap
-        if f is None:
-            below = max(k for k in info if k < d and info[k].get('fwd') is not None)
-            f = info[below]['fwd'] + (info[d]['vb'][1] - info[below]['vb'][1])
-        info[d]['fwd'] = f
-    ref = max(info, key=lambda d: info[d]['vb'][3])
-    scale = length_m / (info[ref]['vb'][3] - 4.0)
-    bow_to_fwd = (info[ref]['fwd'] - (info[ref]['vb'][1] + 2.0)) * scale
+    frame = Frame(decks, length_m, ship)
+    info = frame.info
 
     def A(d, y):
-        return round((y - info[d]['fwd']) * scale + bow_to_fwd, 1)
+        return round(frame.A(d, y), 1)
 
     def X(d, x):
-        v = info[d]['vb']
-        return round((x - (v[0] + v[2] / 2)) * scale, 1)
+        return round(frame.X(d, x), 1)
 
     labels, stairs = [], []
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p)
         page = browser.new_page()
         for d in sorted(decks):
             svg = decks[d]
@@ -139,31 +129,42 @@ def main():
             img = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_GRAYSCALE)
             review = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
 
+            unread = list(hand.get(str(d), [])) if hand is not None else None
             for g in union_boxes(meas['glyphs'], GAP):
                 x, y, bw, bh = g['box']
                 px0, py0 = int((x - vb[0]) * K) - 6, int((y - vb[1]) * K) - 6
                 px1, py1 = int((x + bw - vb[0]) * K) + 6, int((y + bh - vb[1]) * K) + 6
-                crop = img[max(0, py0):py1, max(0, px0):px1]
-                text, conf = ocr(crop) if crop.size else ('', -1)
+                if hand is None:
+                    crop = img[max(0, py0):py1, max(0, px0):px1]
+                    text, conf = ocr(crop) if crop.size else ('', -1)
+                else:
+                    at = (A(d, y + bh / 2), X(d, x + bw / 2))
+                    near = sorted((abs(e[0] - at[0]) + abs(e[1] - at[1]), i) for i, e in enumerate(unread))
+                    text, conf = '', 0
+                    if near and near[0][0] <= 2.0:
+                        text, conf = unread.pop(near[0][1])[2], 100
                 lab = {'id': len(labels), 'deck': d, 'text': text, 'conf': round(conf),
                        'a': A(d, y + bh / 2), 'x': X(d, x + bw / 2),
-                       'len_m': round(bh * scale, 1), 'wide_m': round(bw * scale, 1), 'parts': g['parts']}
+                       'len_m': round(bh * frame.mpu(d), 1), 'wide_m': round(bw * frame.mpu(d), 1), 'parts': g['parts']}
                 labels.append(lab)
                 cv2.rectangle(review, (px0, py0), (px1, py1), (0, 0, 255), 2)
                 cv2.putText(review, str(lab['id']), (px0, max(12, py0 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+            if unread:
+                sys.exit('deck %d: no letters at these hand-read labels: %s' % (d, unread))
             for s in meas['stairs']:
                 stairs.append({'deck': d, 'a': A(d, s[1] + s[3] / 2), 'x': X(d, s[0] + s[2] / 2),
-                               'len_m': round(s[3] * scale, 1), 'wide_m': round(s[2] * scale, 1)})
+                               'len_m': round(s[3] * frame.mpu(d), 1), 'wide_m': round(s[2] * frame.mpu(d), 1)})
             for ib in meas['iconBoxes']:
                 if 8 <= ib[2] <= 10 and 8 <= ib[3] <= 10:   # the round venue-type badges
                     labels.append({'id': len(labels), 'deck': d, 'text': '(icon)', 'conf': 100,
                                    'a': A(d, ib[1] + ib[3] / 2), 'x': X(d, ib[0] + ib[2] / 2),
-                                   'len_m': round(ib[3] * scale, 1), 'wide_m': round(ib[2] * scale, 1), 'parts': 1})
+                                   'len_m': round(ib[3] * frame.mpu(d), 1), 'wide_m': round(ib[2] * frame.mpu(d), 1),
+                                   'parts': 1})
             cv2.imwrite(os.path.join(out_dir, 'review', 'deck-%d.png' % d), cv2.rotate(review, cv2.ROTATE_90_CLOCKWISE))
             print('deck %d: %d labels' % (d, sum(1 for l in labels if l['deck'] == d and l['text'] != '(icon)')))
         browser.close()
 
-    json.dump({'ship': ship, 'scale': scale, 'banks': {'fwd': round(bow_to_fwd, 1), 'aft': round(bow_to_fwd + gap * scale, 1)},
+    json.dump({'ship': ship, 'scale': frame.scale, 'banks': {'fwd': round(frame.banks[0], 1), 'aft': round(frame.banks[1], 1)},
                'labels': labels, 'stairSteps': stairs}, open(os.path.join(out_dir, 'labels.json'), 'w'), indent=1)
 
 
