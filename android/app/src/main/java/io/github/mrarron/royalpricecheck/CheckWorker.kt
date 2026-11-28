@@ -23,15 +23,24 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(c, "prices", "background check skipped: on board")
             return@withContext Result.success()
         }
+        // Nothing booked now or later: no background check, unless a sailing's fare is watched (CheckGate).
+        val gate = gate(c)
+        if (gate.mode == io.github.mrarron.royalpebble.settings.CheckGate.Mode.SKIP) {
+            io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(c, "prices", "background check skipped: ${gate.why}")
+            return@withContext Result.success()
+        }
+        val watchesOnly = gate.mode == io.github.mrarron.royalpebble.settings.CheckGate.Mode.SAILING_WATCHES_ONLY
+        io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(c, "prices", "background check: " +
+            (if (watchesOnly) "sailing watches only (no sign-in)" else "full") + ", ${gate.why}")
         if (Prefs.useLatestScript(c)) PythonBridge.updateScript(c) // keeps the old copy on failure
         // The schedule refresh goes first when it's due (ScheduleRefresh: its own switch and limits), so the price
         // check below reuses its sign-in (RoyalSync.signIn): one sign-in to Royal for the whole background run.
-        runCatching { io.github.mrarron.royalpricecheck.cruise.ScheduleRefresh.runIfDue(c) }.onFailure {
+        if (!watchesOnly) runCatching { io.github.mrarron.royalpricecheck.cruise.ScheduleRefresh.runIfDue(c) }.onFailure {
             io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(c, "schedule", "background refresh failed unexpectedly (${it::class.java.simpleName})")
         }
         val previous = Prefs.loadLastResult(c)
         val log = ArrayList<String>()
-        val result = runCatching { PythonBridge.run(c) { log.add(it) } }
+        val result = runCatching { PythonBridge.run(c, watchesOnly) { log.add(it) } }
             .getOrElse { RunResult.failure("${it::class.java.simpleName}: ${it.message}") }
         Prefs.saveLast(c, result, log)
         // Price watches, phone notifications and watch alerts; held during quiet hours.
@@ -42,6 +51,26 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     companion object {
         private const val NAME = "periodic-price-check"
+
+        /**
+         * What a background check does now (CheckGate): the bookings the last full check saw and the kept sailings
+         * with booking details, against the sailing watches. A sailing-watches-only check saves no bookings, which
+         * is fine: it only runs when none of them is current or future. Pull down (a full check) finds new ones.
+         */
+        fun gate(c: Context): io.github.mrarron.royalpebble.settings.CheckGate.Decision {
+            val last = Prefs.loadLastResult(c)
+            val fromCheck = last?.takeIf { it.ok || it.bookings.isNotEmpty() }?.bookings?.map {
+                io.github.mrarron.royalpebble.settings.CheckGate.Booked(it.sailDate, it.nights)
+            }
+            val kept = runCatching {
+                io.github.mrarron.royalpricecheck.cruise.CruiseHome.store(c.applicationContext as android.app.Application).sailings()
+                    .filter { it.sailing.hasBooking }
+                    .map { io.github.mrarron.royalpebble.settings.CheckGate.Booked(it.sailing.lastDate ?: it.sailing.sailDate, null) }
+            }.getOrDefault(emptyList())
+            val booked = if (fromCheck == null && kept.isEmpty()) null else fromCheck.orEmpty() + kept
+            return io.github.mrarron.royalpebble.settings.CheckGate.decide(booked,
+                Prefs.priceWatches(c).count { it.isSailing }, java.time.LocalDate.now())
+        }
 
         /** Prices > Checks > Run a background check now: the same work, once, for testing. */
         fun runOnce(c: Context) {

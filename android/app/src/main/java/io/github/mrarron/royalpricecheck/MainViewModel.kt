@@ -276,6 +276,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return null
     }
 
+    /**
+     * Adds a watch on a sailing's cruise fare from a royalcaribbean.com booking link (the page after choosing the
+     * cabin type), for a sailing not booked yet. [priceNow] is optional, as for item watches. Returns an error to
+     * show, or null. Background checks keep pricing it even when nothing is booked (CheckGate).
+     */
+    fun addSailingWatch(link: String, priceNow: String, rule: WatchRule, percent: String, target: String): String? {
+        val l = io.github.mrarron.royalpebble.alerts.CruiseLink.parse(link)
+            ?: return "Paste the booking page's link from royalcaribbean.com: choose the sailing and the cabin type there, then copy the link (it has shipCode, sailDate and packageCode in it)."
+        fun num(t: String) = t.trim().removePrefix("$").replace(",", "").toDoubleOrNull()
+        val base = num(priceNow)?.takeIf { it > 0 }
+        val pct = num(percent) ?: 0.0
+        val tgt = num(target) ?: 0.0
+        if (rule == WatchRule.PERCENT && (pct <= 0 || pct >= 100)) return "Enter a percent between 1 and 99."
+        if (rule == WatchRule.BELOW && tgt <= 0) return "Enter your price."
+        if (java.time.LocalDate.parse(l.sailDate).isBefore(java.time.LocalDate.now())) return "That sailing has already left."
+        val all = Prefs.priceWatches(ctx)
+        if (all.any { it.isSailing && it.code == l.code && it.shipCode == l.shipCode && it.sailDate == l.sailDate }) return "You already watch this sailing's fare."
+        val shipName = io.github.mrarron.royalpricecheck.cruise.CruiseHome.store(ctx).ships(maxAgeMs = Long.MAX_VALUE)?.firstOrNull { it.first == l.shipCode }?.second ?: l.shipCode
+        val w = PriceWatch(
+            id = java.util.UUID.randomUUID().toString().take(8),
+            name = io.github.mrarron.royalpebble.alerts.SailingWatches.name(shipName, l),
+            prefix = l.packageCode, product = l.category ?: "None", shipCode = l.shipCode, sailDate = l.sailDate,
+            rule = rule, percent = pct, target = tgt, baseline = base, createdAt = System.currentTimeMillis(),
+            kind = PriceWatch.KIND_SAILING, url = l.url,
+        )
+        Prefs.setPriceWatches(ctx, all + w)
+        io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(ctx, "watches", "added sailing fare watch ${l.shipCode} ${l.sailDate} " +
+            "(${w.code}, ${l.roomType ?: "cabin type not in link"}, ${l.adults}+${l.children} guests, ${w.rule.code}" +
+            "${if (base != null) ", starting price typed" else ", starting price from next check"})")
+        refreshAlerts()
+        return null
+    }
+
     /** What can be watched without a link: the schedule's shore excursions plus the loaded Cruise Planner items (docs/DESIGN.md, Price watches). */
     fun watchCandidates(): List<io.github.mrarron.royalpebble.alerts.WatchCandidate> {
         val bundle = io.github.mrarron.royalpricecheck.cruise.CruiseHome.store(ctx).bundle()

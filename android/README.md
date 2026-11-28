@@ -79,6 +79,10 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   `tools/store/gen_launcher_icon.py`), `mipmap-anydpi-v26/ic_launcher*.xml`.
 - Background price checks pause while On board (log line `prices  background check skipped: on board`)
   unless Prices > Checks > **Keep checking while on board** is on.
+- With no current or future sailing booked, background checks don't run (`CheckGate`, log line `prices
+  background check skipped: no current or future sailing booked and no sailing watch`); with a sailing fare
+  watch they price only those watches, anonymously (`PythonBridge.run(watchesOnly = true)`: the runtime config
+  keeps `cruises` and drops `accountInfo` and `watchList`). Pull down always runs the full check.
 - **Also refresh the schedule** (Prices > Checks, on; 1.6.26, `cruise/ScheduleRefresh.kt`, rules in
   `royal/.../settings/RefreshRules.kt`): after each background price check, Download with login for the saved
   sailing with the remembered Royal Caribbean login, then star reconciling and a push to the watch (when the app
@@ -133,6 +137,10 @@ button; a changed check-in label; a failed check).
   is not changed) and `rcp_runner.summarize` returns their rows as `watched`, not as drops. The app
   decides when one alerts: **Any drop** below the price when the watch was set (default), **% below**
   that price, or **Below my price**. The price when set is the one you type, or the next check's.
+  A **sailing fare watch** (Watch a sailing's fare, or Share a royalcaribbean.com booking link) is a
+  `PriceWatch` with `kind = sailing` and the link (`CruiseLink`): it goes to the runtime config's `cruises`
+  (`PriceWatches.cruiseJson`, priced by the script without a login) and comes back as `cruiseWatched`
+  rows (`cabin_fare`, no reservation, matched on ship, sail date and `<packageCode>/<category>`).
   A further drop alerts again; a price back above the trigger is forgotten.
 - **Mute**: the notification's Mute button, Prices > Summary's Mute on a drop, or Mute on a watch's
   card. Muted alerts go to neither the phone nor the watch; Prices > Watches lists them with

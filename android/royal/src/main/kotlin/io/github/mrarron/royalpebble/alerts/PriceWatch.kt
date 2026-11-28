@@ -58,8 +58,17 @@ data class PriceWatch(
     /** The script's status for the last check ("priced", "not_available_for_passenger", ...) or "not checked yet". */
     val lastStatus: String = NOT_CHECKED,
     val lastCheckedAt: Long = 0,
+    /**
+     * [KIND_ITEM] (a Cruise Planner item) or [KIND_SAILING]: a sailing's cruise fare, watched before booking from a
+     * royalcaribbean.com booking link ([url]). For a sailing, [prefix] is the link's package code and [product] its
+     * cabin category, as the price script names the fare (`<packageCode>/<category>`); [shipCode] and [sailDate]
+     * are the link's, and there is never a booking.
+     */
+    val kind: String = KIND_ITEM,
+    val url: String = "",
 ) {
     val code: String get() = "$prefix/$product"
+    val isSailing: Boolean get() = kind == KIND_SAILING
     /** True when [shipCode] and [sailDate] (the sailing's `YYYY-MM-DD`) name the sailing of a booking row. */
     fun onSailing(rowShip: String, rowSailDate: String): Boolean {
         if (shipCode.isBlank() || sailDate.isBlank() || rowShip.isBlank() || rowSailDate.isBlank()) return true
@@ -100,6 +109,8 @@ data class PriceWatch(
 
     companion object {
         const val NOT_CHECKED = "not checked yet"
+        const val KIND_ITEM = "item"
+        const val KIND_SAILING = "sailing"
         fun round2(v: Double) = Math.round(v * 100.0) / 100.0
         fun trimNumber(v: Double) = if (v == Math.floor(v)) v.toLong().toString() else v.toString()
     }
@@ -128,6 +139,8 @@ data class WatchHit(
     val rule: WatchRule,
     val currency: String,
     val reservationId: String,
+    /** A sailing's cruise fare (book it on royalcaribbean.com), not a Cruise Planner item. */
+    val sailing: Boolean = false,
 ) {
     val key: String get() = "watch|$watchId|$price"
     val muteKey: String get() = "watch|$watchId"
@@ -175,11 +188,25 @@ object PriceWatches {
     fun hits(watches: List<PriceWatch>, muted: Set<String>): List<WatchHit> = watches.mapNotNull { w ->
         val p = w.lastPrice ?: return@mapNotNull null
         if (w.muteKey in muted || !w.isHit(p)) return@mapNotNull null
-        WatchHit(w.id, w.name.ifBlank { w.code }, p, w.baseline, w.triggerPrice()!!, w.rule, w.currency, w.reservationId)
+        WatchHit(w.id, w.name.ifBlank { w.code }, p, w.baseline, w.triggerPrice()!!, w.rule, w.currency, w.reservationId, w.isSailing)
     }
 
+    /** True when any watch is on a sailing's fare (those are checked even with nothing booked). */
+    fun anySailing(watches: List<PriceWatch>): Boolean = watches.any { it.isSailing }
+
+    /** What rcp_runner's `run(..., app_cruises_json)` takes: the sailing watches, as the script's `cruises`. */
+    fun cruiseJson(watches: List<PriceWatch>): String = JsonArray(watches.filter { it.isSailing && it.url.isNotBlank() }.map { w ->
+        JsonObject(mapOf(
+            "url" to JsonPrimitive(w.url),
+            "price" to JsonPrimitive(w.scriptPrice()),
+            "ship" to JsonPrimitive(w.shipCode),
+            "sailDate" to JsonPrimitive(w.sailDate.replace("-", "")),
+            "code" to JsonPrimitive(w.code),
+        ))
+    }).toString()
+
     /** What rcp_runner's `run(..., app_watches_json)` takes. */
-    fun scriptJson(watches: List<PriceWatch>): String = JsonArray(watches.map { w ->
+    fun scriptJson(watches: List<PriceWatch>): String = JsonArray(watches.filter { !it.isSailing }.map { w ->
         JsonObject(buildMap {
             put("name", JsonPrimitive(w.name.ifBlank { w.code }))
             put("prefix", JsonPrimitive(w.prefix))
@@ -213,6 +240,10 @@ object PriceWatches {
             put("currency", JsonPrimitive(w.currency))
             put("lastStatus", JsonPrimitive(w.lastStatus))
             put("lastCheckedAt", JsonPrimitive(w.lastCheckedAt))
+            if (w.isSailing) {
+                put("kind", JsonPrimitive(w.kind))
+                put("url", JsonPrimitive(w.url))
+            }
         })
     }).toString()
 
@@ -242,9 +273,62 @@ object PriceWatches {
                     currency = s("currency") ?: "USD",
                     lastStatus = s("lastStatus") ?: PriceWatch.NOT_CHECKED,
                     lastCheckedAt = (o["lastCheckedAt"] as? JsonPrimitive)?.longOrNull ?: 0,
+                    kind = s("kind") ?: PriceWatch.KIND_ITEM,
+                    url = s("url") ?: "",
                 )
             }
         }.getOrDefault(emptyList())
+    }
+}
+
+/**
+ * A royalcaribbean.com booking link for a sailing not booked yet: the page you reach after choosing the cabin
+ * type (it has `shipCode`, `sailDate`, `packageCode` and the category `r0f` in it), as jdeath's price script
+ * takes it for a `cruises` watch. [category] is null when the link has none (the script then names the fare
+ * `<packageCode>/None`).
+ */
+data class CruiseLink(
+    val url: String,
+    val shipCode: String,
+    /** `YYYY-MM-DD`. */
+    val sailDate: String,
+    val packageCode: String,
+    val category: String?,
+    /** The cabin type as the link says it (`BALCONY`, `INTERIOR`...), or null. */
+    val roomType: String?,
+    val adults: Int,
+    val children: Int,
+) {
+    /** The fare's name in the price script's history: `<packageCode>/<category>`. */
+    val code: String get() = "$packageCode/${category ?: "None"}"
+
+    companion object {
+        private val URL = Regex("""https://(?:www\.)?royalcaribbean\.com/\S+""", RegexOption.IGNORE_CASE)
+
+        /** Finds the link anywhere in [text]; null unless it is royalcaribbean.com with a ship, sail date and package. */
+        fun parse(text: String?): CruiseLink? {
+            if (text.isNullOrBlank()) return null
+            val url = URL.find(text)?.value?.trimEnd('.', ',', ')', '"', '\'') ?: return null
+            val q = url.substringAfter('?', "").substringBefore('#')
+            if (q.isEmpty()) return null
+            val params = q.split('&').mapNotNull { p ->
+                val i = p.indexOf('=')
+                if (i <= 0) null else p.substring(0, i) to java.net.URLDecoder.decode(p.substring(i + 1), "UTF-8")
+            }.toMap()
+            val ship = params["shipCode"]?.trim()?.uppercase()?.takeIf { it.matches(Regex("[A-Z]{2}")) } ?: return null
+            val pkg = params["packageCode"]?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val date = params["sailDate"]?.trim()?.let { normalizeDate(it) } ?: return null
+            return CruiseLink(url, ship, date, pkg, params["r0f"]?.trim()?.takeIf { it.isNotEmpty() },
+                (params["cabinClassType"] ?: params["r0d"])?.trim()?.takeIf { it.isNotEmpty() },
+                params["r0a"]?.toIntOrNull() ?: 2, params["r0c"]?.toIntOrNull() ?: 0)
+        }
+
+        private fun normalizeDate(d: String): String? {
+            val digits = d.filter { it.isDigit() }
+            if (digits.length != 8) return null
+            val iso = "${digits.substring(0, 4)}-${digits.substring(4, 6)}-${digits.substring(6, 8)}"
+            return runCatching { java.time.LocalDate.parse(iso).toString() }.getOrNull()
+        }
     }
 }
 

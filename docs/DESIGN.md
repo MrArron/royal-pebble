@@ -859,7 +859,21 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   Planner link, optional name, optional price now, `Any drop` / `% below` /
   `Below my price` chips, adult or child price), then a card per watch (rule,
   price now, `below your trigger` in the primary colour, last check, Mute or
-  Unmute, Remove), then **Muted booked-item alerts** with Unmute. Sharing a
+  Unmute, Remove), then **Muted booked-item alerts** with Unmute.
+  **Watch a sailing's fare** (top of the page): for a sailing not booked yet, the price checker's original job.
+  Paste the royalcaribbean.com booking page's link (after choosing the sailing and cabin type; it carries
+  `shipCode`, `sailDate`, `packageCode` and the category `r0f`), optional price now and the same rule chips,
+  then **Watch this fare**. Sharing such a link to the app fills this form (a Cruise Planner link still fills
+  the item form). Its card reads `Sailing fare · <ship> <date> <cabin> <category> fare`; statuses include
+  *not for sale* and *no price data*. A hit is the usual notification and watch NOTICE, worded `Sailing
+  fare: ...` with `Book it on royalcaribbean.com`. The app hands these to the price script as its own
+  `cruises` entries (priced without signing in), never touching `config.yaml`.
+  **Background check gate** (`CheckGate`): with no current or future sailing booked (the last check's
+  bookings plus kept sailings with booking details), a background check asks Royal nothing (`prices
+  background check skipped: no current or future sailing booked and no sailing watch`), unless a sailing fare
+  is watched, when it prices only those, without signing in (`background check: sailing watches only (no
+  sign-in), ...`). The first check ever runs in full, and pull down always does, which is how a new booking
+  is found. Sharing a
   Cruise Planner link to the app opens this page with the link filled in. The
   Trip screen's price glance counts watches and those below their trigger.
   A watch belongs to the sailing it was set from (the downloaded cruise: ship and
