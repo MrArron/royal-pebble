@@ -118,6 +118,10 @@
     {"id": "laser-tag-spot", "kind": "venue spot", "venues": ["Laser Tag"], "status": "open",
      "svg": "not on the plans",
      "app": "Laser Tag on deck 4, starboard of Studio B opposite the Art Gallery (about a 165, x 16)",
-     "using": "app", "check": "Where is Laser Tag, and where is its entrance?"}
+     "using": "app", "check": "Where is Laser Tag, and where is its entrance?"},
+    {"id": "svg-refetch-cabins", "kind": "cabin spot", "deck": 14, "status": "open",
+     "svg": "fetched again 2026-11-28 (same profile 2396): cabin 11677 added on deck 11 (a 258, x 13.3), and forward cabins on deck 14 moved, mostly by about 1 m, 14146 by about 6 m (a 81.1 to 87.5)",
+     "app": "not compared",
+     "using": "the earlier scrape", "check": "Is there a cabin 11677 on deck 11, and is 14146 beside 14144 or further aft?"}
   ]
 }
