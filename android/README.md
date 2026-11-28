@@ -48,8 +48,22 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   Background runs do the schedule refresh first (when due) and then the check, on the same sign-in.
 - **One Royal sync** (`RoyalSync.kt`): the refresh, Trip's Download and the background schedule refresh share
   one path for the schedule, booking details and the Cruise Planner list, kept in one place (`CruiseStore` and
-  the planner list in `Prefs`), with fetch times in `royal_sync` shown on Trip and Prices. Log line
+  the planner list in `Prefs`, one per sailing), with fetch times in `royal_sync` shown on Trip and Prices. Log line
   `sync  <who>: ..., one sign-in|reused sign-in, N ms` or `sync  <who>: skipped, ... downloaded N min ago`.
+  With a login the bookings list is read once per download and serves the booking details, the planner list and
+  **added from your bookings** (`DownloadService.addBooked`, `CruiseStore.missingBooked`/`saveAdded`): the
+  account's other booked sailings not on the phone, not ended and not removed are kept (two at most a time,
+  Trip download and pull down only, never shown on their own). `sailings/marks.txt` beside the kept sailings
+  remembers removed, added and past ones; `CruiseStore.archiveEnded` (`cruise/SailingUpkeep.kt`, at app start,
+  each background check and after a removal) moves ended sailings to Past sailings and shows the soonest one
+  still to come when the shown one ended. A planner category that fails is asked once more
+  (`RoyalClient.RETRY_PAUSE_MS`), then keeps the sailing's last good copy (`RoyalCatalog.keepGood`, shown as
+  *partial*).
+- **Watch pushes** go through `PushCoalescer` (in `:royal`): saves in quick succession become one push 1.5 s
+  after the last (5 s after the first at most).
+- **Shared log, personal details hidden** (`watch/.../LogRedact.kt`, secrets from `LogSecrets.kt`; Settings >
+  Watch and logs > Hide personal details, on by default): emails, guest names and loyalty, booking and
+  stateroom numbers in the exported file become `[email]`, `[name]`, `[number]`.
 - **App updates** (Settings > About, 1.6.31; `AppUpdate.kt`, rules in `royal/.../update/UpdateCheck.kt`): Check
   for updates asks GitHub's `releases/latest` for MrArron/royal-pebble (one anonymous request, no account or
   cruise data) and compares the release tag with the Royal Pebble version bundled in the app (the APK's own

@@ -15,6 +15,8 @@ import java.util.concurrent.TimeUnit
 class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val c = applicationContext
+        // Ended sailings move to Past sailings, and the shown one follows the soonest still to come.
+        io.github.mrarron.royalpricecheck.cruise.SailingUpkeep.run(c, "background check")
         if (!Prefs.hasConfig(c)) return@withContext Result.success()
         // On board the cruise planner's prices rarely matter and there's often no internet: skip, unless asked.
         if (AppPhase.current(c) == io.github.mrarron.royalpebble.settings.TripPhase.Phase.ONBOARD && !AppPhase.checksAtSea(c)) {

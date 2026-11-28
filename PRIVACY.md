@@ -54,7 +54,10 @@ they may log the request like any visit to their site.
   opened, alerts fired, event titles, cabin details for the map check). They
   stay on your phone and leave it only if you copy or share them yourself.
   The usage log can be turned off on the Me tab. Treat a shared copy as
-  private: it can hold your cabin number.
+  private: it can hold your cabin number. The Android app's log file hides
+  emails, guest names and loyalty, booking and stateroom numbers unless you
+  turn off **Hide personal details** (Settings > Watch and logs); it still
+  names your ship, dates and events.
 - **Price watches** in the Android app (the item links you add, their prices,
   and which alerts you muted) stay in the app's storage on your phone. So does
   the Cruise Planner list the picker loads (item names, ids and listed prices;

@@ -120,11 +120,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         io.github.mrarron.royalpebble.alerts.SailingView.selected(sailingOptions(), selectedSailingKey)
 
     init {
+        // A sailing that ended moves to Past sailings; the soonest one still to come is shown (SailingUpkeep).
+        io.github.mrarron.royalpricecheck.cruise.SailingUpkeep.run(ctx, "app opened")
         reload()
     }
 
     private fun reload() {
-        catalog = Prefs.catalogItems(ctx)
+        catalog = RoyalSync.catalog(ctx)
         selectedSailingKey = Prefs.selectedSailing(ctx)
         runCatching { Prefs.migratePlainPasswords(ctx) }
         hasConfig = Prefs.hasConfig(ctx)
@@ -226,7 +228,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshAlerts() {
-        catalog = Prefs.catalogItems(ctx)
+        catalog = RoyalSync.catalog(ctx)
         watches = Prefs.priceWatches(ctx)
         mutes = Prefs.mutes(ctx)
         quiet = Prefs.quietHours(ctx)
@@ -330,7 +332,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val outcome = withContext(Dispatchers.IO) {
                     runCatching {
                         RoyalSync.run(ctx, io.github.mrarron.royalpebble.royal.RoyalParse.Ship(sailing.shipCode, sailing.shipName), sailing.sailDate,
-                            account?.let { io.github.mrarron.royalpebble.settings.DownloadService.Login(it.email, it.password) }, withCatalog, "pull to refresh")
+                            account?.let { io.github.mrarron.royalpebble.settings.DownloadService.Login(it.email, it.password) }, withCatalog, "pull to refresh",
+                            addBooked = true)
                     }.getOrNull()
                 }
                 when (outcome) {

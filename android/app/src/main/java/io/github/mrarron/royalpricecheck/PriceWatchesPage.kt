@@ -150,7 +150,11 @@ private fun CatalogLoader(vm: MainViewModel) {
     when {
         vm.refreshing || vm.syncMessage != null -> RefreshHint(vm)
         vm.catalog.isEmpty() -> Text("Drinks, internet, dining, activities and spa aren't loaded yet: pull down to refresh (needs a downloaded sailing and a saved Royal login). Shore excursions below come from your schedule.", style = MaterialTheme.typography.bodySmall)
-        else -> Text("${vm.catalog.size} planner items, loaded ${RoyalSync.stamp(RoyalSync.status(androidx.compose.ui.platform.LocalContext.current).catalogAt)}. Pull down to refresh.", style = MaterialTheme.typography.bodySmall)
+        else -> {
+            val st = RoyalSync.status(androidx.compose.ui.platform.LocalContext.current)
+            Text("${vm.catalog.size} planner items for the sailing shown, loaded ${RoyalSync.stamp(st.catalogAt)}. Pull down to refresh.", style = MaterialTheme.typography.bodySmall)
+            st.catalogPartial?.let { Text("Partial: $it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        }
     }
 }
 
