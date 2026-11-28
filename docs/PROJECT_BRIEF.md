@@ -152,7 +152,7 @@ narrow column, the Time 2's text is unchanged.
 - **Schedule changes:** a re-sync that moves or cancels a starred event moves
   or removes the star and tells the user on the watch and the settings page.
 
-**v1.1, Phase 1: wayfinding** (1) built-in venue table for Harmony (deck,
+**v1.1, Phase 1: wayfinding** (1) built-in venue table per mapped ship (deck,
 fore/mid/aft, neighborhood; editable on the settings page), (2) deck and
 position on every event, ship time centered in every top bar, (3) "From"
 directions from the previous starred event, (4) ship directory by deck or area.
@@ -164,10 +164,14 @@ tags, (9) Mark reserved and the evening reminder to reserve. Paid classes
 
 **Ship GPS** (19) walking distance on place pages, (20) closest restroom and
 elevator banks, (21) step-by-step Route screen, Select on Home routes to the
-next event, button hints, Help screen. Harmony is the only mapped ship
-(`tools/shipmap/`): 2,855 cabins, venue spots, both elevator banks, 26
+next event, button hints, Help screen. Two ships are mapped
+(`tools/shipmap/`). Harmony: 2,855 cabins, venue spots, both elevator banks, 26
 stairwells, a walkway graph per deck with 23 restrooms (58 links marked
-uncertain). The map lives on the phone; the watch gets short strings.
+uncertain). Explorer (deck plans profile 2372): 1,667 cabins, 59 venue spots,
+the forward and aft elevator banks, 39 stairwells, 27 restrooms (34 links
+marked uncertain), not yet checked on board; its venue codes aren't known, so
+schedule venues match by name. The maps live on the phone; the watch gets short
+strings.
 
 **Usage log and Map check** (sections below).
 
@@ -219,6 +223,7 @@ was built later for other reasons.
   see `docs/ROYAL_LOGIN_DATA.md`)), the same alerts on the watch (Watch alerts now on by default),
   and alert hours (default 8 AM to 9 PM) that hold background-check alerts
   overnight until the hours open.
+- **Explorer of the Seas map** (1.6.36; phone only, no watch change): venue table, Ship GPS, voice words and Map check entries for Explorer (`EX`), built with the ship-map tools made to handle a ship whose deck plans are each drawn to their own scale. Not yet checked on board.
 - **Price watch picker** (1.6.33, PRs #139 and #140): items are picked from a list instead of pasted: shore excursions from the schedule, and drinks, internet, dining, activities and spa loaded from the Cruise Planner with the saved login. No watch change; the version bump only lets the update check see the release.
 - **Sailings kept separately, pull down to refresh** (1.6.35, PRs #145, #146 and #147; no watch change, the bump lets the update check see the release): price watches run only for their own sailing; every downloaded sailing is kept on its own (Trip > Your sailings) and a sailing picker on Prices chooses which one the app and watch follow; pull down on Trip, Today and Prices replaces Run now and Refresh from Royal with one refresh on one shared sign-in, limited to one refresh per 10 minutes.
 - **Prices in one place, one Royal sync** (1.6.34, PRs #142 and #143; no watch change, the bump lets the update check see the release): the Prices tab holds Summary, Watches, Checks and Report (price watches and price check settings left Settings), and Trip's download, the background schedule refresh and Prices > Refresh from Royal share one sign-in and one copy of the schedule, bookings and Cruise Planner list (`RoyalSync.kt`), with a Royal data card on Trip and Prices showing when each was fetched. The price check script still signs in by itself.
@@ -324,8 +329,8 @@ day).
 - Map notes live in the usage log's store but in their own list: they never
   drop off and Clear log doesn't touch them (Clear notes, with a confirm).
 - The Me tab's **Map check** card, only on a mapped ship: one row per open
-  entry in `tools/shipmap/conflicts-HM.json` (bundled into
-  `src/pkjs/data/conflicts-HM.js` by `tools/shipmap/build_conflicts.js`), with
+  entry in the ship's `tools/shipmap/conflicts-<SHIP>.json` (bundled into
+  `src/pkjs/data/conflicts-<SHIP>.js` by `tools/shipmap/build_conflicts.js`), with
   its question and what each source says. Answers: `website right` / `app
   right` / `neither` / `not checked`, an optional where and a note. **Add a
   problem** covers anything else.

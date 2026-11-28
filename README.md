@@ -69,11 +69,12 @@ The Ship GPS needs a map of the ship, measured from Royal's deck plans:
 | Ship | Mapped from | Notes |
 |---|---|---|
 | Harmony of the Seas | deck plans for sailings from May 21, 2026 | Port and starboard not yet checked on board; a few spots still to confirm (Me > Map check) |
+| Explorer of the Seas | deck plans for sailings Apr 23, 2026 - Apr 16, 2027 | Not yet checked on board: port and starboard, doors the plans don't draw and venue names to confirm (Me > Map check) |
 
 On any other ship everything else works (schedule, alerts, the directory with
 deck and position), without walking distances, routes or voice place names.
 
-**Map a ship.** The tools that built Harmony's map are in
+**Map a ship.** The tools that built these maps are in
 [`tools/shipmap/`](tools/shipmap/README.md). Pick a Royal Caribbean ship, map
 it, and open a pull request; the README there explains each step.
 
@@ -180,8 +181,8 @@ Every third-party library, data source and license is listed in
   ([`days_from_civil` / `civil_from_days`](https://howardhinnant.github.io/date_algorithms.html),
   public domain): used on both the phone and the watch to count days without time
   zones.
-- **Royal Caribbean's published deck plans** for Harmony of the Seas: the source of
-  the built-in venue table and the Ship GPS map.
+- **Royal Caribbean's published deck plans** for Harmony of the Seas and Explorer
+  of the Seas: the source of the built-in venue tables and the Ship GPS maps.
 - **Pebble SDK** project template (`wscript`), from `pebble new-project`.
 - **Clay** (Pebble's configuration library): the idea of opening the settings page
   as a local `data:` URL so it works offline. No Clay code is included.
