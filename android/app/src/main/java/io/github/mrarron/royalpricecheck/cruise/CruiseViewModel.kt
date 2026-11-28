@@ -154,6 +154,11 @@ class CruiseViewModel(app: Application) : AndroidViewModel(app) {
     /** Every sailing kept on the phone, soonest first; the active one is the one the app and the watch follow. */
     fun sailings(): List<CruiseStore.StoredSailing> = read { store.sailings() }
 
+    /** Added, removed and past sailings (Trip > Your sailings and Past sailings). */
+    fun marks(): CruiseStore.Marks = read { store.marks() }
+
+    fun key(s: io.github.mrarron.royalpebble.store.Sailing): String = store.key(s.shipCode, s.sailDate)
+
     /** Makes a kept sailing the one the app screens and the watch follow. */
     fun useSailing(shipCode: String, sailDate: String) {
         if (!store.activate(shipCode, sailDate)) return
@@ -164,7 +169,8 @@ class CruiseViewModel(app: Application) : AndroidViewModel(app) {
     /** Removes a kept sailing and its stars (price watches stay). */
     fun removeSailing(shipCode: String, sailDate: String) {
         if (!store.remove(shipCode, sailDate, java.time.LocalDate.now().toString())) return
-        WatchHost.logApp(getApplication(), "sailing", "removed $shipCode $sailDate")
+        WatchHost.logApp(getApplication(), "sailing", "removed $shipCode $sailDate (remembered: downloads won't add it back on their own)")
+        SailingUpkeep.run(getApplication(), "after a removal")
         saved("sailing removed")
     }
 
@@ -182,7 +188,9 @@ class CruiseViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             // One shared sync (RoyalSync): with a login it renews the planner list too when one is already loaded.
             val app0 = getApplication<Application>()
-            val outcome = io { RoyalSync.run(app0, ship, date, login, Prefs.catalogItems(app0).isNotEmpty(), "Trip download") }
+            // With a login, the account's other booked sailings not kept yet are added too (never shown on their own).
+            val outcome = io { RoyalSync.run(app0, ship, date, login,
+                Prefs.catalogItems(app0, io.github.mrarron.royalpebble.alerts.SailingView.key(ship.code, date)).isNotEmpty(), "Trip download", addBooked = true) }
             when (outcome) {
                 is DownloadOutcome.Done -> {
                     // Done means Royal accepted the sign-in; the login is kept for this session, and saved only when asked.
@@ -205,6 +213,10 @@ class CruiseViewModel(app: Application) : AndroidViewModel(app) {
                 is DownloadOutcome.Fresh -> message = "Already up to date: this sailing was downloaded ${outcome.minutesAgo} min ago, so that copy is kept."
             }
             busy = false
+            if (outcome is DownloadOutcome.Done && outcome.added.isNotEmpty()) {
+                message = (message ?: "") + " Added from your bookings: " + outcome.added.joinToString() +
+                    " (in Your sailings; the app still shows this one)."
+            }
             if (outcome is DownloadOutcome.Done) ScheduleRefresh.afterDownload(getApplication(), store, outcome)
             if (outcome is DownloadOutcome.Done) saved("cruise downloaded (${ship.code} $date)")
             else if (outcome is DownloadOutcome.Fresh) saved("cruise kept (${ship.code} $date, downloaded ${outcome.minutesAgo} min ago)")

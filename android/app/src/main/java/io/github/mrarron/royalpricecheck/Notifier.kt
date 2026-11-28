@@ -145,8 +145,9 @@ object Notifier {
             else -> "at or below ${money(h.trigger, h.currency)}"
         }
         return PhoneNotice(
-            CH_WATCH, PhoneNotice.idFor(h.muteKey), "Price watch: ${h.name}",
-            "${h.name} is $now, $why. Book it in the Royal app's Cruise Planner.",
+            CH_WATCH, PhoneNotice.idFor(h.muteKey), if (h.sailing) "Sailing fare: ${h.name}" else "Price watch: ${h.name}",
+            "${h.name} is $now, $why. " + if (h.sailing) "Book it on royalcaribbean.com (the price is for the cabin type and guests in your link)."
+            else "Book it in the Royal app's Cruise Planner.",
             h.muteKey, h.name, "watch",
         )
     }
