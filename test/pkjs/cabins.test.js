@@ -82,6 +82,55 @@ test('cabinLib runs on its own, as the settings page uses it', function() {
   assert.strictEqual(lib.find(null, 8226), null);
 });
 
+// --- Explorer (EX): cabins from Royal's public plans ----------------------
+
+var ex = require('../../src/pkjs/data/cabins-EX');
+
+test('EX: every run is well formed and runs never overlap', function() {
+  var seen = {};
+  Object.keys(ex.decks).forEach(function(d) {
+    ex.decks[d].runs.forEach(function(r) {
+      assert.ok(r[1] >= 1 && (r[1] === 1) === (r[2] === 0), 'run ' + r[0]);
+      for (var i = 0; i < r[1]; i++) {
+        var n = r[0] + i * r[2];
+        assert.ok(!seen[n], 'cabin ' + n + ' listed twice');
+        seen[n] = true;
+      }
+    });
+  });
+  assert.strictEqual(Object.keys(seen).length, 1667);
+  assert.deepStrictEqual(Object.keys(ex.decks).map(Number), [2, 3, 6, 7, 8, 9, 10, 12]);
+});
+
+test('EX: deck, side and zone, with the four-digit numbers of decks 10 and 12', function() {
+  var c = cabins.find('EX', 8514);
+  assert.strictEqual(c.deck, 8);
+  assert.strictEqual(c.side, 'Port');
+  assert.strictEqual(c.zone, 'Fore');
+  assert.strictEqual(cabins.find('EX', 8214).side, 'Starboard');
+  assert.strictEqual(cabins.find('EX', 6580).zone, 'Mid');
+  assert.strictEqual(cabins.find('EX', 6680).zone, 'Aft');
+  assert.strictEqual(cabins.find('EX', 6500).side, 'Centre', 'a bow suite drawn as a curved shape');
+  assert.strictEqual(cabins.find('EX', 1230).deck, 10);
+  assert.strictEqual(cabins.find('EX', 'Stateroom 1888').deck, 12);
+  // Cabins stacked above each other line up, though each plan has its own scale.
+  assert.ok(Math.abs(cabins.find('EX', 3540).a - cabins.find('EX', 9540).a) < 2);
+  assert.strictEqual(cabins.find('EX', 4540), null, 'no cabins on deck 4');
+});
+
+test('EX: elevators and stair names', function() {
+  var w = cabins.fromElevators('EX', cabins.find('EX', 8514));
+  assert.strictEqual(w.bank, 'Forward');
+  assert.strictEqual(w.toward, 'forward');
+  assert.ok(w.metres > 35 && w.metres < 60, String(w.metres));
+  assert.deepStrictEqual(cabins.stairNames('EX', 8),
+    ['Forward stairs, port', 'Forward stairs, stbd', 'Aft stairs, port', 'Aft stairs, stbd']);
+  assert.strictEqual(cabins.stairName('EX', cabins.stairs('EX', cabins.find('EX', 8678))[0]), 'Aft stairs, port');
+  Object.keys(ex.decks).forEach(function(d) {
+    cabins.stairNames('EX', d).forEach(function(n) { assert.ok(n.length <= 22, n); });
+  });
+});
+
 var failed = 0;
 tests.forEach(function(t) {
   try {

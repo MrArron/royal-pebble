@@ -295,6 +295,20 @@ var TABLE = [
   ['I am at the Solarium.', {action: 2, rows: ["YOU'RE AT:Solarium"], hint: 'Saved · Undo', set: true}]
 ];
 
+test('Explorer cards: its own places, and a coffee example that is on the ship', function() {
+  var bundle = {format: 'cruise-watch', v: 1, generated: '2027-03-19T12:00:00Z',
+    ship: {code: 'EX', name: 'Explorer of the Seas'}, sailDate: '2027-03-19',
+    itinerary: [{day: 1, date: '2027-03-19', port: 'Miami, Fl', type: 'EMBARK', arrive: null, depart: '16:00'}],
+    schedule: {published: false, cats: [], venues: [], fields: [], events: []}};
+  var c = {bundle: bundle, settings: {me: {deck: 'Deck 7', stateroom: '7214'}},
+           stars: {}, now: new Date(2027, 2, 19, 14, 0)};   // a cabin from the public plans
+  var coffee = voicecard.answer("I'm at a coffee shop", c, false, 0);
+  assert.strictEqual(coffee.rows[2].value, '“I\'m at Cafe Promenade”');
+  assert.strictEqual(voicecard.answer("I'm at a coffee shop", CTX, false, 0).rows[2].value, '“I\'m at Starbucks”');
+  var pub = voicecard.answer('take me to the pub', c, false, 0);
+  assert.strictEqual(pub.ref, directory.refOf('Crown & Kettle Pub', c));
+});
+
 test('voice matcher cards (table)', function() {
   var c = seaCtx(13);
   TABLE.forEach(function(row) {

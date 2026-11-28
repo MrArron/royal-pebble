@@ -527,6 +527,10 @@ var REFUSED = {
 // "I'm at ..." that can't be a start (§11: only one-spot places).
 function refusedCard(heard, p, ctx) {
   var r = REFUSED[p.reason];
+  var ship = shipCode(ctx);
+  if (p.reason === 'coffee' && ship && !venues.builtIn(ship).venues.Starbucks) {
+    r = [r[0], 'I\'m at Cafe Promenade'];   // the example names a place on this ship
+  }
   if (r) {
     return note(heard, [r[0], tryRow(r[1])], 'Say a place or cabin number near you');
   }

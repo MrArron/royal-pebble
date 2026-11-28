@@ -251,9 +251,27 @@ test('the generated lexicon is up to date and within budget', function() {
   assert.ok(data.length <= 16 * 1024, 'voice-HM.js is ' + data.length + ' bytes (budget 16 KB)');
   var src = fs.readFileSync(path.join(ROOT, 'src', 'pkjs', 'voice.js'), 'utf8');
   assert.ok(src.length <= 48 * 1024, 'voice.js is ' + src.length + ' bytes (budget 48 KB raw, about 28 KB minified)');
-  var build = buildVoice.build('HM');
-  assert.strictEqual(build.src, data, 'run node tools/voice/build_voice.js');
-  assert.deepStrictEqual(build.bad, [], 'every source phrase resolves to its place');
+  ['HM', 'EX'].forEach(function(ship) {
+    var file = fs.readFileSync(path.join(ROOT, 'src', 'pkjs', 'data', 'voice-' + ship + '.js'), 'utf8');
+    assert.ok(file.length <= 16 * 1024, 'voice-' + ship + '.js is ' + file.length + ' bytes (budget 16 KB)');
+    var build = buildVoice.build(ship);
+    // (A Windows checkout may give the file CRLF line ends.)
+    assert.strictEqual(build.src, file.replace(/\r\n/g, '\n'), 'run node tools/voice/build_voice.js');
+    assert.deepStrictEqual(build.bad, [], ship + ': every source phrase resolves to its place');
+  });
+});
+
+test('Explorer has its own places', function() {
+  var ex = {ship: 'EX', isCabin: OPTS.isCabin};
+  [['how do I get to the theater', 'The Palace Theatre'], ['take me to the windjammer', 'Windjammer Marketplace'],
+   ['where is the pub', 'Crown & Kettle Pub'], ['how do I get to mini golf', 'Explorer Dunes'],
+   ['take me to main dining room four', 'Main Dining Room 4'],
+   ['take me to the dining room', 'Main Dining Room 3|Main Dining Room 4|Main Dining Room 5']].forEach(function(p) {
+    assert.strictEqual(voice.parse(p[0], ex).B_target, p[1], p[0]);
+  });
+  assert.strictEqual(voice.parse('closest coffee', ex).intent, 'CLOSEST_COFFEE');
+  assert.deepStrictEqual(voice.coffee('EX'), ['Cafe Promenade']);
+  assert.strictEqual(voice.parse('where is central park', ex).intent, 'NO_MATCH', 'a Harmony place');
 });
 
 test('negative and gibberish utterances never match a place', function() {
