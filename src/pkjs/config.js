@@ -3446,9 +3446,12 @@ function pageMain(S, V, CL, SH) {
     MC.conflicts.forEach(function(c) {
       var id = 'c:' + c.id;
       var n = mcNotes[id] || {id: id, type: 'answer'};
-      html.push(mcItem(id, n, esc(c.check), esc(c.venues ? c.venues.join(', ') : 'Deck ' + c.deck + ' restrooms'),
-        '<p class="src"><b>Website plans:</b> ' + esc(c.svg) + '</p><p class="src"><b>Royal app:</b> ' +
-        esc(c.app) + '</p>' + (c.schedule ? '<p class="src"><b>Royal&#39;s schedule:</b> ' + esc(c.schedule) + '</p>' : '') +
+      var about = c.venues ? c.venues.join(', ') : 'Deck ' + c.deck + (c.kind === 'restroom' ? ' restrooms' : '');
+      html.push(mcItem(id, n, esc(c.check), esc(about),
+        '<p class="src"><b>Website plans:</b> ' + esc(c.svg) + '</p>' +
+        (c.app ? '<p class="src"><b>Royal app:</b> ' + esc(c.app) + '</p>' : '') +
+        (c.web ? '<p class="src"><b>Other web pages:</b> ' + esc(c.web) + '</p>' : '') +
+        (c.schedule ? '<p class="src"><b>Royal&#39;s schedule:</b> ' + esc(c.schedule) + '</p>' : '') +
         '<p class="src"><b>The map uses:</b> ' +
         esc(c.using === 'svg' ? 'the website plans' : c.using === 'app' ? 'the Royal app' : c.using) + '</p>' +
         '<label>Which is right?</label>' + mcSeg('answer', n.answer || 'not checked', MC_ANSWERS, 'ans'), false));

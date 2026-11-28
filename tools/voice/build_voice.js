@@ -18,7 +18,7 @@
 var fs = require('fs');
 var path = require('path');
 
-var SHIPS = ['HM'];
+var SHIPS = ['HM', 'EX'];
 var ROOT = path.join(__dirname, '..', '..');
 var DATA_DIR = path.join(ROOT, 'src', 'pkjs', 'data');
 
@@ -27,18 +27,21 @@ var DATA_DIR = path.join(ROOT, 'src', 'pkjs', 'data');
 var GENERIC = ('a an and at to from in on for my is i iam bar bars deck room cafe shop shops store lounge theater club ' +
   'desk court gallery kitchen center wine winebar park royal main perfect adventure kids teen suite sports port harmony ' +
   'vitality regalia ocean next sure local line track').split(' ');
-var GENERIC_OK = {pool: 'Pool Deck', theater: 'Royal Theater', park: 'Central Park'};
+var GENERIC_OK = {HM: {pool: 'Pool Deck', theater: 'Royal Theater', park: 'Central Park'},
+  EX: {pool: 'Pool Deck', theater: 'The Palace Theatre'}};
 var RANK = {group: 5, name: 4, alias: 4, spoken: 4, observed: 4, high: 3, medium: 2, low: 1};
 
 function outFile(ship) {
   return path.join(DATA_DIR, 'voice-' + ship + '.js');
 }
 
-// voice.js loads the data file; give it an empty one on the first build.
-function voiceLib(ship) {
-  if (!fs.existsSync(outFile(ship))) {
-    fs.writeFileSync(outFile(ship), 'module.exports = {"ship":"' + ship + '","t":[],"p":[],"f":{}};\n');
-  }
+// voice.js loads every ship's data file; give a new ship an empty one first.
+function voiceLib() {
+  SHIPS.forEach(function(ship) {
+    if (!fs.existsSync(outFile(ship))) {
+      fs.writeFileSync(outFile(ship), 'module.exports = {"ship":"' + ship + '","t":[],"p":[],"f":{}};\n');
+    }
+  });
   return require(path.join(ROOT, 'src', 'pkjs', 'voice'));
 }
 
@@ -87,15 +90,16 @@ function check(table, venues) {
 
 // key -> target, the highest rank winning; a tie between two targets is an
 // error to settle in the table (usually with a group).
-function assign(list, errors) {
+function assign(ship, list, errors) {
   var best = {};
   list.forEach(function(p) {
     if (!p.key) {
       return;
     }
-    var allowed = GENERIC_OK[p.key] === p.target;
-    if (!allowed && (GENERIC.indexOf(p.key) !== -1 || GENERIC_OK[p.key])) {
-      if (p.rank >= RANK.spoken && !GENERIC_OK[p.key]) {
+    var ok = GENERIC_OK[ship] || {};
+    var allowed = ok[p.key] === p.target;
+    if (!allowed && (GENERIC.indexOf(p.key) !== -1 || ok[p.key])) {
+      if (p.rank >= RANK.spoken && !ok[p.key]) {
         errors.push('generic phrase "' + p.text + '" for ' + p.target);
       }
       return;
@@ -132,12 +136,12 @@ function lexicon(ship, targets, keys, flags) {
 
 function build(ship, opts) {
   opts = opts || {};
-  var voice = voiceLib(ship);
+  var voice = voiceLib();
   var venues = require(path.join(ROOT, 'src', 'pkjs', 'venues')).builtIn(ship);
   var table = JSON.parse(fs.readFileSync(path.join(__dirname, 'venue-mishearings-' + ship + '.json'), 'utf8'));
   var errors = check(table, venues);
   var all = phrases(ship, table, venues, voice.squash);
-  var best = assign(all, errors);
+  var best = assign(ship, all, errors);
   if (errors.length) {
     throw new Error(errors.join('\n'));
   }

@@ -33,13 +33,13 @@ Read before making changes:
 
 - `tools/cruise-sync/` — Windows backup sync tool (Python). Reference
   implementation of every Royal Caribbean request.
-- `tools/shipmap/` — builds the Ship GPS map data (`src/pkjs/data/*-HM.js`:
-  cabins, places, walkways) from Royal's deck-plan SVGs. See its README; the
-  data files are generated, never edited by hand.
+- `tools/shipmap/` — builds the Ship GPS map data (`src/pkjs/data/*-<SHIP>.js`:
+  cabins, places, walkways; HM and EX) from Royal's deck-plan SVGs. See its
+  README; the data files are generated, never edited by hand.
 - `tools/verify-upstream/` — keeps the Android app's copy of jdeath's price script current and
   verified (daily workflow, local checklist). See `docs/PRICE_SCRIPT_UPDATES.md`.
-- `tools/voice/` — builds the voice lexicon (`src/pkjs/data/voice-HM.js`,
-  generated) from `venue-mishearings-HM.json` and `venues.js`. See its README.
+- `tools/voice/` — builds the voice lexicons (`src/pkjs/data/voice-<SHIP>.js`,
+  generated) from `venue-mishearings-<SHIP>.json` and `venues.js`. See its README.
 - `tools/quickjs-probe/` — the Phase 0 check that `src/pkjs` packs the same
   bytes in QuickJS as in Node (`docs/QUICKJS_PHASE0.md`).
 - `store/` — appstore icons, banner and (later) screenshots; `tools/store/`
@@ -81,9 +81,9 @@ Read before making changes:
 - **Be gentle with Royal's servers.** Unofficial endpoints: keep requests minimal,
   no polling, no parallel hammering in tests.
 - **Ship map conflicts.** When any scrape (Royal's SVGs, the Royal app, a later
-  source) disagrees with the ship map data, add an entry to
-  `tools/shipmap/conflicts-HM.json` instead of silently changing the data; it's
-  settled in person on board.
+  source) disagrees with the ship map data, add an entry to that ship's
+  `tools/shipmap/conflicts-<SHIP>.json` instead of silently changing the data;
+  it's settled in person on board.
 - **Data format changes** must update `docs/DATA_FORMAT.md` and every producer
   together: the phone companion (`src/pkjs/royal.js`), `cruise_sync.py` and the
   Android app's Kotlin port (`android/royal/`, `RoyalParse`/`RoyalClient`); the

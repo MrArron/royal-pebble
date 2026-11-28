@@ -4,21 +4,24 @@ These build the phone's ship map data for the Ship GPS (brief items 19-21) from
 Royal's own deck-plan SVGs. The watch gets no map data; the phone companion
 turns it into short strings.
 
-| Generated file | What | Built by |
+| Generated file (per ship) | What | Built by |
 |---|---|---|
-| `src/pkjs/data/cabins-HM.js` | 2,855 cabins, stored as runs | `extract_cabins.py` |
-| `src/pkjs/data/places-HM.js` | venue spots, elevator banks, stairwells, restroom symbols | `extract_places.py` + `build_places.js` |
-| `src/pkjs/data/walkways-HM.js` | walkable corridors per deck, lobby and stair nodes, restrooms | `build_walkways.py` |
-| `src/pkjs/data/conflicts-HM.js` | open source conflicts, for the settings page's Map check card | `build_conflicts.js` |
+| `src/pkjs/data/cabins-<SHIP>.js` | every cabin, stored as runs | `extract_cabins.py` |
+| `src/pkjs/data/places-<SHIP>.js` | venue spots, elevator banks, stairwells, restroom symbols | `extract_places.py` + `build_places.js` |
+| `src/pkjs/data/walkways-<SHIP>.js` | walkable corridors per deck, lobby and stair nodes, restrooms | `build_walkways.py` |
+| `src/pkjs/data/conflicts-<SHIP>.js` | open source conflicts, for the settings page's Map check card | `build_conflicts.js` |
 
-Harmony uses deck plans profile 2396 (sailings from May 21, 2026), length overall
-362.1 m. Don't edit the generated files by hand: change the inputs and rebuild.
+Don't edit the generated files by hand: change the inputs and rebuild. The inputs
+per ship are `frame-<SHIP>.json` (how Royal drew the plans),
+`places-<SHIP>.overrides.json`, `walkways-<SHIP>.paths.json`,
+`conflicts-<SHIP>.json` and, where there is no OCR, `labels-<SHIP>.json`.
 
 ## Mapped ships
 
 | Code | Ship | Deck plans profile | Status |
 |---|---|---|---|
-| `HM` | Harmony of the Seas | 2396 (sailings from May 21, 2026) | In the app; port/starboard and the open conflicts to confirm on board |
+| `HM` | Harmony of the Seas (length overall 362.1 m) | 2396 (sailings from May 21, 2026) | In the app; port/starboard and the open conflicts to confirm on board |
+| `EX` | Explorer of the Seas (length overall 311.1 m) | 2372 (sailings Apr 23, 2026 - Apr 16, 2027) | In the app; nothing checked on board yet |
 
 When a ship is added here, add it to every other list of GPS ships too: the
 root README (Ships with Ship GPS), the settings page's Help section (`NAMES`
@@ -36,14 +39,30 @@ Every spot is `{deck, a, x}` in metres:
 - `a` is the distance aft of the bow;
 - `x` is the distance from the centreline, negative = port.
 
-Each SVG is drawn in its own frame. The decks are lined up on the two elevator
-banks, which stack straight up the ship (forward at a = 115.8, aft at a = 239.3).
-The banks are also the Fore / Mid / Aft split used by the venue table.
+Each SVG is drawn in its own frame. The decks are lined up on two elevator
+banks, the forward and the aft one, which stack straight up the ship (Harmony:
+a = 115.8 and 239.3; Explorer: 99.6 and 193.7). The banks are also the Fore /
+Mid / Aft split used by the venue table. `shipframe.py` reads how from
+`frame-<SHIP>.json`:
+
+- **`single`** (Harmony): one scale on every plan, the longest plan is the
+  ship's length. `bankGap` is the distance between the banks in SVG units;
+  `gapDeck` is the deck whose measured gap places decks that show one bank (it
+  used to depend on the order the files were listed in).
+- **`per-deck`** (Explorer): Royal scales every plan to fill the drawing, so each
+  deck has its own scale. The banks are found from the boxes behind the `ELEV.`
+  labels; the length spans from the foremost plan end (deck 5's bow) to the
+  aftmost (deck 6's stern), which sets the bank gap in metres. `oneBank` names
+  the bank on plans that show only one (decks 10, 13, 14) and `matched` places a
+  plan with none (deck 15) against another deck's stairs. A check: cabins and
+  stairs that stack on the ship come out within about a metre of each other.
 
 ## Rebuilding
 
 Run from the repo root. The downloads and working files (`tools/shipmap/decks/`,
-`tools/shipmap/out/`) are git-ignored.
+`tools/shipmap/out/`) are git-ignored. The scripts that render plans use
+Playwright's Chromium; set `SHIPMAP_BROWSER=msedge` (or `chrome`) to use an
+installed browser instead. The commands below are Harmony's.
 
 1. `python tools/shipmap/fetch_deck_svgs.py harmony-of-the-seas 2396 tools/shipmap/decks/HM`
    downloads every deck once. Be gentle with Royal's servers: no repeated fetches.
@@ -54,7 +73,10 @@ Run from the repo root. The downloads and working files (`tools/shipmap/decks/`,
    reads the venue labels. They are drawn as letter shapes, so the script renders
    them in Chromium and reads them with Tesseract OCR. It writes
    `out/labels.json` and `out/review/deck-N.png` for checking by eye.
-   It needs `playwright`, `opencv-python`, `pytesseract` and the `tesseract` binary.
+   It needs `playwright`, `opencv-python`, `pytesseract` and the `tesseract`
+   binary. Without Tesseract, read the labels by eye into
+   `labels-<SHIP>.json` (`{"decks": {"5": [[a, x, "TEXT"], ...]}}`) and pass it
+   as a fifth argument; positions are still measured from the plan.
 4. `node tools/shipmap/build_places.js tools/shipmap/out/labels.json tools/shipmap/places-HM.overrides.json src/pkjs/data/places-HM.js`
    matches the labels to the venue table (names and aliases). It prints any
    label it couldn't match and any venue with no spot; for Harmony the overrides'
@@ -62,18 +84,54 @@ Run from the repo root. The downloads and working files (`tools/shipmap/decks/`,
    `Spot approximate`). `places-HM.overrides.json` holds the hand-checked fixes:
    `rename` (a plan label to a venue), `split`, `add`, and `drop` (pre-refit labels
    of rooms that are gone, each with its reason).
-5. `sh tools/shipmap/build.sh` builds the walkway graph from
+5. `sh tools/shipmap/build.sh HM 362.1` builds the walkway graph from
    `walkways-HM.paths.json` (hand-drawn walkable paths, read from the plans).
+   `PYTHON` picks the interpreter. It keeps the restroom symbols in
+   `out/symbols-<SHIP>.json`: delete that after new plans or a frame change.
    - It attaches every elevator lobby door and stairwell to the graph.
    - It finds the restroom symbols (men's and women's symbols a few metres apart
      count as one restroom: 28 symbols, 23 restrooms). The one in the deck 14
      kids' area is tagged `kids`.
-   - It prints a report and writes review images (`out/review/deck-N.png`: blue
+   - It prints a report and writes review images (`out/review-HM/deck-N.png`: blue
      corridors, magenta where the sides meet, dashed orange uncertain links).
 
-Then run `node test/pkjs/shipmap-data.test.js` and `node test/pkjs/cabins.test.js`.
+Then run `node tools/shipmap/build_conflicts.js` and the tests
+(`node test/pkjs/shipmap-data.test.js`, `cabins`, `shipmap`, `venues`, `voice`,
+`textfit`).
 
-## Things to know
+Explorer:
+
+```
+python tools/shipmap/fetch_deck_svgs.py explorer-of-the-seas 2372 tools/shipmap/decks/EX
+python tools/shipmap/extract_cabins.py tools/shipmap/decks/EX EX 311.1 src/pkjs/data/cabins-EX.js
+python tools/shipmap/extract_places.py tools/shipmap/decks/EX EX 311.1 tools/shipmap/out/EX tools/shipmap/labels-EX.json
+node tools/shipmap/build_places.js tools/shipmap/out/EX/labels.json tools/shipmap/places-EX.overrides.json src/pkjs/data/places-EX.js
+sh tools/shipmap/build.sh EX 311.1
+node tools/shipmap/build_conflicts.js
+```
+
+## Things to know (Explorer)
+
+- **Nothing is checked on board yet**: port and starboard, and every open entry
+  in `conflicts-EX.json`.
+- **Two elevator banks.** The plans draw a forward and an aft lobby only. Deck 10
+  shows just the aft one; decks 13 and 14 show one lobby, taken to be the aft one.
+- **Labels** were read by eye (`labels-EX.json`), with positions measured by the
+  tool.
+- **Corridors** aren't drawn. Cabin corridors are placed in the gaps between the
+  cabin rows, with a third one in the end blocks of decks 6-8.
+- **Uncertain links**: 34 walkway edges, mostly doors the plans don't draw. Studio
+  B and the teen disco are routed to from the nearest certain path; the bow
+  observation deck is only reachable through an assumed door, so its routes say
+  they're unsure.
+- **Cabin numbers**: deck 10 is numbered 12xx-16xx and the deck 12 suites 18xx.
+- **Venue names** follow the plans. Likely schedule names are aliases in
+  `venues.js`, and Royal's schedule venue codes for Explorer aren't known: after
+  the first real schedule, add them and any missed names.
+- **A new profile** (2484, from Apr 21, 2027) covers later sailings: compare it
+  before using it for them.
+
+## Things to know (Harmony)
 
 - **Port and starboard** are read from the plans as top views and have not been
   checked on board. Until they are, routes say "Cross the ship" and never name a
@@ -111,9 +169,9 @@ Then run `node test/pkjs/shipmap-data.test.js` and `node test/pkjs/cabins.test.j
 
 ## Conflicts
 
-`conflicts-HM.json` lists every place where the sources disagree (the SVG
-scrape, the Royal app screenshots, any later scrape), plus guesses made to fill
-gaps. Each entry says what each source shows, which value the data uses now, and
+`conflicts-<SHIP>.json` lists every place where the sources disagree (the SVG
+scrape, the Royal app screenshots, other web pages, any later scrape), plus
+guesses made to fill gaps. Each entry says what each source shows, which value the data uses now, and
 the question to answer on board.
 
 - **Every new scrape** (a new SVG profile, more app screenshots, another ship
@@ -130,10 +188,12 @@ the question to answer on board.
   reopen or confirm it. App-only disagreements stay `open`, even when `using`
   is `app`.
 - **After any change here**, run `node tools/shipmap/build_conflicts.js`: it
-  bundles the open entries into `src/pkjs/data/conflicts-HM.js` for the card
+  bundles the open entries into `src/pkjs/data/conflicts-<SHIP>.js` for the card
   (the data test fails until it's up to date).
 - `node test/pkjs/shipmap-data.test.js` checks the file: ids, statuses, and
   that every venue named is in the venue table.
-- **Other ships:** fetch that ship's SVGs, check `BANK_GAP` in
-  `extract_cabins.py` (it expects Oasis-class spacing), add overrides, and draw
-  a new paths file.
+- **Other ships:** fetch that ship's SVGs, write its `frame-<SHIP>.json` (see
+  Coordinates: check whether every plan has the same scale), add overrides, draw
+  a new paths file, and add the ship to `SHIPS` in `venues.js` and
+  `build_conflicts.js`, the data maps in `cabins.js` and `shipmap.js`, the voice
+  tools and the tests.

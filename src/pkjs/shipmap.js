@@ -24,20 +24,24 @@
 var cabins = require('./cabins');
 
 var PLACES = {
-  HM: require('./data/places-HM')
+  HM: require('./data/places-HM'),
+  EX: require('./data/places-EX')
 };
 var WALKWAYS = {
-  HM: require('./data/walkways-HM')
+  HM: require('./data/walkways-HM'),
+  EX: require('./data/walkways-EX')
 };
 // Open source conflicts, for the settings page's Map check card
 // (tools/shipmap/build_conflicts.js).
 var CONFLICTS = {
-  HM: require('./data/conflicts-HM')
+  HM: require('./data/conflicts-HM'),
+  EX: require('./data/conflicts-EX')
 };
 // Names for the settings page's Help (keep in step with the README's "Ships with
 // Ship GPS").
 var NAMES = {
-  HM: 'Harmony of the Seas'
+  HM: 'Harmony of the Seas',
+  EX: 'Explorer of the Seas'
 };
 
 var FLIP = {};             // ship -> {all: bool, decks: {deck: true}}
@@ -303,7 +307,7 @@ function planOne(ship, from, targets, allowQ) {
 }
 
 // Points on one deck -> walk / cross steps.
-function walkSteps(pts, deck, toLabel) {
+function walkSteps(ship, pts, deck, toLabel) {
   var steps = [], legStart = 0;
   var metres = function(i, j) {
     var m = 0;
@@ -329,7 +333,7 @@ function walkSteps(pts, deck, toLabel) {
     if (lastSide && s !== lastSide) {
       var at = lastIdx + 1 < k ? lastIdx + 1 : lastIdx;
       walk(legStart, at);
-      steps.push({do: 'cross', deck: deck, from: lastSide, to: s, at: crossName(pts[at].a), a: Math.round(pts[at].a)});
+      steps.push({do: 'cross', deck: deck, from: lastSide, to: s, at: crossName(ship, pts[at].a), a: Math.round(pts[at].a)});
       legStart = at;
     }
     lastSide = s; lastIdx = k;
@@ -338,21 +342,21 @@ function walkSteps(pts, deck, toLabel) {
   return steps;
 }
 
-var BANK_A = {Forward: 115.8, Aft: 239.3};
-function crossName(a) {
-  if (Math.abs(a - BANK_A.Forward) < LOBBY_NEAR) { return 'Forward lobby'; }
-  if (Math.abs(a - BANK_A.Aft) < LOBBY_NEAR) { return 'Aft lobby'; }
-  return a < BANK_A.Forward ? 'forward' : a > BANK_A.Aft ? 'aft' : 'midships';
+function crossName(ship, a) {
+  var fwd = PLACES[ship].banks.fwd.a, aft = PLACES[ship].banks.aft.a;
+  if (Math.abs(a - fwd) < LOBBY_NEAR) { return 'Forward lobby'; }
+  if (Math.abs(a - aft) < LOBBY_NEAR) { return 'Aft lobby'; }
+  return a < fwd ? 'forward' : a > aft ? 'aft' : 'midships';
 }
 
 // A plan -> {metres, steps}.
-function stepsOf(plan) {
+function stepsOf(ship, plan) {
   var g = plan.g, steps = [], pts = [{a: plan.from.a, x: plan.from.x}, plan.sFrom.foot], deck = plan.from.deck;
   plan.seq.forEach(function(s) {
     var n = g.nodes[s.node];
     if (s.via && s.via.type !== 'walk') {
       var prevNode = pts[pts.length - 1];
-      steps = steps.concat(walkSteps(pts, deck, s.via.type === 'elevator' ? s.via.info + ' elevators' : 'stairs'));
+      steps = steps.concat(walkSteps(ship, pts, deck, s.via.type === 'elevator' ? s.via.info + ' elevators' : 'stairs'));
       var from = deck;
       if (s.via.type === 'elevator') {
         steps.push({do: 'elevator', bank: s.via.info, from: from, to: n.deck});
@@ -368,7 +372,7 @@ function stepsOf(plan) {
   });
   pts.push(plan.sTo.foot);
   pts.push({a: plan.to.a, x: plan.to.x});
-  steps = steps.concat(walkSteps(pts, deck, plan.to.name || null));
+  steps = steps.concat(walkSteps(ship, pts, deck, plan.to.name || null));
   // Merge rides of one bank (e.g. two elevator hops) and drop short walks.
   var out = [];
   steps.forEach(function(s) {
@@ -419,7 +423,7 @@ function route(ship, from, to) {
     })[0];
     return approxRoute(from, near);
   }
-  var r = stepsOf(plan);
+  var r = stepsOf(ship, plan);
   if (unsure) {
     r.unsure = true;
   }
@@ -500,7 +504,7 @@ function restroom(ship, from, opts) {
   var foot = g.nodes[best.end];
   var plan = {g: g, from: from, to: best.r, sFrom: best.sFrom, sTo: {foot: {a: foot.a, x: foot.x}},
     seq: trail(g, best.res, best.end), cost: best.cost};
-  var r = stepsOf(plan);
+  var r = stepsOf(ship, plan);
   if (best.q) {
     r.unsure = true;
   }

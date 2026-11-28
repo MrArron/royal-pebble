@@ -12,7 +12,7 @@ import json, os, re, subprocess, sys
 import cv2
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from shipframe import load_decks, Frame  # noqa: E402
+from shipframe import load_decks, launch, Frame  # noqa: E402
 
 K = 8          # px per SVG unit when rendering
 OUT_SCALE = 0.75
@@ -22,7 +22,7 @@ def render(decks, F, out_dir):
     from playwright.sync_api import sync_playwright
     paths = {}
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page()
+        b = launch(p); pg = b.new_page()
         for d in sorted(decks):
             svg = decks[d]; vb = F.info[d]['vb']; w, h = int(vb[2] * K), int(vb[3] * K)
             body = svg[svg.find('<svg'):]
@@ -39,9 +39,9 @@ def render(decks, F, out_dir):
 
 def main(svg_dir, length, walk_js, out_dir):
     os.makedirs(out_dir, exist_ok=True)
-    decks = load_decks(svg_dir); F = Frame(decks, float(length))
     W = json.loads(subprocess.check_output(['node', '-e', 'process.stdout.write(JSON.stringify(require(process.argv[1])))',
                                             os.path.abspath(walk_js)]))
+    decks = load_decks(svg_dir); F = Frame(decks, float(length), W['ship'])
     plans = render(decks, F, out_dir)
     for d in sorted(decks):
         if str(d) not in W['decks']:

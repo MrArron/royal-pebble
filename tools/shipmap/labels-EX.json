@@ -1,0 +1,148 @@
+{
+  "_about": "Venue labels on Explorer's deck plans (profile 2372), read by eye from the rendered plans on 2026-11-28 (no Tesseract on that machine). The plans draw them as letter shapes. Each entry is [a, x, text]: the label's centre in ship metres, which extract_places.py matches to the letters it measures. Redo after a new profile.",
+  "ship": "EX",
+  "decks": {
+    "2": [
+      [95.5, 0.3, "LOYALTY DESK"],
+      [99.4, -8.6, "ELEV"],
+      [99.4, 8.7, "ELEV"],
+      [193.5, -9.5, "ELEV"],
+      [193.5, 9.6, "ELEV"]
+    ],
+    "3": [
+      [60.9, -0.1, "THE PALACE THEATRE"],
+      [99.4, -8.6, "ELEV"],
+      [99.4, 8.7, "ELEV"],
+      [148.8, 0.3, "CENTER ICE RINK"],
+      [163.5, 0.1, "STUDIO B"],
+      [177.6, 7.1, "FOCUS"],
+      [181.1, -9.8, "RCTV"],
+      [193.4, -9.6, "ELEV"],
+      [193.4, 9.7, "ELEV"],
+      [235.6, 0.1, "SAPPHIRE DINING ROOM"]
+    ],
+    "4": [
+      [56.8, -0.1, "THE PALACE THEATRE"],
+      [99.4, -8.5, "ELEV"],
+      [99.4, 8.8, "ELEV"],
+      [109.1, 8.1, "SCHOONER BAR"],
+      [121.7, -8.8, "GIOVANNI'S TABLE"],
+      [139.8, -8.0, "CASINO ROYALE"],
+      [143.6, -1.3, "BAR"],
+      [181.3, 11.0, "ART GALLERY"],
+      [181.4, -12.4, "THE TAVERN"],
+      [181.4, -0.1, "CENTRUM"],
+      [193.6, 9.7, "ELEV"],
+      [193.7, -9.6, "ELEV"],
+      [231.4, 0.0, "SAPPHIRE DINING ROOM"]
+    ],
+    "5": [
+      [13.2, 0.1, "OBSERVATION DECK"],
+      [25.6, 0.2, "OUTDOOR DECK"],
+      [61.9, 0.7, "STAR LOUNGE"],
+      [82.7, 8.4, "CONNOISSEUR CLUB"],
+      [99.6, -8.7, "ELEV"],
+      [99.7, 8.5, "ELEV"],
+      [110.1, 7.9, "CAFE PROMENADE"],
+      [125.2, -3.6, "ROYAL PROMENADE"],
+      [125.3, 9.1, "ICE CREAM PARLOR"],
+      [138.8, -8.5, "CROWN & KETTLE PUB"],
+      [156.6, 0.2, "PROMENADE SHOPS"],
+      [170.8, 7.2, "SHORE EXCURSIONS"],
+      [181.6, -10.9, "R BAR"],
+      [182.0, 12.0, "GUEST SERVICES"],
+      [193.6, -9.7, "ELEV"],
+      [193.6, 9.5, "ELEV"],
+      [234.0, 0.3, "SAPPHIRE DINING ROOM"]
+    ],
+    "6": [
+      [99.7, -8.6, "ELEV"],
+      [99.7, 8.8, "ELEV"],
+      [193.6, -9.6, "ELEV"],
+      [193.6, 9.7, "ELEV"],
+      [201.9, 0.0, "NEXT CRUISE"]
+    ],
+    "7": [
+      [99.7, -8.5, "ELEV"],
+      [99.8, 8.7, "ELEV"],
+      [193.5, 9.7, "ELEV"],
+      [193.6, -9.5, "ELEV"],
+      [199.3, 0.1, "LIBRARY"]
+    ],
+    "8": [
+      [99.7, -8.6, "ELEV"],
+      [99.8, 8.7, "ELEV"],
+      [193.2, 9.7, "ELEV"],
+      [193.5, -9.5, "ELEV"],
+      [200.5, -0.3, "RC ONLINE"]
+    ],
+    "9": [
+      [99.6, -8.5, "ELEV"],
+      [99.6, 8.8, "ELEV"],
+      [193.8, -9.5, "ELEV"],
+      [193.8, 9.7, "ELEV"],
+      [205.7, -0.6, "CONCIERGE CLUB"]
+    ],
+    "10": [
+      [193.7, -9.8, "ELEV"],
+      [193.7, 9.7, "ELEV"]
+    ],
+    "11": [
+      [73.7, -0.3, "VITALITY AT SEA FITNESS CENTER"],
+      [99.5, -8.6, "ELEV"],
+      [99.5, 8.4, "ELEV"],
+      [105.1, 0.4, "SOLARIUM"],
+      [108.5, -13.3, "WHIRLPOOL"],
+      [108.5, 12.5, "WHIRLPOOL"],
+      [113.3, 0.2, "SWIMMING POOL"],
+      [125.6, 0.4, "SOLARIUM BAR"],
+      [139.0, 0.3, "POOL BAR"],
+      [146.8, 15.3, "SEA TREK DIVE SHOP"],
+      [158.0, -2.0, "WHIRLPOOL"],
+      [161.3, -6.7, "SWIMMING POOL"],
+      [162.0, 13.1, "WHIRLPOOLS"],
+      [162.3, 6.4, "SWIMMING POOL"],
+      [174.2, -10.0, "WHIRLPOOL"],
+      [185.7, 1.2, "OUTDOOR SCREEN"],
+      [193.6, -9.5, "ELEV"],
+      [193.6, 9.7, "ELEV"],
+      [219.7, 15.8, "CHOPS GRILLE"],
+      [246.8, -14.4, "WINDJAMMER"],
+      [276.0, -0.6, "WINDJAMMER"]
+    ],
+    "12": [
+      [76.0, -0.3, "VITALITY AT SEA SPA"],
+      [99.5, -8.5, "ELEV"],
+      [99.5, 8.5, "ELEV"],
+      [129.3, 0.1, "SKY BAR"],
+      [162.1, -16.7, "RUNNING TRACK"],
+      [162.1, 16.5, "RUNNING TRACK"],
+      [193.6, -9.6, "ELEV"],
+      [193.6, 9.5, "ELEV"],
+      [224.6, 9.2, "OPTIX TEEN DISCO"],
+      [228.9, -1.8, "VIDEO ARCADE"],
+      [243.3, 13.7, "JOHNNY ROCKETS"],
+      [247.3, -5.5, "ADVENTURE OCEAN"],
+      [269.7, -0.1, "OUTDOOR YOUTH AREA"]
+    ],
+    "13": [
+      [193.5, -9.6, "ELEV"],
+      [219.8, 4.7, "ROCK CLIMBING WALL"],
+      [230.7, -0.1, "SPORTS COURT"],
+      [237.0, 14.5, "EXPLORER DUNES"],
+      [256.7, -11.7, "THE PERFECT STORM"],
+      [264.5, 0.2, "STAIRCASE ENTRANCE TO SLIDES"],
+      [273.9, 1.2, "FLOWRIDER"]
+    ],
+    "14": [
+      [193.1, 11.3, "DIZZY'S"],
+      [193.7, -9.6, "ELEV"],
+      [204.5, -15.9, "IZUMI"],
+      [208.8, 15.9, "CROWN LOUNGE"],
+      [212.0, 0.9, "VIKING CROWN LOUNGE"]
+    ],
+    "15": [
+      [209.6, 0.3, "SKYLIGHT CHAPEL"]
+    ]
+  }
+}

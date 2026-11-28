@@ -4,21 +4,54 @@
 Usage: python extract_cabins.py <svg_dir> <ship_code> <ship_length_m> <out.js>
   svg_dir holds deck-<n>.svg files named by deck number (deck-8.svg, deck-14.svg).
 
-Every deck SVG is drawn in its own frame, so decks are lined up on the forward
-elevator bank (elevators stack straight up the ship). Distances come out in
-metres: `a` = metres aft of the bow, `x` = metres from the centreline
-(negative = port, positive = starboard; the plans are top views, bow up).
+Every deck SVG is drawn in its own frame, so decks are lined up on the elevator
+banks (elevators stack straight up the ship; see shipframe.py and the ship's
+frame-<CODE>.json). Distances come out in metres: `a` = metres aft of the bow,
+`x` = metres from the centreline (negative = port, positive = starboard; the
+plans are top views, bow up).
 """
 import json, math, os, re, sys
 from collections import defaultdict
 
-ELEV_E = re.compile(r'<path d="M([\d.]+),([\d.]+)h-2\.\d+v-1\.\d+h0\.4')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from shipframe import Frame, attrs, load_decks  # noqa: E402
+
 STAIR_FILL = '#E5CC93'
-BANK_GAP = (230.0, 244.0)   # SVG units between the two elevator banks (Oasis class)
 
 
-def attrs(tag):
-    return dict(re.findall(r'([\w:-]+)="([^"]*)"', tag))
+def path_box(d):
+    """Bounding box (x0, y0, x1, y1) of an SVG path's points and control points."""
+    toks = re.findall(r'[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?', d)
+    size = {'m': 2, 'l': 2, 'h': 1, 'v': 1, 'c': 6, 's': 4, 'q': 4, 't': 2, 'a': 7}
+    xs, ys = [], []
+    x = y = sx = sy = 0.0
+    cmd, i = None, 0
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd, i = toks[i], i + 1
+            if cmd in 'zZ':
+                x, y = sx, sy
+                continue
+        c = cmd.lower()
+        n = size[c]
+        v, i = [float(t) for t in toks[i:i + n]], i + n
+        ox, oy = (x, y) if cmd.islower() else (0.0, 0.0)
+        if c == 'h':
+            x = ox + v[0]
+        elif c == 'v':
+            y = oy + v[0]
+        else:
+            pairs = [v[5:7]] if c == 'a' else [v[k:k + 2] for k in range(0, n, 2)]
+            for px, py in pairs:
+                xs.append(ox + px)
+                ys.append(oy + py)
+            x, y = ox + pairs[-1][0], oy + pairs[-1][1]
+        xs.append(x)
+        ys.append(y)
+        if c == 'm':   # further pairs after a move are lines
+            sx, sy = x, y
+            cmd = 'l' if cmd == 'm' else 'L'
+    return min(xs), min(ys), max(xs), max(ys)
 
 
 def cabins_of(svg):
@@ -44,35 +77,18 @@ def cabins_of(svg):
         if t and 'cabinNumber' in a.get('class', '') and n not in out:
             x, y = float(t.group(1)), float(t.group(2))
             out[n].append((x, y - 2, x + 6, y + 1))
+    # Path cabins whose number is turned or squeezed (bow suites): use the shape.
+    for m in re.finditer(r'<path\b([^>]*)/?>', svg):
+        a = attrs(m.group(1))
+        cid = re.fullmatch(r'R(\d+)', a.get('id', ''))
+        if cid and 'cabinShape' in a.get('class', '') and int(cid.group(1)) not in out:
+            out[int(cid.group(1))].append(path_box(a['d']))
     cab = {}
     for n, boxes in out.items():   # a cabin can be drawn as several shapes
         x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)
         x1 = max(b[2] for b in boxes); y1 = max(b[3] for b in boxes)
         cab[n] = ((x0 + x1) / 2, (y0 + y1) / 2)
     return cab
-
-
-def clusters(values, gap):
-    values = sorted(values)
-    groups = []
-    for v in values:
-        if groups and v - groups[-1][-1] <= gap:
-            groups[-1].append(v)
-        else:
-            groups.append([v])
-    return groups
-
-
-def elevator_banks(svg):
-    """(forward_y, aft_y) of the elevator lobbies, either may be None."""
-    es = [(float(x), float(y)) for x, y in ELEV_E.findall(svg)]
-    # An ELEV label pair (one per side of the lobby) sits ~4 units apart.
-    ys = [sum(g) / len(g) for g in clusters([e[1] for e in es], 6) if len(g) >= 2]
-    for i, a in enumerate(ys):
-        for b in ys[i + 1:]:
-            if BANK_GAP[0] <= b - a <= BANK_GAP[1]:
-                return a, b
-    return (None, ys[0]) if len(ys) == 1 else (None, None)
 
 
 def stairwells(svg):
@@ -137,41 +153,12 @@ def build_runs(cabs, tol):
 
 def main():
     svg_dir, ship, length_m, out_path = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]
-    decks = {}
-    for f in os.listdir(svg_dir):
-        m = re.fullmatch(r'deck-(\d+)\.svg', f)
-        if m:
-            decks[int(m.group(1))] = open(os.path.join(svg_dir, f), encoding='utf-8').read()
+    decks = load_decks(svg_dir)
+    frame = Frame(decks, length_m, ship)
+    A, X = frame.A, frame.X
 
-    info = {}
-    for d, svg in decks.items():
-        vb = list(map(float, re.search(r'viewBox="([^"]*)"', svg).group(1).split()))
-        info[d] = {'vb': vb, 'banks': elevator_banks(svg)}
-    # Lining decks up: forward bank if the deck has both, else infer from the aft bank.
-    gap = next(b[1] - b[0] for b in (i['banks'] for i in info.values()) if b[0] is not None)
-    for d, i in sorted(info.items()):
-        f, a = i['banks']
-        if f is None and a is not None:
-            f = a - gap
-        if f is None:   # no lobby drawn (top deck): borrow the deck below's frame
-            below = max(k for k in info if k < d and info[k].get('fwd') is not None)
-            f = info[below]['fwd'] + (i['vb'][1] - info[below]['vb'][1])
-        i['fwd'] = f
-    # Scale: the longest deck outline is the ship's length overall.
-    ref = max(info, key=lambda d: info[d]['vb'][3])
-    vb = info[ref]['vb']
-    scale = length_m / (vb[3] - 4.0)          # viewBox carries ~2 units of margin each end
-    bow_to_fwd = (info[ref]['fwd'] - (vb[1] + 2.0)) * scale
-
-    def A(d, y):
-        return (y - info[d]['fwd']) * scale + bow_to_fwd
-
-    def X(d, x):
-        v = info[d]['vb']
-        return (x - (v[0] + v[2] / 2)) * scale
-
-    table = {'ship': ship, 'unit': 'm', 'banks': {'fwd': round(bow_to_fwd, 1),
-             'aft': round(bow_to_fwd + gap * scale, 1)}, 'decks': {}}
+    table = {'ship': ship, 'unit': 'm', 'banks': {'fwd': round(frame.banks[0], 1),
+             'aft': round(frame.banks[1], 1)}, 'decks': {}}
     all_cabs, worst = {}, 0.0
     for d in sorted(decks):
         cab = {n: (A(d, y), X(d, x)) for n, (x, y) in cabins_of(decks[d]).items()}
@@ -193,12 +180,16 @@ def main():
                 n = first + i * step
                 ai = a0 + (a1 - a0) * i / (count - 1) if count > 1 else a0
                 worst = max(worst, abs(ai - cab[n][0]), abs(x - cab[n][1]))
-    js = ('// Generated by tools/shipmap/extract_cabins.py from Royal\'s deck-plan SVGs. Do not edit by hand.\n'
+    source = frame.config.get('source')
+    js = ('// Generated by tools/shipmap/extract_cabins.py%s from Royal\'s deck-plan SVGs. Do not edit by hand.\n'
+          % (' (%s)' % source if source else '') +
           'module.exports = ' + json.dumps(table, separators=(',', ':')) + ';\n')
     open(out_path, 'w').write(js)
     nruns = sum(len(v['runs']) for v in table['decks'].values())
-    print('decks %d, cabins %d, runs %d, worst error %.2f m, file %d bytes, scale %.4f m/unit'
-          % (len(table['decks']), len(all_cabs), nruns, worst, len(js), scale))
+    scales = sorted(frame.mpu(d) for d in decks)
+    print('decks %d, cabins %d, runs %d, worst error %.2f m, file %d bytes, scale %.4f%s m/unit, banks %.1f / %.1f m'
+          % (len(table['decks']), len(all_cabs), nruns, worst, len(js), scales[0],
+             '-%.4f' % scales[-1] if frame.per_deck else '', frame.banks[0], frame.banks[1]))
     json.dump({str(n): [d, round(a, 1), round(x, 1)] for n, (d, a, x) in all_cabs.items()},
               open(out_path + '.check.json', 'w'))
 
