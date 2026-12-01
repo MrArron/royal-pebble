@@ -1,0 +1,70 @@
+{
+  "name": "royal-pebble-price-watch",
+  "productName": "Royal Pebble Price Watch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Royal Pebble price watches for Windows: Royal Caribbean cabin fares and Cruise Planner prices",
+  "license": "MIT",
+  "main": "src/main/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "test": "node --test test/*.test.js",
+    "dist:win": "node build.mjs && electron-builder --win --x64",
+    "icon": "electron scripts/make-icon.js"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@fontsource/roboto": "5.2.6",
+    "@material/material-color-utilities": "0.3.0",
+    "@material/web": "2.4.1",
+    "material-symbols": "0.31.9",
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8",
+    "esbuild": "0.25.5"
+  },
+  "build": {
+    "appId": "com.royalpebble.pricewatch",
+    "productName": "Royal Pebble Price Watch",
+    "copyright": "MIT License",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/main/**",
+      "dist/renderer/**",
+      "dist/shared/**",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Royal Pebble Price Watch",
+      "artifactName": "Royal-Pebble-Price-Watch-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "Royal-Pebble-Price-Watch-${version}-portable.exe"
+    }
+  }
+}

@@ -3,9 +3,10 @@
 Royal Pebble is a free, open-source hobby project. It has no servers, no
 accounts, no analytics and no ads. This page says what data the app handles,
 where it goes and how to remove it. It covers the watch app and its settings
-page, the optional Android app, and the Windows sync tool.
+page, the optional Android app, the optional Windows price watch app, and the
+Windows sync tool.
 
-Last updated: 2026-11-18.
+Last updated: 2026-12-01.
 
 ## The short version
 
@@ -25,6 +26,7 @@ Last updated: 2026-11-18.
 | You use **Download with your Royal login** | the same Royal Caribbean sites | Also your booking: stateroom, deck, muster station, terminal arrival time, booked excursions and add-ons. To pick your own booking when the account lists several, the phone compares your profile's Crown & Anchor number, name and birth date with the booking's guests; those are used on the phone and not kept in the saved cruise |
 | The Android app runs a **price check** (optional, only if you turn it on) | Royal Caribbean's sites, signed in with your account | Your bookings' prices, check-in status and payment dates |
 | The Android app looks for a newer **app release** (Settings > About; **Check for updates**, and once a day while the app is open unless you turn that off) | api.github.com (this project's releases) | One anonymous request for the newest release's name and APK link; nothing about you is sent. If you press Download, your browser fetches the APK from github.com. |
+| The **Windows price watch** app looks up prices (when you open a sailing, press Check, or on its schedule while it runs) | royalcaribbean.com and Royal Caribbean's API | Ships, sailings, cabin fares and Cruise Planner prices for the sailings you pick. If you sign in, also your account's booking list (to find the booking for that sailing) and that booking's Cruise Planner prices |
 | The Android app updates its **price script** | github.com (this project's releases, or optionally jdeath's repository) | The `CheckRoyalCaribbeanPrice.py` script only; nothing about you is sent |
 
 Royal Caribbean's handling of your sign-in is covered by Royal Caribbean's
@@ -43,6 +45,15 @@ they may log the request like any visit to their site.
   never holds your password. One refresh signs in to Royal once: the sign-in
   token is kept in the app's memory for 15 minutes at most and shared with the
   bundled price check script in memory, never saved or logged.
+- **Windows price watch app:** signing in is optional. Your email and password
+  go only to Royal Caribbean, and are kept in the app's memory until you quit.
+  Only if you tick "Remember on this PC" are they saved, encrypted with
+  Windows' own data protection (DPAPI, through Electron's `safeStorage`): the
+  key belongs to your Windows account, so another Windows user or another PC
+  can't read the file. Nothing is saved when Windows can't encrypt it. Signing
+  out, or unticking Remember, deletes the saved copy. One sign-in is reused
+  for 15 minutes at most, in memory only, and a login Royal refused is not
+  sent again for 30 minutes.
 - **Windows sync tool:** asks for the password each run and doesn't save it.
 
 ## What stays on your devices
@@ -65,6 +76,10 @@ they may log the request like any visit to their site.
   stars and personal entries). Nothing is uploaded.
 - The sync tool writes a `cruise-watch-*.json` file on your PC, which can
   hold your stateroom.
+- The **Windows price watch** app keeps your watches, their price history and
+  its settings in `%APPDATA%\Royal Pebble Price Watch\price-watch.json`, and
+  a remembered login (encrypted, see above) in `royal-login.bin` beside it,
+  for your Windows account only.
 
 ## What the app never does
 
@@ -84,6 +99,9 @@ and answers it on the phone. The text can appear in the usage log.
 - Uninstall Royal Pebble from the watch and the Pebble app, or use the
   settings page to replace the downloaded cruise.
 - In the Android app, clear its storage in Android settings, or uninstall it.
+- On Windows, sign out in the price watch app's Settings (this deletes a
+  remembered login), then uninstall it, or delete its
+  `%APPDATA%\Royal Pebble Price Watch` folder.
 - Delete any `cruise-watch-*.json` files and shared logs you made.
 
 ## Children

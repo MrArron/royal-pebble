@@ -58,6 +58,10 @@ detail lives in the files this one points to; when they disagree, they win.
   **Save to Downloads** (a `royal-pebble-log-*.txt` file with a header, the
   app's own lines, the app-side usage log and, when on, every watch message).
   Both hold cruise and cabin details: never commit or quote one.
+- **Windows price watch** (`windows/`, `windows/README.md`): an Electron app
+  for cabin fare and Cruise Planner price watches. It loads `src/pkjs/royal.js`
+  (a copy goes into the packaged app at build), so a change there reaches it
+  too.
 - **Windows sync tool** (`tools/cruise-sync/`): the reference for every Royal
   request and the backup path. Three producers make the same bundle
   (`royal.js`, `cruise_sync.py`, `android/royal/`); `test/fixtures/` keeps
@@ -90,6 +94,7 @@ Measurements and limits.
 | Watch app `.pbw` | Only the owner's PC (Pebble SDK in WSL); not in CI, not in a cloud session | `pebble clean && pebble build` (WSL, `CLAUDE.md` Commands), then `python3 tools/watch_size.py`. Output `build/royal-pebble.pbw` |
 | Android `.apk` | Only GitHub Actions (a cloud container can't reach Google's Maven) | Workflow **Android app**: runs on PRs touching `android/**`, `src/pkjs/**`, `test/fixtures/**`, `package.json`. After a merge, run it by hand on `main` (Actions > Android app > Run workflow); merges haven't started it by themselves. Artifact `royal-pebble-android` holds `royal-pebble-android-0.1.0-<commit>.apk` |
 | Link test app | Its own Gradle project, `android/linktest/` | See its README (Phase 0 only) |
+| Windows price watch installer and portable `.exe` | GitHub Actions (Windows runner); a zip of the app on Linux without Wine | Workflow **Windows app**: runs on PRs touching `windows/**`, `src/pkjs/royal.js` or `tools/store/icon_c.js`, or by hand (Actions > Windows app > Run workflow). Artifact `royal-pebble-price-watch-windows` holds `Royal-Pebble-Price-Watch-Setup-<version>.exe` and the portable exe. Not code-signed |
 
 Install: open the `.pbw` in the Pebble app on the phone (not through
 CloudPebble, which drops the `companionApp` entry the Android app needs), and
@@ -107,6 +112,7 @@ check it first with the steps in `STORE_READINESS.md` §7.
 |---|---|---|
 | Phone companion (Node) | Anywhere with Node, also a cloud session; not in CI | `for t in test/pkjs/*.test.js; do node $t; done` |
 | Sync tool | Anywhere with Python; not in CI | `python3 tools/cruise-sync/test_cruise_sync.py` |
+| Windows price watch (Node) | Anywhere with Node; CI (Windows app workflow) | `cd windows && npm ci && npm test` |
 | Android bridge (Python) | CI (Android app workflow) | `cd android && python -m pytest tests` |
 | Android Kotlin | CI; `:royal`/`:watch` also locally (Java 21) | `./gradlew :royal:test :watch:test testDebugUnitTest` |
 | **Serving gate** | CI (`:watch:test`, needs `node`) | `WatchServerSessionTest`: whole watch sessions through the app's QuickJS server and through Node, every message compared byte for byte |

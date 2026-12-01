@@ -1,0 +1,43 @@
+# Builds Royal Pebble Price Watch (windows/) on a real Windows machine: its
+# tests, then the installer and the portable exe, kept as a download on the
+# workflow run (Actions > Windows app > the run > Artifacts). Nothing is
+# published or released, and the exe isn't code-signed.
+name: Windows app
+
+on:
+  pull_request:
+    paths:
+      - 'windows/**'
+      - 'src/pkjs/royal.js'
+      - 'test/fixtures/login-HM-sample.json'
+      - 'tools/store/icon_c.js'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Build installer and portable exe
+        run: npx electron-builder --win --x64 --publish never -c.win.signAndEditExecutable=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: royal-pebble-price-watch-windows
+          path: windows/release/*.exe
+          retention-days: 30

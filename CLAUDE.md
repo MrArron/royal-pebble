@@ -3,8 +3,8 @@
 Cruise Watch: a private watch app for the Pebble Time 2 and Pebble Round 2 (C +
 PebbleKit JS) for Royal Caribbean cruises that works fully offline at sea, an
 optional native Android app (price and booking checks, the cruise settings
-screens, and, behind a switch, serving the watch itself), and a Windows Python
-tool for backup data sync.
+screens, and, behind a switch, serving the watch itself), an optional Windows
+price watch app, and a Windows Python tool for backup data sync.
 
 Read before making changes:
 - `docs/PROJECT_BRIEF.md` — purpose, constraints, what's built, decisions in
@@ -53,6 +53,14 @@ Read before making changes:
   Time 2 (SDK platform `emery`, 200x228, 64 colors) and the Pebble Round 2
   (`gabbro`, 260x260 round, 64 colors) from one .pbw; round-only code sits
   behind `PBL_ROUND`, per-platform numbers in `src/c/layout.h`.
+- `windows/` — Royal Pebble Price Watch, an optional Windows app (Electron +
+  Material Web) for cabin fare and Cruise Planner price watches, for people
+  without the watch or an Android phone. It reuses `src/pkjs/royal.js` (ships,
+  itinerary, sign-in), the Android app's Cruise Planner query
+  (`RoyalCatalog.kt`) and price watch rules (`PriceWatch.kt`), and the C3b
+  icon from `tools/store/icon_c.js`. Own `package.json` and tests (`npm test`
+  in `windows/`); the Windows installer comes from the **Windows app**
+  workflow. See `windows/README.md`.
 - `android/` — the Android app (Gradle): `app/` (Android UI, PebbleKit
   Android 2 service, `WatchHost`/`WatchLink`), `royal/` (plain Kotlin Royal
   client and cruise store), `watch/` (plain Kotlin: runs `src/pkjs/index.js`

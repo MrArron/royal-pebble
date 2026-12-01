@@ -40,3 +40,7 @@ Claude outputs/
 
 # Android app build output (android/.gitignore holds the rest)
 android/local.properties
+
+# Windows price watch build output (windows/README.md)
+windows/dist/
+windows/release/
