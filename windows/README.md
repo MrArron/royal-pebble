@@ -143,7 +143,8 @@ Building the installer on Linux needs Wine; without it,
 app** workflow (`.github/workflows/windows.yml`) runs the tests and builds the
 installer and portable exe on Windows for pull requests that touch this folder,
 `src/pkjs/royal.js` or the icon art; download them from the workflow run's
-artifacts.
+artifacts. Pushing a `windows-v<version>` tag also attaches both exes to a
+draft pre-release of that name; publish it on GitHub to share the download.
 
 ### Where the data comes from
 
