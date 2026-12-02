@@ -27,6 +27,7 @@ Last updated: 2026-12-01.
 | The Android app runs a **price check** (optional, only if you turn it on) | Royal Caribbean's sites, signed in with your account | Your bookings' prices, check-in status and payment dates |
 | The Android app looks for a newer **app release** (Settings > About; **Check for updates**, and once a day while the app is open unless you turn that off) | api.github.com (this project's releases) | One anonymous request for the newest release's name and APK link; nothing about you is sent. If you press Download, your browser fetches the APK from github.com. |
 | The **Windows price watch** app looks up prices (when you open a sailing, press Check, or on its schedule while it runs) | royalcaribbean.com and Royal Caribbean's API | Ships, sailings, cabin fares and Cruise Planner prices for the sailings you pick. If you sign in, also your account's booking list (to find the booking for that sailing) and that booking's Cruise Planner prices |
+| The **Windows price watch** app looks for a newer version (once a day while it runs, unless you turn that off, and when you press Check now) | github.com (this project's `windows-latest` release) | One anonymous request for `latest.yml`, then, when there is a newer version, the installer; nothing about you is sent |
 | The Android app updates its **price script** | github.com (this project's releases, or optionally jdeath's repository) | The `CheckRoyalCaribbeanPrice.py` script only; nothing about you is sent |
 
 Royal Caribbean's handling of your sign-in is covered by Royal Caribbean's
@@ -79,7 +80,11 @@ they may log the request like any visit to their site.
 - The **Windows price watch** app keeps your watches, their price history and
   its settings in `%APPDATA%\Royal Pebble Price Watch\price-watch.json`, and
   a remembered login (encrypted, see above) in `royal-login.bin` beside it,
-  for your Windows account only.
+  for your Windows account only. Its **check log** (`price-watch.log`, at most
+  about 1 MB with the older part) records each Royal request and check result,
+  naming your watches and sailings; it never holds your password, the sign-in
+  token or Royal's account and booking ids, and leaves your PC only if you copy
+  or send it yourself.
 
 ## What the app never does
 

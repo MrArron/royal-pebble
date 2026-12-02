@@ -4,11 +4,13 @@
 // window only shows things and asks for them over a small, fixed IPC surface.
 
 const path = require('path');
-const {app, BrowserWindow, ipcMain, Menu, Notification, Tray, nativeImage, net, safeStorage, session, shell} = require('electron');
+const {app, BrowserWindow, clipboard, ipcMain, Menu, Notification, Tray, nativeImage, net, safeStorage, session, shell} = require('electron');
 const royal = require('./royal');
 const {lookUp, applyResult} = require('./checker');
 const {createStore} = require('./store');
 const {createAccount, createSignInCache} = require('./account');
+const {createLog} = require('./log');
+const {createUpdater} = require('./updater');
 
 const APP_NAME = 'Royal Pebble Price Watch';
 const APP_ID = 'com.royalpebble.pricewatch';
@@ -39,6 +41,8 @@ let checking = false;
 let toldAboutTray = false;
 let shipsCache = null;
 let account = null;
+let log = {write() {}, tail: () => '', file: ''};
+let updater = null;
 const signIns = createSignInCache();
 // Bookings found for a sign-in, by account, ship and date, until the app quits.
 const bookings = new Map();
@@ -70,6 +74,8 @@ function state() {
     lastRun: data.lastRun,
     checking,
     account: account.status(),
+    update: updater ? updater.status() : null,
+    logFile: log.file,
     dataFile: store.file,
     version: app.getVersion()
   };
@@ -98,8 +104,16 @@ async function signedIn() {
   if (!login) {
     throw new Error('Sign in to your Royal account (Settings) to check your own price.');
   }
-  const {auth} = await signIns.get(login.email, login.password, () => client.signIn(login.email, login.password));
-  return auth;
+  try {
+    const {auth, reused} = await signIns.get(login.email, login.password, () => client.signIn(login.email, login.password));
+    if (!reused) {
+      log.write('account  signed in to Royal');
+    }
+    return auth;
+  } catch (e) {
+    log.write(`account  sign-in failed: ${e.message}`);
+    throw e;
+  }
 }
 
 // The signed-in guest for one sailing: {auth, passengerId, reservationId}, or
@@ -108,7 +122,9 @@ async function guestForSailing(shipCode, sailDate) {
   const auth = await signedIn();
   const key = [auth.accountId, shipCode, sailDate].join('|');
   if (!bookings.has(key)) {
-    bookings.set(key, await client.booking(auth, shipCode, sailDate));
+    const b = await client.booking(auth, shipCode, sailDate);
+    log.write(`account  booking for ${shipCode} ${sailDate}: ${b ? 'found' : 'none on this account'}`);
+    bookings.set(key, b);
   }
   const b = bookings.get(key);
   return b ? {auth, ...b} : null;
@@ -143,6 +159,7 @@ async function runCheck(ids) {
   checking = true;
   broadcast();
   const {currency} = store.get().settings;
+  log.write(`check  started: ${targets.length} watch${targets.length === 1 ? '' : 'es'}${ids && ids.length ? ' (chosen)' : ''}`);
   let results;
   try {
     results = await lookUp(client, targets, {
@@ -169,6 +186,17 @@ async function runCheck(ids) {
     return out.watch;
   });
   const failed = [...results.values()].filter((r) => r.status === 'error').length;
+  for (const w of targets) {
+    const r = results.get(w.id);
+    if (r) {
+      const what = w.type === 'cabin'
+        ? `cabin ${w.cabinClass} ${w.adults}+${w.children}`
+        : `${w.category}${w.dayNumber ? ` day ${w.dayNumber}` : ''} ${w.prefix || ''}/${w.productId}${w.account ? ' (own price)' : ''}`;
+      log.write(`check  ${w.title} [${w.shipCode} ${w.sailDate}, ${what}]: ${r.status}` +
+        `${typeof r.price === 'number' ? ` ${r.price}` : ''}${r.message ? ` - ${r.message}` : ''}`);
+    }
+  }
+  log.write(`check  done: ${results.size} checked, ${failed} failed, ${alerts.length} alert${alerts.length === 1 ? '' : 's'}`);
   store.replaceWatches(updated, {at: now, checked: results.size, failed});
 
   if (alerts.length === 1) {
@@ -183,6 +211,9 @@ async function runCheck(ids) {
 // Every minute, start a check if the chosen interval has passed.
 function scheduleTick() {
   const {settings, lastRun, watches} = store.get();
+  if (updater) {
+    updater.tick(settings.autoUpdate);
+  }
   if (!settings.intervalHours || !watches.length || checking) {
     return;
   }
@@ -275,7 +306,9 @@ function handle(name, fn) {
     try {
       return {ok: true, value: await fn(...args)};
     } catch (e) {
-      return {ok: false, error: e && e.message ? e.message : String(e)};
+      const message = e && e.message ? e.message : String(e);
+      log.write(`window  ${name} failed: ${message}`);
+      return {ok: false, error: message};
     }
   });
 }
@@ -387,6 +420,25 @@ function registerIpc() {
     return shell.openExternal(url);
   });
   handle('openDataFolder', () => shell.showItemInFolder(store.file));
+  // The check log: copy its newest lines, or open the file.
+  handle('copyLog', () => {
+    const text = log.tail(300);
+    clipboard.writeText(`Royal Pebble Price Watch ${app.getVersion()} log\n${text}`);
+    return text.split('\n').filter(Boolean).length;
+  });
+  handle('openLog', async () => {
+    log.write('window  log opened');
+    const err = await shell.openPath(log.file);
+    if (err) {
+      throw new Error(err);
+    }
+  });
+  handle('checkUpdate', () => updater.check());
+  handle('installUpdate', () => {
+    quitting = true;
+    updater.install();
+  });
+  handle('openReleasePage', () => shell.openExternal(updater.RELEASE_PAGE));
 }
 
 // ------------------------------------------------------------ start
@@ -408,8 +460,13 @@ app.whenReady().then(() => {
     .join(' ');
   session.defaultSession.setUserAgent(ua);
 
+  log = createLog(app.getPath('userData'));
+  log.write(`app  started, version ${app.getVersion()}${DEMO ? ' (demo)' : ''}${process.env.PORTABLE_EXECUTABLE_FILE ? ' (portable)' : ''}`);
   store = createStore(app.getPath('userData'));
   store.load();
+  for (const title of store.repaired()) {
+    log.write(`app  moved "${title}" back to its own Cruise Planner category`);
+  }
   // Demo mode never touches Windows' own key store: a stand-in "encryption"
   // in the throwaway demo folder.
   const demoSafe = {
@@ -419,8 +476,19 @@ app.whenReady().then(() => {
   };
   account = createAccount({dir: app.getPath('userData'), safe: DEMO ? demoSafe : safeStorage});
   client = DEMO
-    ? royal.createClient({http: require('../../test/fixtures').fakeHttp(), gapMs: 150})
-    : royal.createClient({http});
+    ? royal.createClient({http: require('../../test/fixtures').fakeHttp(), gapMs: 150, log: log.write})
+    : royal.createClient({http, log: log.write});
+  updater = createUpdater({
+    app,
+    portable: !!process.env.PORTABLE_EXECUTABLE_FILE,
+    fetchText: async (url) => {
+      const res = await net.fetch(url);
+      return {status: res.status, text: await res.text()};
+    },
+    log: log.write,
+    onChange: broadcast,
+    notify
+  });
   applyLoginItem(store.get().settings);
   registerIpc();
   createWindow();

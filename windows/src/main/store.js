@@ -12,7 +12,8 @@ const DEFAULT_SETTINGS = {
   currency: 'USD',
   notifications: true,
   runInBackground: true,   // closing the window keeps checking from the tray
-  openAtLogin: false
+  openAtLogin: false,
+  autoUpdate: true         // look for a newer version once a day and download it
 };
 
 const INTERVALS = [0, 1, 3, 6, 12, 24];
@@ -32,7 +33,7 @@ function sanitizeSettings(s, base = DEFAULT_SETTINGS) {
   if (CURRENCIES.includes(src.currency)) {
     out.currency = src.currency;
   }
-  for (const k of ['notifications', 'runInBackground', 'openAtLogin']) {
+  for (const k of ['notifications', 'runInBackground', 'openAtLogin', 'autoUpdate']) {
     if (typeof src[k] === 'boolean') {
       out[k] = src[k];
     }
@@ -47,6 +48,31 @@ const WATCH_FIELDS = {
 };
 
 const RULES = ['any', 'percent', 'below'];
+
+// The Cruise Planner type id says which list an item is read from. Version
+// 0.1.0 could save an item under the category chip that was selected when
+// another list's prices arrived (a shore excursion filed under Drinks), and
+// its checks then asked the wrong list. Put such a watch back in its own.
+const CATEGORY_OF_TYPE = {pt_beverage: ['beverage', 'Drinks'], pt_internet: ['internet', 'Internet'],
+  pt_dining: ['dining', 'Dining'], pt_onboardActivities: ['activities', 'Activities'], pt_activities: ['activities', 'Activities'],
+  pt_spa: ['spa', 'Spa'], pt_shoreX: ['shorex', 'Shore excursions']};
+
+function repairCategory(w) {
+  if (!w || w.type !== 'item') {
+    return false;
+  }
+  const own = CATEGORY_OF_TYPE[w.prefix];
+  if (!own || own[0] === w.category) {
+    return false;
+  }
+  w.category = own[0];
+  w.categoryName = own[1];
+  if (own[0] !== 'shorex') {
+    w.dayNumber = null;
+    w.dayLabel = '';
+  }
+  return true;
+}
 
 function money(v) {
   const n = Number(v);
@@ -93,6 +119,7 @@ function newWatch(input, now) {
     w.baseline = base;
   }
   w.account = src.type === 'item' && src.account === true;
+  repairCategory(w);
   w.muted = false;
   if (!w.shipCode || !/^\d{4}-\d{2}-\d{2}$/.test(String(w.sailDate || ''))) {
     throw new Error('A watch needs a ship and a sail date.');
@@ -121,6 +148,7 @@ function newWatch(input, now) {
 function createStore(dir) {
   const file = path.join(dir, 'price-watch.json');
   let data = emptyData();
+  let repairedTitles = [];
 
   function load() {
     try {
@@ -132,6 +160,11 @@ function createStore(dir) {
           watches: Array.isArray(raw.watches) ? raw.watches.filter((w) => w && w.id) : [],
           lastRun: raw.lastRun || null
         };
+        const repaired = data.watches.filter(repairCategory);
+        if (repaired.length) {
+          repairedTitles = repaired.map((w) => w.title);
+          save();
+        }
       }
     } catch (e) {
       if (e.code !== 'ENOENT') {
@@ -155,6 +188,8 @@ function createStore(dir) {
   return {
     file,
     load,
+    // Titles of watches moved back to their own category by the last load.
+    repaired: () => repairedTitles,
     get: () => data,
     setSettings(s) {
       data.settings = sanitizeSettings(s, data.settings);
@@ -213,4 +248,4 @@ function createStore(dir) {
   };
 }
 
-module.exports = {createStore, newWatch, sanitizeSettings, DEFAULT_SETTINGS, INTERVALS, CURRENCIES, RULES};
+module.exports = {createStore, newWatch, sanitizeSettings, repairCategory, DEFAULT_SETTINGS, INTERVALS, CURRENCIES, RULES};

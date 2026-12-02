@@ -52,6 +52,7 @@ this file and the release page are the notice (`docs/STORE_READINESS.md` §4).
 | Roboto (`@fontsource/roboto`) | Text | SIL Open Font License 1.1 |
 | Material Symbols (`material-symbols`) | Icons | Apache-2.0 |
 | [jdeath/CheckRoyalCaribbeanPrice](https://github.com/jdeath/CheckRoyalCaribbeanPrice), mainly `BrowseRoyalCaribbeanPrice.py` | Knowledge of the cabin fare (room-selection) endpoint | MIT, Copyright (c) 2025 jdeath |
+| [electron-updater](https://github.com/electron-userland/electron-builder) (with `builder-util-runtime`, `js-yaml`, `semver`, `fs-extra`, `lazy-val`, `lodash.isequal`, `lodash.escaperegexp`, `tiny-typed-emitter`) | App updates in the installed app | MIT (js-yaml MIT; semver ISC) |
 | esbuild, electron-builder | Build only | MIT |
 
 The app also carries this project's `src/pkjs/royal.js` (MIT). esbuild writes

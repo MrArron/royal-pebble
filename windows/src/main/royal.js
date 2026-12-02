@@ -19,6 +19,7 @@
 
 const pk = require('./shared');
 const {makeXhr} = require('./xhr');
+const {describeRequest} = require('./log');
 
 const API = pk.API;
 const APPKEY = pk.APPKEY;
@@ -42,6 +43,22 @@ const CATEGORIES = [
   {id: 'spa', name: 'Spa'},
   {id: 'shorex', name: 'Shore excursions', byDay: true}
 ];
+
+// Cruise Planner type ids (a product's `type.id`, the link's `/category/<id>/`)
+// to the category the list is read by.
+const CATEGORY_OF_TYPE = {
+  pt_beverage: 'beverage',
+  pt_internet: 'internet',
+  pt_dining: 'dining',
+  pt_onboardActivities: 'activities',
+  pt_activities: 'activities',
+  pt_spa: 'spa',
+  pt_shoreX: 'shorex'
+};
+
+function categoryOfType(typeId) {
+  return CATEGORY_OF_TYPE[String(typeId || '')] || null;
+}
 
 const ERR_NO_PRODUCTS = 'Royal Caribbean listed no products for this category.';
 const ERR_NO_BOOKING = 'Signed in, but found no booking on your account for that ship and date.';
@@ -276,7 +293,9 @@ const PRODUCTS_QUERY = `query WebProductsByCategory($category: String!, $passeng
   } }`;
 
 // http(url, {method, headers, body}) -> Promise<{status, text}>
-function createClient({http, gapMs = 1200, sleep = (ms) => new Promise((r) => setTimeout(r, ms))}) {
+// `log(line)` gets one line per request (./log describeRequest: no tokens,
+// headers or bodies) and per Royal complaint.
+function createClient({http, gapMs = 1200, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = () => {}}) {
   let last = 0;
   let chain = Promise.resolve();
 
@@ -287,8 +306,14 @@ function createClient({http, gapMs = 1200, sleep = (ms) => new Promise((r) => se
       if (wait > 0) {
         await sleep(wait);
       }
+      const started = Date.now();
       try {
-        return await http(url, opts);
+        const res = await http(url, opts);
+        log(`royal  ${describeRequest(url, opts)} -> ${res.status} in ${Date.now() - started} ms`);
+        return res;
+      } catch (e) {
+        log(`royal  ${describeRequest(url, opts)} -> no answer (${(e && e.message) || e}) in ${Date.now() - started} ms`);
+        throw e;
       } finally {
         last = Date.now();
       }
@@ -455,6 +480,11 @@ function createClient({http, gapMs = 1200, sleep = (ms) => new Promise((r) => se
         }, guest ? guest.auth.headers : null);
         const parsed = parsePage(json, group);
         if (parsed.error) {
+          const ex = ((((json || {}).data || {}).products || {}).exceptions) || ((json || {}).errors) || [];
+          const what = (Array.isArray(ex) ? ex : [ex]).map((x) => [x && (x.exceptionType || x.code), x && x.message]
+            .filter(Boolean).join(': ')).filter(Boolean).join('; ').slice(0, 300);
+          log(`royal  no products: category=${category}${dayNumber ? ` day=${dayNumber}` : ''} page=${page}` +
+            `${what ? ` (Royal said: ${what})` : ''}`);
           if (page === 0) {
             throw new RoyalError(parsed.error);
           }
@@ -479,7 +509,7 @@ function createClient({http, gapMs = 1200, sleep = (ms) => new Promise((r) => se
 }
 
 module.exports = {
-  API, WEB, APPKEY, CATEGORIES, RoyalError, ERR_NO_BOOKING,
+  API, WEB, APPKEY, CATEGORIES, RoyalError, ERR_NO_BOOKING, categoryOfType,
   clean, titleCase, isoDate, date8Of, parseMoney, extractJsonArray, expiresAtMs,
   parseShips, parseSailings, parsePorts, parseCabinPrices, parsePage, pickBooking,
   cabinBookingUrl, plannerUrl, PRODUCTS_QUERY,

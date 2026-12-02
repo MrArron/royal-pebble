@@ -42,7 +42,8 @@ the price on a schedule and shows a Windows notification when it drops.
 4. **Settings:** your Royal account (optional, below), how often to check (off,
    hourly up to once a day, every 6 hours to start), currency, notifications
    (with a test button), keeping the app in the tray when you close the
-   window, and starting it when you sign in to Windows.
+   window, starting it when you sign in to Windows, app updates and the check
+   log (below).
 
 A watch alerts once when the price drops past its rule, again only if it drops
 further, and again after it has gone back up and come down. A muted watch
@@ -77,6 +78,28 @@ Your login is kept the way the Android app keeps its "Download with login":
 - **Sign out** (or untick Remember) deletes the saved copy.
 
 Cabin fares are always public prices.
+
+### Updates
+
+The installed app (the Setup exe) looks for a newer version once a day while it
+runs (Settings > App updates > Check now looks at once), downloads it by itself
+and installs it when you press **Restart and update**, or the next time it
+quits. Turn the switch off to stop looking. The portable exe can't replace
+itself: it says when a newer version is out and opens the download. Version
+0.1.0 had no updates, so install 0.1.1 by hand once.
+
+Updates come from the `windows-latest` release on GitHub, a public page: no
+sign-in or token is involved.
+
+### When a check fails: the check log
+
+Settings > **Check log** > **Copy log** copies the newest 300 lines; paste them
+into a message. **Open** opens the whole file,
+`%APPDATA%\Royal Pebble Price Watch\price-watch.log` (past 512 KB the older part
+moves to `price-watch.log.1`). Each Royal request is one line (what was asked
+for, Royal's answer code, how long it took), then each watch's result and why
+it failed. It never holds your password, the sign-in token or Royal's account
+and booking ids, but it does name your watches and sailings.
 
 ### Good to know
 
@@ -119,6 +142,7 @@ app's own; that endpoint knowledge comes from
 - `src/main/royal.js`: Royal Caribbean requests and parsers (no Electron code).
 - `src/main/checker.js`: runs checks for a set of watches and decides when to alert.
 - `src/main/account.js`: the optional login (memory, or encrypted) and the shared sign-in.
+- `src/main/log.js`: the check log. `src/main/updater.js`: app updates (electron-updater, generic feed).
 - `src/main/store.js`: the JSON data file.
 - `src/main/main.js`: window, tray, schedule, notifications, IPC.
 - `src/main/preload.js`: the small API the window gets.
@@ -143,8 +167,16 @@ Building the installer on Linux needs Wine; without it,
 app** workflow (`.github/workflows/windows.yml`) runs the tests and builds the
 installer and portable exe on Windows for pull requests that touch this folder,
 `src/pkjs/royal.js` or the icon art; download them from the workflow run's
-artifacts. Pushing a `windows-v<version>` tag also attaches both exes to a
-draft pre-release of that name; publish it on GitHub to share the download.
+artifacts.
+
+**Releasing a version:** on GitHub's Releases page, draft a new release with a
+new tag `windows-v<version>` (higher than the last, for example
+`windows-v0.1.2`) on the branch to ship, tick **Set as a pre-release**, and
+publish. The workflow builds that version, attaches both exes to it, and
+refreshes the `windows-latest` pre-release (`latest.yml`, the installer and its
+blockmap, the portable exe) that installed copies update from. Windows releases
+always stay pre-releases, so the repository's latest release stays the watch
+app's, which the Android app checks.
 
 ### Where the data comes from
 

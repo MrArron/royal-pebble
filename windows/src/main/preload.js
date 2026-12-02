@@ -29,6 +29,11 @@ contextBridge.exposeInMainWorld('pw', {
   testNotification: () => call('testNotification'),
   openLink: (w) => call('openLink', w),
   openDataFolder: () => call('openDataFolder'),
+  copyLog: () => call('copyLog'),
+  openLog: () => call('openLog'),
+  checkUpdate: () => call('checkUpdate'),
+  installUpdate: () => call('installUpdate'),
+  openReleasePage: () => call('openReleasePage'),
   onState: (fn) => ipcRenderer.on('state', (_e, s) => fn(s)),
   onProgress: (fn) => ipcRenderer.on('progress', (_e, p) => fn(p))
 });

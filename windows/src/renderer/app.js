@@ -299,6 +299,12 @@ function renderWatches() {
         icon('refresh', 'icon'), checking ? 'Checking...' : 'Check all now') : null,
       h('md-filled-button', {onclick: () => setView('find')}, icon('add', 'icon'), 'Add a watch')));
 
+  const u = app.state.update;
+  if (u && u.state === 'ready') {
+    frag.append(h('div', {class: 'banner'}, icon('system_update'),
+      h('span', {}, `Version ${u.version} is downloaded.`),
+      h('md-filled-tonal-button', {onclick: () => pw.installUpdate().catch((e) => snack(e.message))}, 'Restart and update')));
+  }
   if (!watches.length) {
     frag.append(h('div', {class: 'empty'},
       icon('notifications_active'),
@@ -520,6 +526,8 @@ function currentShip() {
 
 function openSailing(s) {
   const f = app.find;
+  productsLoad++;  // drop replies still on their way for the last sailing
+  cabinsLoad++;
   f.sailing = s;
   f.tab = 'cabins';
   f.cabins = null;
@@ -641,16 +649,25 @@ function renderSailing() {
 
 // ---- cabin fares
 
+let cabinsLoad = 0;
+
 async function loadCabins(ctx) {
   const f = app.find;
+  const ticket = ++cabinsLoad;
+  const party = {adults: f.adults, children: f.children};
   f.cabins = 'loading';
   render();
+  let result;
   try {
-    f.cabins = await pw.cabins({...ctx, adults: f.adults, children: f.children});
-    f.cabins.party = {adults: f.adults, children: f.children};
+    result = await pw.cabins({...ctx, ...party});
+    result.party = party;
   } catch (e) {
-    f.cabins = {error: e.message};
+    result = {error: e.message};
   }
+  if (ticket !== cabinsLoad) {
+    return;
+  }
+  f.cabins = result;
   render();
 }
 
@@ -724,27 +741,40 @@ async function loadCategories(ctx) {
   render();
 }
 
+// Every load is numbered: a reply for a list that is no longer the one picked
+// (another category, day or sailing chosen meanwhile) is dropped, so items are
+// never shown, or watched, under the wrong category.
+let productsLoad = 0;
+
 async function loadProducts(ctx) {
   const f = app.find;
+  const ticket = ++productsLoad;
+  // What this load is for, fixed now: f.category and f.day can change while it waits.
+  const category = f.category;
+  const day = category === 'shorex' ? f.day : null;
   f.products = 'loading';
   render();
+  let result;
   try {
-    if (f.category === 'shorex' && !Array.isArray(f.ports)) {
+    if (category === 'shorex' && !Array.isArray(f.ports)) {
       try {
         f.ports = await pw.ports(ctx.shipCode, ctx.sailDate);
       } catch (e) {
         f.ports = [];
       }
     }
-    const day = f.category === 'shorex' ? f.day : null;
-    const r = await pw.products(ctx.shipCode, ctx.sailDate, f.category, day);
-    f.products = {category: f.category, day, items: r.items, account: r.account, note: r.note};
+    const r = await pw.products(ctx.shipCode, ctx.sailDate, category, day);
+    result = {category, day, items: r.items, account: r.account, note: r.note};
   } catch (e) {
     // Royal answers an empty day or category with "no products".
-    f.products = /listed no products/.test(e.message)
-      ? {category: f.category, day: f.category === 'shorex' ? f.day : null, items: [], account: false, note: ''}
+    result = /listed no products/.test(e.message)
+      ? {category, day, items: [], account: false, note: ''}
       : {error: e.message};
   }
+  if (ticket !== productsLoad) {
+    return;  // a newer load (or another sailing) took over
+  }
+  f.products = result;
   render();
 }
 
@@ -880,6 +910,58 @@ async function addWatch(watch, current, unit, sub) {
 
 // ------------------------------------------------------------ settings view
 
+// App updates (src/main/updater.js): the installed app downloads a newer
+// version by itself and installs it on restart; the portable exe points to the
+// download.
+function updateText(u) {
+  if (!u) {
+    return '';
+  }
+  switch (u.state) {
+    case 'checking': return 'Checking for a newer version...';
+    case 'none': return `You have the newest version${u.checkedAt ? ` (checked ${timeAgo(u.checkedAt)})` : ''}.`;
+    case 'downloading': return `Downloading version ${u.version}... ${u.percent || 0}%`;
+    case 'ready': return `Version ${u.version} is downloaded. Restart to install it.`;
+    case 'available': return `Version ${u.version} is out. Download it to replace this portable copy.`;
+    case 'error': return u.message || 'Couldn\'t check for updates.';
+    case 'unsupported': return u.message || 'Updates work in the installed app.';
+    default: return u.portable ? 'The portable copy tells you when a newer version is out.'
+      : 'Checks once a day and downloads a newer version by itself.';
+  }
+}
+
+function updateSection(s) {
+  const u = app.state.update;
+  const action = u && u.state === 'ready'
+    ? h('md-filled-button', {onclick: () => pw.installUpdate().catch((e) => snack(e.message))}, icon('restart_alt', 'icon'), 'Restart and update')
+    : u && u.state === 'available'
+      ? h('md-filled-button', {onclick: () => pw.openReleasePage().catch((e) => snack(e.message))}, icon('download', 'icon'), 'Download')
+      : h('md-text-button', {disabled: u && (u.state === 'checking' || u.state === 'downloading'),
+        onclick: () => pw.checkUpdate().catch((e) => snack(e.message))}, 'Check now');
+  return h('div', {class: 'setting'},
+    h('div', {class: 'setting-text'},
+      h('div', {class: 'setting-label'}, 'App updates'),
+      h('div', {class: 'setting-sub'}, updateText(u))),
+    action,
+    h('md-switch', {selected: s.autoUpdate !== false, 'aria-label': 'Check for updates automatically',
+      title: 'Check for updates automatically',
+      onchange: (e) => pw.saveSettings({autoUpdate: e.target.selected}).then(() => snack('Saved.'), (err) => snack(err.message))}));
+}
+
+// The check log (src/main/log.js): every Royal request and check result, with
+// no password or token, to send when something goes wrong.
+function logSection() {
+  return h('div', {class: 'setting'},
+    h('div', {class: 'setting-text'},
+      h('div', {class: 'setting-label'}, 'Check log'),
+      h('div', {class: 'setting-sub'}, 'Every price check and Royal request, without your password. Copy it and paste it ' +
+        'into a message when a check fails. It names your watches and sailings, so share it only with someone you trust.')),
+    h('md-text-button', {onclick: () => pw.openLog().catch((e) => snack(e.message))}, 'Open'),
+    h('md-filled-tonal-button', {onclick: () => pw.copyLog().then(
+      (n) => snack(n ? `Copied the last ${n} log lines. Paste them into a message.` : 'The log is empty so far.'),
+      (e) => snack(e.message))}, icon('content_copy', 'icon'), 'Copy log'));
+}
+
 // The optional Royal login: in memory after you sign in, and saved encrypted
 // on this PC only when "Remember on this PC" is ticked (src/main/account.js).
 function accountSection() {
@@ -985,7 +1067,9 @@ function renderSettings() {
         h('div', {class: 'setting-text'},
           h('div', {class: 'setting-label'}, 'Start when I sign in to Windows'),
           h('div', {class: 'setting-sub'}, 'Opens quietly in the tray so checks keep running.')),
-        sw('openAtLogin'))),
+        sw('openAtLogin')),
+      updateSection(s),
+      logSection()),
     h('div', {class: 'about'},
       h('p', {}, `Royal Pebble Price Watch ${app.state.version || ''}. Not affiliated with Royal Caribbean. ` +
         'It reads Royal\'s website prices through unofficial endpoints that can change or stop working at any time.'),

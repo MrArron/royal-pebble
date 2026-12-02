@@ -346,3 +346,8 @@ md-dialog md-outlined-text-field { width: 100%; }
 .radio-row md-radio { margin-top: 2px; }
 md-outlined-text-field[hidden] { display: none; }
 .hint md-icon { vertical-align: middle; font-size: 20px; }
+
+/* Update banner */
+.banner { display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin: 0 0 16px; border-radius: 12px;
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.banner span { flex: 1; }
