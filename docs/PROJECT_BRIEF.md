@@ -70,6 +70,13 @@ direction.
   the watch itself by running `src/pkjs/index.js` in QuickJS
   (`WATCH_PROTOCOL.md`, App serves the watch). It keeps its own cruise,
   separate from PebbleKit JS's. One-page overview: `BUILD_AND_TEST.md`.
+- **Windows price watch** (`windows/`, optional; `windows/README.md`):
+  an Electron app with Material 3 for people without the watch or an Android
+  phone. Cabin fare and Cruise Planner price watches with Windows
+  notifications, on the shared `src/pkjs/royal.js`, the Android app's Cruise
+  Planner query and price watch rules, and an optional Royal login kept like
+  the Android app's (memory, or encrypted with Windows DPAPI when remembered).
+  Its installer comes from the Windows app workflow.
 - **Windows sync tool** (`tools/cruise-sync/`, Python): the reference
   implementation of every Royal request and the backup data path. Its output
   is pasted into the settings page (or the app's Trip screen).
