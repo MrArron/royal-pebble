@@ -83,11 +83,19 @@ object Prefs {
     fun priceWatches(c: Context): List<PriceWatch> = PriceWatches.decode(sp(c).getString("price_watches", null))
     fun setPriceWatches(c: Context, list: List<PriceWatch>) = sp(c).edit().putString("price_watches", PriceWatches.encode(list)).apply()
 
-    /** Prices > Watches: the Cruise Planner's drinks, internet, dining, activities and spa, loaded from Royal (public listing data, no personal data). */
-    fun catalogItems(c: Context): List<io.github.mrarron.royalpebble.royal.CatalogItem> =
-        io.github.mrarron.royalpebble.royal.RoyalCatalog.decode(sp(c).getString("planner_catalog", null))
-    fun setCatalogItems(c: Context, list: List<io.github.mrarron.royalpebble.royal.CatalogItem>) =
-        sp(c).edit().putString("planner_catalog", io.github.mrarron.royalpebble.royal.RoyalCatalog.encode(list)).apply()
+    /**
+     * Prices > Watches: the Cruise Planner's drinks, internet, dining, activities and spa for one sailing
+     * ([sailingKey], SailingView.key), loaded from Royal (public listing data, no personal data). Each sailing keeps
+     * its own list: ships and cruise lengths list different products.
+     */
+    fun catalogItems(c: Context, sailingKey: String): List<io.github.mrarron.royalpebble.royal.CatalogItem> =
+        io.github.mrarron.royalpebble.royal.RoyalCatalog.decode(sp(c).getString("planner_catalog|$sailingKey", null))
+    fun setCatalogItems(c: Context, sailingKey: String, list: List<io.github.mrarron.royalpebble.royal.CatalogItem>) =
+        sp(c).edit().putString("planner_catalog|$sailingKey", io.github.mrarron.royalpebble.royal.RoyalCatalog.encode(list)).apply()
+
+    /** The one list earlier builds kept (for whichever sailing was downloaded last), or null once moved. */
+    fun legacyCatalog(c: Context): String? = sp(c).getString("planner_catalog", null)
+    fun dropLegacyCatalog(c: Context) = sp(c).edit().remove("planner_catalog").apply()
 
     /** Muted alerts (a booked item's price alert or a watch), shown with Unmute in Prices > Watches. */
     fun mutes(c: Context): List<Muted> = AlertMutes.decode(sp(c).getString("alert_mutes", null))

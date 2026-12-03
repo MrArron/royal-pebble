@@ -1,0 +1,11 @@
+{
+  "_about": "Hand-checked cabin position fixes applied on top of extract_cabins.py's output by apply_cabin_overrides.js. Each entry has the reason and the matching tools/shipmap/conflicts-HM.json id. 'move' changes one cabin's position (a, and x when given); 'add' puts in a cabin the plans leave out. Positions are metres: a aft of the bow, x from the centreline (negative = port).",
+  "move": [
+    {"cabin": 14146, "a": 87.5, "conflict": "cabin-14146-position",
+     "why": "Royal's newer plan puts it between 14144 (a 85.0) and 14148 (a 89.9), about 6.4 m aft of the old plan's a 81.1"}
+  ],
+  "add": [
+    {"cabin": 11677, "deck": 11, "a": 258.1, "x": 13.3, "conflict": "cabin-11677-missing",
+     "why": "an inside cabin on deck 11 starboard, next after 11675 in the 11671 row (2.8 m steps from a 249.7); the old plan leaves it out"}
+  ]
+}

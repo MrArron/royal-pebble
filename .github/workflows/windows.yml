@@ -1,0 +1,108 @@
+# Builds Royal Pebble Price Watch (windows/) on a real Windows machine: its
+# tests, then the installer and the portable exe, kept as a download on the
+# workflow run (Actions > Windows app > the run > Artifacts). The exe isn't
+# code-signed.
+#
+# A `windows-v<version>` tag (made with a pre-release on GitHub's Releases
+# page) builds that version and:
+# - attaches both exes to the tag's own release (making it a pre-release if
+#   none exists yet);
+# - refreshes the `windows-latest` pre-release, which the installed app reads
+#   for updates (windows/src/main/updater.js): latest.yml, the installer and
+#   its blockmap, and the portable exe, with older copies removed.
+# Both stay pre-releases, so the watch app's own "latest release" is untouched.
+name: Windows app
+
+on:
+  push:
+    tags:
+      - 'windows-v*'
+  pull_request:
+    paths:
+      - 'windows/**'
+      - 'src/pkjs/royal.js'
+      - 'test/fixtures/login-HM-sample.json'
+      - 'tools/store/icon_c.js'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Build installer and portable exe
+        run: |
+          VERSION_ARGS=()
+          if [[ "$GITHUB_REF" == refs/tags/windows-v* ]]; then
+            VERSION_ARGS=("-c.extraMetadata.version=${GITHUB_REF_NAME#windows-v}")
+          fi
+          npx electron-builder --win --x64 --publish never -c.win.signAndEditExecutable=true "${VERSION_ARGS[@]}"
+          ls -l release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: royal-pebble-price-watch-windows
+          path: |
+            windows/release/*.exe
+            windows/release/*.blockmap
+            windows/release/latest.yml
+          retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/windows-v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: royal-pebble-price-watch-windows
+          path: dist
+      - name: Attach to the version's release
+        run: |
+          ls -l dist
+          VERSION="${GITHUB_REF_NAME#windows-v}"
+          gh release view "$GITHUB_REF_NAME" --repo "$REPO" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --repo "$REPO" --verify-tag --prerelease \
+                 --title "Royal Pebble Price Watch for Windows $VERSION" \
+                 --notes "Windows installer and portable exe for Royal Pebble Price Watch (windows/README.md). Not code-signed: Windows may say it protected your PC; choose More info, then Run anyway. Built from $GITHUB_SHA."
+          # Keep it a pre-release, so the watch app's own latest release (which the
+          # Android app checks for updates) stays the newest watch app.
+          gh release edit "$GITHUB_REF_NAME" --repo "$REPO" --prerelease --latest=false
+          gh release upload "$GITHUB_REF_NAME" dist/*.exe --repo "$REPO" --clobber
+      - name: Refresh the windows-latest release (the app's update feed)
+        run: |
+          VERSION="${GITHUB_REF_NAME#windows-v}"
+          grep -q "^version: ${VERSION}$" dist/latest.yml || { echo "latest.yml is not for $VERSION"; cat dist/latest.yml; exit 1; }
+          gh release view windows-latest --repo "$REPO" >/dev/null 2>&1 \
+            || gh release create windows-latest --repo "$REPO" --target "$GITHUB_SHA" --prerelease \
+                 --title "Royal Pebble Price Watch for Windows (newest)" \
+                 --notes "The newest Royal Pebble Price Watch for Windows. The installed app updates itself from here. Not code-signed: Windows may say it protected your PC; choose More info, then Run anyway."
+          gh release upload windows-latest dist/latest.yml dist/*.exe dist/*.blockmap --repo "$REPO" --clobber
+          # Remove copies from older versions.
+          gh release view windows-latest --repo "$REPO" --json assets --jq '.assets[].name' | while read -r name; do
+            case "$name" in
+              latest.yml|*"-${VERSION}.exe"|*"-${VERSION}-portable.exe"|*"-${VERSION}.exe.blockmap") ;;
+              *) gh release delete-asset windows-latest "$name" --repo "$REPO" --yes ;;
+            esac
+          done
+          gh release edit windows-latest --repo "$REPO" --notes "The newest Royal Pebble Price Watch for Windows: version ${VERSION}. The installed app updates itself from here. Not code-signed: Windows may say it protected your PC; choose More info, then Run anyway."

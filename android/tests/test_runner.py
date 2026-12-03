@@ -372,3 +372,68 @@ def test_real_upstream_login_accepts_the_shared_sign_in(monkeypatch):
         access = g["login"](info)
     assert access.id == "ACC9" and access.token == _token("ACC9")
     assert lines and "app's sign-in" in lines[0]
+
+
+CRUISE_SCRIPT = textwrap.dedent('''
+    import argparse, json, sqlite3, sys, yaml
+    p = argparse.ArgumentParser(); p.add_argument("-c"); a = p.parse_args()
+    cfg = yaml.safe_load(open(a.c))
+    print("cruises=" + json.dumps(cfg.get("cruises")))
+    print("accounts=" + json.dumps([x.get("username") for x in cfg.get("accountInfo") or []]))
+    print("watchList=" + json.dumps(cfg.get("watchList")))
+    db = sqlite3.connect(cfg["historyDb"])
+    db.executescript("""
+      CREATE TABLE runs (run_id INTEGER PRIMARY KEY, started_at TEXT, finished_at TEXT, status TEXT, error_summary TEXT);
+      CREATE TABLE bookings (run_id INT, reservation_id TEXT, ship_code TEXT, ship_name TEXT, sail_date TEXT,
+        nights INT, stateroom_type TEXT, stateroom_number TEXT, checkin_label TEXT, final_payment_date TEXT,
+        past_final_payment INT, balance_due INT, friendly_name TEXT, guests_json TEXT);
+      CREATE TABLE price_points (run_id INT, reservation_id TEXT, ship_code TEXT, sail_date TEXT, item_kind TEXT,
+        item_code TEXT, item_name TEXT, guest_name TEXT, paid_price REAL, current_price REAL, currency TEXT,
+        per_night INT, rebook_decision TEXT, discount_applied TEXT, order_date TEXT, status TEXT);
+      INSERT INTO runs VALUES (1, 'a', 'b', 'ok', NULL);
+      -- the app's sailing watch, priced below its paidPrice (the script says Consider Booking)
+      INSERT INTO price_points VALUES (1, NULL, 'HM', '2027-03-06', 'cabin_fare', 'HM07PCN-123/4D', NULL, NULL, 3000.0, 2500.0, 'USD', 0, 'consider_booking', NULL, NULL, 'priced');
+      -- an owner-written cruises entry in config.yaml: still a drop as before
+      INSERT INTO price_points VALUES (1, NULL, 'WN', '2028-01-01', 'cabin_fare', 'WN07MIA-9/2B', NULL, NULL, 4000.0, 3900.0, 'USD', 0, 'consider_booking', NULL, NULL, 'priced');
+      -- a booked cabin fare: not a watch
+      INSERT INTO price_points VALUES (1, '123', 'HM', '20270306', 'cabin_fare', 'HM07PCN-123/4D', NULL, NULL, 3100.0, 2500.0, 'USD', 0, 'rebook', NULL, NULL, 'priced');
+    """)
+    db.commit()
+''')
+
+CRUISE_URL = ("https://www.royalcaribbean.com/room-selection/room-location?packageCode=HM07PCN-123&sailDate=2027-03-06"
+              "&shipCode=HM&r0a=2&r0c=0&r0d=BALCONY&r0f=4D&selectedCurrencyCode=USD")
+
+
+def test_app_sailing_watches_join_cruises_and_come_back_as_cruise_watched(fake_upstream):
+    work, cfg = fake_upstream
+    with open(os.path.join(rcp_runner.BUNDLED_DIR, rcp_runner.SCRIPT_NAME), "w") as f:
+        f.write(CRUISE_SCRIPT)
+    cruises = json.dumps([
+        {"url": CRUISE_URL, "price": 3000, "ship": "HM", "sailDate": "2027-03-06", "code": "HM07PCN-123/4D"},
+        {"url": "http://not-https.example/", "price": 10, "ship": "X", "sailDate": "2027-01-01", "code": "a/b"},
+        {"url": CRUISE_URL, "price": 0},
+    ])
+    out = Collector()
+    result = json.loads(rcp_runner.run(str(cfg), str(work), out, True, "", "", cruises))
+    sent = json.loads(next(l for l in out.lines if l.startswith("cruises="))[len("cruises="):])
+    assert sent == [{"cruiseURL": CRUISE_URL, "paidPrice": 3000.0}]
+    assert json.loads(next(l for l in out.lines if l.startswith("accounts="))[len("accounts="):]) == ["me@example.com"]
+    assert [(r["ship_code"], r["current_price"], r["status"]) for r in result["cruiseWatched"]] == [("HM", 2500.0, "priced")]
+    # The app's watch is not a drop; the booked fare and the owner's own cruises entry still are.
+    assert sorted((d["reservation_id"] or "", d["ship_code"]) for d in result["drops"]) == [("", "WN"), ("123", "HM")]
+    assert result["watchesOnly"] is False
+
+
+def test_watches_only_runs_without_accounts(fake_upstream):
+    work, cfg = fake_upstream
+    with open(os.path.join(rcp_runner.BUNDLED_DIR, rcp_runner.SCRIPT_NAME), "w") as f:
+        f.write(CRUISE_SCRIPT)
+    cfg.write_text(cfg.read_text() + "watchList:\n  - name: Own\n    prefix: pt_dining\n    product: '5'\n    price: 50\n")
+    cruises = json.dumps([{"url": CRUISE_URL, "price": 0.01, "ship": "HM", "sailDate": "2027-03-06", "code": "HM07PCN-123/4D"}])
+    out = Collector()
+    result = json.loads(rcp_runner.run(str(cfg), str(work), out, True, "", "", cruises, True))
+    assert json.loads(next(l for l in out.lines if l.startswith("accounts="))[len("accounts="):]) == []
+    assert json.loads(next(l for l in out.lines if l.startswith("watchList="))[len("watchList="):]) == []
+    assert result["watchesOnly"] is True
+    assert result["cruiseWatched"][0]["item_code"] == "HM07PCN-123/4D"

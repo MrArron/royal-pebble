@@ -46,9 +46,11 @@ object ScheduleRefresh {
 
     /**
      * Runs the refresh if it's due, for every sailing kept on the phone (each one that is due, not only the one
-     * the app is showing). Blocks: call it off the main thread.
+     * the app is showing). Blocks: call it off the main thread. Returns the errors of the sailings that failed
+     * (the background worker's one retry looks for "could not reach"); a refresh that only failed that way
+     * does not use up the 6 hour gap, so the retry can run it.
      */
-    fun runIfDue(c: Context) {
+    fun runIfDue(c: Context): List<String> {
         val app = c.applicationContext as Application
         val store = CruiseHome.store(app)
         val account = RoyalAccount.current(app)?.takeIf { it.cruiseLine == "royal" }
@@ -58,7 +60,7 @@ object ScheduleRefresh {
         if (kept.isEmpty()) {
             val skip = RefreshRules.skipReason(enabled(app), null, null, today, account != null, lastRun(app), now)
             if (skip != null && skip != "off") WatchHost.logApp(app, "schedule", "background refresh skipped: $skip")
-            return
+            return emptyList()
         }
         val skips = ArrayList<String>()
         val due = kept.filter { k ->
@@ -72,19 +74,22 @@ object ScheduleRefresh {
         }
         if (due.isEmpty()) {
             if (skips.isNotEmpty()) WatchHost.logApp(app, "schedule", "background refresh skipped: " + skips.joinToString("; "))
-            return
+            return emptyList()
         }
         account!!
+        val previousRun = lastRun(app)
         sp(app).edit().putLong("last_run", now).apply()
+        val failures = ArrayList<String>()
         var changedActive = false
-        due.forEachIndexed { i, k ->
+        due.forEach { k ->
             val sailing = k.sailing
             val ship = RoyalParse.Ship(sailing.shipCode, sailing.shipName)
             val started = System.currentTimeMillis()
             val beforeBundle = store.bundleOf(sailing.shipCode, sailing.sailDate)
             val before = io.github.mrarron.royalpebble.alerts.ScheduleCounts.of(beforeBundle)
-            // The same shared sync as Trip's download; a planner list loaded earlier is renewed once (on the first sailing) when it's a day old.
-            val withCatalog = i == 0 && io.github.mrarron.royalpricecheck.RoyalSync.catalogDue(app, now)
+            // The same shared sync as Trip's download; the shown sailing's planner list is renewed when it's a day old
+            // (each sailing keeps its own list, so another sailing's refresh never replaces it).
+            val withCatalog = k.active && io.github.mrarron.royalpricecheck.RoyalSync.catalogDue(app, now)
             // Never switches the sailing the app is showing: each sailing is refreshed where it is kept.
             val outcome = io.github.mrarron.royalpricecheck.RoyalSync.run(app, ship, sailing.sailDate, DownloadService.Login(account.email, account.password), withCatalog, "background refresh", makeActive = false)
             when (outcome) {
@@ -103,11 +108,19 @@ object ScheduleRefresh {
                     }.onFailure { WatchHost.logApp(app, "schedule", "alert failed unexpectedly (${it::class.java.simpleName})") }
                     if (k.active) changedActive = true
                 }
-                is DownloadOutcome.Failed -> WatchHost.logApp(app, "schedule", "background refresh of ${sailing.shipCode} ${sailing.sailDate} FAILED: ${outcome.error}")
+                is DownloadOutcome.Failed -> {
+                    failures += outcome.error
+                    WatchHost.logApp(app, "schedule", "background refresh of ${sailing.shipCode} ${sailing.sailDate} FAILED: ${outcome.error}")
+                }
                 is DownloadOutcome.Fresh -> WatchHost.logApp(app, "schedule", "background refresh of ${sailing.shipCode} ${sailing.sailDate} not needed: downloaded ${outcome.minutesAgo} min ago")
             }
         }
         if (changedActive) WatchHost.storeChanged(app, "schedule refreshed")
+        // Only "could not reach" failures give the gap back, so the one retry can run the refresh again.
+        if (failures.isNotEmpty() && failures.all { io.github.mrarron.royalpebble.settings.RetryPolicy.isUnreachable(it) }) {
+            sp(app).edit().putLong("last_run", previousRun).apply()
+        }
+        return failures
     }
 
     /**

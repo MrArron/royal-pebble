@@ -497,6 +497,11 @@ function sendVoiceCard() {
   var data = currentData();
   var ctx = ctxOf(data);
   var card = voicecard.answer(turn.text, ctx, data.isDemo, turn.state, textfit.platformOf(watchInfo()));
+  if (card.note) {
+    // A voice note (N4): the words after "note" or "bug report", in the usage log with its time stamp.
+    // The usage log never goes into the repo (CLAUDE.md, Secrets).
+    served('note', (card.note.kind === 'bug' ? 'BUG REPORT: ' : 'NOTE: ') + card.note.text + ' (voice turn ' + turn.seq + ')');
+  }
   s_sending = true;
   sendQueue([{msg_type: MSG_VOICE_CARD, voice_seq: turn.seq, voice_card: voicecard.packCard(card)}],
             function(ok, info) {
