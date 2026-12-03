@@ -104,6 +104,36 @@ object RoyalCatalog {
 
     // ------------------------------------------------------------ the saved list
 
+    /**
+     * A new list to save: [fresh], with the [old] copy's items for every category that failed this time ([kept]),
+     * so a bad moment at Royal (spa failing, say) never leaves the list shorter than the last good one. [missing]
+     * names failed categories the old copy had nothing for either. Use the old copy of the same sailing only.
+     */
+    data class Merged(val items: List<CatalogItem>, val kept: List<String>, val missing: List<String>) {
+        val partial: Boolean get() = kept.isNotEmpty() || missing.isNotEmpty()
+    }
+
+    /** "Drinks 30, Internet 6, ..." in [CATEGORIES] order: what the test log shows for a loaded list. */
+    fun groupCounts(items: List<CatalogItem>): String {
+        val by = items.groupingBy { it.group }.eachCount()
+        val order = CATEGORIES.map { it.second }
+        return (order.filter { it in by } + by.keys.filter { it !in order }).joinToString(", ") { "$it ${by[it]}" }
+    }
+
+    fun keepGood(old: List<CatalogItem>, fresh: CatalogResult): Merged {
+        val items = LinkedHashMap<String, CatalogItem>()
+        fresh.items.forEach { items.putIfAbsent(it.code, it) }
+        val kept = ArrayList<String>()
+        val missing = ArrayList<String>()
+        for (group in fresh.failed) {
+            val before = old.filter { it.group == group }
+            if (before.isEmpty()) { missing += group; continue }
+            kept += group
+            before.forEach { items.putIfAbsent(it.code, it) }
+        }
+        return Merged(items.values.toList(), kept, missing)
+    }
+
     fun encode(items: List<CatalogItem>): String =
         JsonArray(items.map {
             obj { str("p", it.prefix); str("i", it.product); str("t", it.title); str("g", it.group); str("m", it.price) }

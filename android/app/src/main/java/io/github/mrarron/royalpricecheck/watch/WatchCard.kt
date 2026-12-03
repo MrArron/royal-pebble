@@ -31,6 +31,7 @@ fun WatchCard() {
     var wire by remember { mutableStateOf(WatchPrefs.wireLog(c)) }
     var status by remember { mutableStateOf(WatchHost.status(c)) }
     var exported by remember { mutableStateOf<String?>(null) }
+    var redact by remember { mutableStateOf(WatchPrefs.redactLog(c)) }
     LaunchedEffect(serves) {
         while (true) {
             status = WatchHost.status(c)
@@ -65,6 +66,14 @@ fun WatchCard() {
                 })
                 Text("Log every message to and from the watch")
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(redact, { v ->
+                    redact = v
+                    WatchPrefs.setRedactLog(c, v)
+                    WatchHost.logApp(c, "switch", "hide personal details in the shared log: " + if (v) "off -> on" else "on -> off")
+                })
+                Text("Hide personal details (emails, guest names, loyalty, booking and stateroom numbers) in the log file")
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     exported = runCatching {
@@ -95,8 +104,9 @@ fun WatchCard() {
             }) { Text("Clear") }
             Text("The test log file says which build and switches served the watch, then the app's lines, " +
                 "the usage log (the watch's own entries included)" +
-                (if (wire) " and every watch message" else "") + ". It holds your cruise's titles and cabin " +
-                "details. Keep it private.",
+                (if (wire) " and every watch message" else "") + ". " +
+                (if (redact) "Emails, guest names and loyalty, booking and stateroom numbers are replaced, so it is safer to share; it still names your ship, dates and events."
+                else "It holds your cruise's titles and cabin details. Keep it private."),
                 style = MaterialTheme.typography.bodySmall)
         }
     }

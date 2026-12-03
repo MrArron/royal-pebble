@@ -123,6 +123,25 @@ object WatchHost {
      */
     @Synchronized
     fun storeChanged(c: Context, why: String) {
+        val app = c.applicationContext
+        coalescer(app).changed(why)
+    }
+
+    // Rapid changes (five sailing switches in twelve seconds) become one push once they stop (PushCoalescer).
+    @Volatile private var pushes: io.github.mrarron.royalpebble.settings.PushCoalescer? = null
+    private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    private fun coalescer(app: Context): io.github.mrarron.royalpebble.settings.PushCoalescer =
+        pushes ?: synchronized(this) {
+            pushes ?: io.github.mrarron.royalpebble.settings.PushCoalescer(
+                later = { ms, block -> mainHandler.postDelayed({ block() }, ms) },
+                push = { whys, firstAt -> pushNow(app, whys, firstAt) },
+            ).also { pushes = it }
+        }
+
+    private fun pushNow(c: Context, whys: List<String>, firstAt: Long) {
+        val why = io.github.mrarron.royalpebble.settings.PushCoalescer.describe(whys) +
+            if (whys.size > 1) " (${whys.size} changes in ${(System.currentTimeMillis() - firstAt + 999) / 1000} s, one push)" else ""
         val s = server
         if (s != null && s.startError == null) {
             logApp(c, "push", "$why: sent the watch a fresh slice now")
@@ -292,7 +311,14 @@ object WatchHost {
      * lines, the usage log the app keeps, and the watch messages when that log
      * is on (TestLog). Holds cruise and cabin details.
      */
-    fun testLogText(c: Context): String {
+    fun testLogText(c: Context, redact: Boolean = WatchPrefs.redactLog(c)): String {
+        val text = testLogTextPlain(c)
+        if (!redact) return text
+        return io.github.mrarron.royalpebble.watch.LogRedact.NOTE + "\n" +
+            io.github.mrarron.royalpebble.watch.LogRedact.redact(text, io.github.mrarron.royalpricecheck.LogSecrets.collect(c))
+    }
+
+    private fun testLogTextPlain(c: Context): String {
         val wire = WatchPrefs.wireLog(c)
         val header = listOf(
             "Royal Pebble Android app test log",
@@ -319,8 +345,9 @@ object WatchHost {
         val dir = File(c.cacheDir, "logs").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val f = File(dir, TestLog.fileName(System.currentTimeMillis()))
-        f.writeText(testLogText(c))
-        logApp(c, "export", "test log written: ${f.name}, ${f.length()} bytes")
+        val redact = WatchPrefs.redactLog(c)
+        f.writeText(testLogText(c, redact))
+        logApp(c, "export", "test log written: ${f.name}, ${f.length()} bytes, personal details ${if (redact) "hidden" else "included"}")
         return f
     }
 
@@ -330,7 +357,8 @@ object WatchHost {
      */
     fun saveTestLogToDownloads(c: Context): String {
         val name = TestLog.fileName(System.currentTimeMillis())
-        val bytes = testLogText(c).toByteArray(Charsets.UTF_8)
+        val redact = WatchPrefs.redactLog(c)
+        val bytes = testLogText(c, redact).toByteArray(Charsets.UTF_8)
         val where = if (android.os.Build.VERSION.SDK_INT >= 29) {
             val values = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
@@ -346,7 +374,7 @@ object WatchHost {
             File(dir, name).writeBytes(bytes)
             File(dir, name).path
         }
-        logApp(c, "export", "test log saved: $where, ${bytes.size} bytes")
+        logApp(c, "export", "test log saved: $where, ${bytes.size} bytes, personal details ${if (redact) "hidden" else "included"}")
         return where
     }
 

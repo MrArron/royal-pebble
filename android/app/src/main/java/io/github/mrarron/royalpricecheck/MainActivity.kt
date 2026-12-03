@@ -63,11 +63,13 @@ class MainActivity : ComponentActivity() {
         takeShared(intent)
     }
 
-    /** Share > Royal Pebble with a Cruise Planner link: Prices > Watches opens with it filled in. */
+    /** Share > Royal Pebble with a Cruise Planner or sailing link: Prices > Watches opens with it filled in. */
     private fun takeShared(intent: android.content.Intent?) {
         if (intent?.action != android.content.Intent.ACTION_SEND) return
         val text = intent.getStringExtra(android.content.Intent.EXTRA_TEXT) ?: return
-        if (io.github.mrarron.royalpebble.alerts.ProductLink.parse(text) != null) vm.sharedLink = text.trim()
+        // A Cruise Planner product link fills the item form, a royalcaribbean.com booking link the sailing form.
+        if (io.github.mrarron.royalpebble.alerts.ProductLink.parse(text) != null ||
+            io.github.mrarron.royalpebble.alerts.CruiseLink.parse(text) != null) vm.sharedLink = text.trim()
         else vm.sharedLink = null
     }
 }

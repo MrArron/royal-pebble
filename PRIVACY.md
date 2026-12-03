@@ -54,13 +54,18 @@ they may log the request like any visit to their site.
   opened, alerts fired, event titles, cabin details for the map check). They
   stay on your phone and leave it only if you copy or share them yourself.
   The usage log can be turned off on the Me tab. Treat a shared copy as
-  private: it can hold your cabin number.
-- **Price watches** in the Android app (the item links you add, their prices,
+  private: it can hold your cabin number. The Android app's log file hides
+  emails, guest names and loyalty, booking and stateroom numbers unless you
+  turn off **Hide personal details** (Settings > Watch and logs); it still
+  names your ship, dates and events.
+- **Price watches** in the Android app (the item links and sailing booking links you add, their prices,
   and which alerts you muted) stay in the app's storage on your phone. So does
   the Cruise Planner list the picker loads (item names, ids and listed prices;
   no personal details), which the app asks Royal Caribbean for with your saved
   login only when you tap Load. They
-  are checked with the same signed-in price check as your bookings.
+  are checked with the same signed-in price check as your bookings. A watch on
+  a sailing's fare is priced from its royalcaribbean.com link without your
+  login, and with nothing booked that is all a background check asks for.
 - **Share my plan** creates a text you send yourself (it can include your
   stars and personal entries). Nothing is uploaded.
 - The sync tool writes a `cruise-watch-*.json` file on your PC, which can
