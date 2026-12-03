@@ -15,8 +15,8 @@ class RefreshRulesTest {
 
     @Test
     fun runsFromThreeWeeksBeforeToTheLastDay() {
-        assertEquals("22 days before sailing (the refresh starts 21 days out)", skip("2026-11-20"))
-        assertNull(skip("2026-11-21"))
+        assertEquals("22 days before sailing (the refresh starts 21 days out)", skip("2026-05-22"))
+        assertNull(skip("2026-05-23"))
         assertNull(skip("2026-06-16"))
         assertNull(skip("2026-06-20"))
         assertEquals("the cruise is over", skip("2026-06-21"))

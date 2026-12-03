@@ -59,7 +59,7 @@ class ReadyExtrasTest {
         val saved = WatchSeen.Saved(now - 60_000, sail, WatchSeen.NO_TIME, 5120, 60000)
         val ok = row(ReadyExtras(saved = saved), "Watch has this data")!!
         assertTrue(ok.ok)
-        assertEquals("Saved 5120 of 60000 bytes at Dec 5, 5:59 PM, nothing dropped", ok.text)
+        assertEquals("Saved 5120 of 60000 bytes at Jun 6, 5:59 PM, nothing dropped", ok.text)
         assertFalse(row(ReadyExtras(), "Watch hasn't confirmed this data")!!.ok)
         // Saved before this download, or for another sailing: not confirmed.
         assertNotNull(row(ReadyExtras(saved = saved.copy(atMs = generated - 1)), "Watch hasn't confirmed this data"))
@@ -75,7 +75,7 @@ class ReadyExtrasTest {
     fun alertsTested() {
         val a = row(ReadyExtras(alert = WatchSeen.Alert(now - 120_000, 3, true)), "Alerts tested")!!
         assertTrue(a.ok)
-        assertEquals("Last alert fired Dec 5, 5:58 PM, 3 s late, opened the app: yes", a.text)
+        assertEquals("Last alert fired Jun 6, 5:58 PM, 3 s late, opened the app: yes", a.text)
         assertFalse(row(ReadyExtras(), "Alerts not tested yet")!!.ok)
     }
 
@@ -91,7 +91,7 @@ class ReadyExtrasTest {
         val rec = BackupKit.Record(now - 3_600_000, listOf(BackupKit.DATA to 20_000L, BackupKit.APK to 40_000_000L))
         val ok = row(ReadyExtras(backup = rec), "Backup saved")!!
         assertTrue(ok.ok)
-        assertEquals("Dec 5, 5:00 PM: 2 files, 38.2 MB", ok.text)
+        assertEquals("Jun 6, 5:00 PM: 2 files, 38.2 MB", ok.text)
         assertFalse(row(ReadyExtras(backup = rec.copy(atMs = generated - 1)), "Backup out of date")!!.ok)
     }
 
@@ -184,9 +184,9 @@ class ClockAndKitTest {
         assertEquals(listOf("royal-pebble-cruise-data.json (2 KB)", "royal-pebble-app.apk (40.0 MB)"), BackupKit.manifestLines(r.files))
         assertEquals("saved reinstall kit: 2 files, 40.0 MB to Downloads/Royal Pebble reinstall kit",
             BackupKit.logLine(r, "Downloads/" + BackupKit.FOLDER))
-        val without = BackupKit.readme("1.6.36", "Dec 5", "Harmony", listOf(BackupKit.DATA), false)
+        val without = BackupKit.readme("1.6.36", "Jun 6", "Harmony", listOf(BackupKit.DATA), false)
         assertTrue(without.contains("KEEP THIS FOLDER PRIVATE"))
         assertTrue(without.contains("no watch app file"))
-        assertTrue(BackupKit.readme("1.6.36", "Dec 5", "Harmony", listOf(BackupKit.PBW), true).contains("Tap ${BackupKit.PBW}"))
+        assertTrue(BackupKit.readme("1.6.36", "Jun 6", "Harmony", listOf(BackupKit.PBW), true).contains("Tap ${BackupKit.PBW}"))
     }
 }
