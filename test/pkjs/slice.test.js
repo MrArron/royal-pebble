@@ -1670,7 +1670,7 @@ test('booked orders: timed ones in the cruise, with meet, guests and length', fu
   var list = slice.bookedOrders(bookedBundle());
   assert.strictEqual(list.length, 1);
   assert.deepStrictEqual(list[0], {title: 'Island Snorkel', date: '2027-03-08', time: '09:00', minutes: 150,
-                                   meetBefore: 15, guests: 2, excursion: true});
+                                   meetBefore: 15, guests: 2, excursion: true, dining: false});
   // No end: minutes; neither: no length. Not an excursion; no meet.
   var other = slice.bookedOrders(bookedBundle({title: 'Chef Table', category: 'pt_dining', date: '2027-03-08',
                                                time: '19:00', minutes: 120}))[0];
@@ -1724,6 +1724,66 @@ test('booked orders: the reminder is before the meeting time, with no directions
   assert.strictEqual(r.venue, 'St. Thomas');
   assert.strictEqual(r.from, venues.FROM_NONE);
   assert.deepStrictEqual(r.booked, {meetBefore: 15, guests: 2, excursion: true});
+});
+
+// Dining reservations from login data (pt_dining): at the ship venue with
+// directions, not Ashore; the meal as the title (made-up venues and times).
+function diningBundle() {
+  var b = makeBundle([]);
+  b.mine = {stateroom: '1234', orders: [
+    {title: 'Samba Grill', category: 'pt_dining', guests: 2, date: '2027-03-07', time: '18:30', day: 2, port: 'SAM1'},
+    {title: 'Samba Grill', category: 'pt_dining', guests: 2, date: '2027-03-07', time: '18:30', day: 2, port: 'SAM1'},
+    {title: '150 Central Park', category: 'pt_dining', guests: 2, date: '2027-03-08', time: '19:15'},
+    {title: 'Chops Grille', category: 'pt_dining', guests: 2, date: '2027-03-08', time: '12:00'},
+    {title: 'Deluxe Dining Package', category: 'pt_packages', guests: 2}
+  ]};
+  return b;
+}
+
+test('dining reservations: de-duplicated, the meal by time, at the venue with directions', function() {
+  var b = diningBundle();
+  var list = slice.bookedOrders(b).filter(function(o) { return o.dining; });
+  assert.strictEqual(list.length, 3);  // the repeat and the package are gone
+  assert.deepStrictEqual(['07:00', '09:59', '10:30', '15:59', '16:00', '02:00'].map(slice.mealOf),
+                         ['Breakfast', 'Breakfast', 'Lunch', 'Lunch', 'Dinner', 'Dinner']);
+  var sail = slice.daysFromIso(b.sailDate);
+  var events = slice.buildEvents(b, {}, {}, 1, sail);
+  assert.strictEqual(events.length, 1);
+  var e = events[0];
+  assert.deepStrictEqual([e.title, e.venue, e.start], ['Dinner', 'Samba Grill', 1440 + 18 * 60 + 30]);
+  assert.strictEqual(e.flags, slice.FLAG_STARRED | slice.FLAG_BOOKED);
+  assert.notStrictEqual(e.where.ashore, true);
+  assert.ok(e.where.deck > 0, 'a deck on the map');
+  var next = slice.buildEvents(b, {}, {}, 2, sail).map(function(x) { return x.title + '@' + x.venue; });
+  assert.deepStrictEqual(next, ['Lunch@Chops Grille', 'Dinner@150 Central Park']);
+});
+
+test('dining reservations: the settings page lists the venue; the log counts them apart', function() {
+  var b = diningBundle();
+  var rows = slice.bookedList(b, {}).filter(function(o) { return o.dining; });
+  assert.deepStrictEqual(rows.map(function(o) { return o.venue; }), ['Samba Grill', '150 Central Park', 'Chops Grille']);
+  assert.strictEqual(rows[0].title, 'Dinner at Samba Grill');
+  var sum = slice.bookedSummary(b, {});
+  assert.strictEqual(sum.dining, 3);
+  assert.strictEqual(sum.matched, 0);
+  assert.deepStrictEqual(sum.unmatched, []);
+});
+
+test('dining reservations: the reminder has directions, no meeting point', function() {
+  var b = diningBundle();
+  var alarms = slice.buildAlarms(b, {reminderLead: 15}, {}, at('2027-03-07', 12, 0));
+  var r = alarms.filter(function(a) { return a.kind === slice.ALARM_REMINDER; })[0];
+  assert.strictEqual(r.at, 1440 + 18 * 60 + 15);
+  assert.strictEqual(r.title, 'Dinner');
+  assert.ok(r.venue.length > 0);
+});
+
+test('diningList: sorted, finished ones marked', function() {
+  var b = diningBundle();
+  var l = slice.diningList(b, {}, at('2027-03-08', 12, 10));
+  assert.deepStrictEqual(l.map(function(e) { return e.meal + ' ' + e.venue + ' ' + e.finished; }),
+    ['Dinner Samba Grill true', 'Lunch Chops Grille false', 'Dinner 150 Central Park false']);
+  assert.deepStrictEqual(slice.diningList(makeBundle([]), {}, new Date()), []);
 });
 
 // A show booked in the Royal app (pt_show) that the schedule also lists:
@@ -2186,8 +2246,8 @@ test('booked orders match schedule events loosely by title; the booked summary c
   var fine = day0.filter(function(e) { return e.title === 'The Fine Line'; })[0];
   assert.ok(fine.booked, 'matched despite case and the mark');
   assert.strictEqual(day0.filter(function(e) { return e.key.indexOf('B|') === 0; }).length, 1, 'Voices at 21:00 as its own booking');
-  assert.deepStrictEqual(slice.bookedSummary(b, {}), {orders: 3, matched: 1, own: 2, unmatched: ['Voices']});
-  assert.deepStrictEqual(slice.bookedSummary({}, {}), {orders: 0, matched: 0, own: 0, unmatched: []});
+  assert.deepStrictEqual(slice.bookedSummary(b, {}), {orders: 3, matched: 1, own: 2, dining: 0, unmatched: ['Voices']});
+  assert.deepStrictEqual(slice.bookedSummary({}, {}), {orders: 0, matched: 0, own: 0, dining: 0, unmatched: []});
 });
 
 test('demo: some events carry Phase 4 details', function() {

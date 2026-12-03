@@ -178,14 +178,20 @@ text. One compact JSON object, ASCII only.
     (untimed last). `category` is Royal's product type id (`pt_shoreX`,
     `pt_beverage`, `pt_arcades`, ...). `guests` counts everyone on the order,
     which can include guests from other staterooms. Timed bookings (shore
-    excursions; probably dining and shows) add `date` (`YYYY-MM-DD`), `time`
+    excursions, dining reservations and shows) add `date` (`YYYY-MM-DD`), `time`
     (`HH:MM`, ship/port-local like the schedule), `day` (cruise day, 1 = embark),
     `port` (port code) and, when known, `meet` and `end` (`HH:MM`, same date)
     and `minutes`. A shore excursion's `meet` and `minutes` come from the
     public listing first (the schedule's session with the same title, date and
     time, when there is exactly one); the product page (logged in) is asked
     only when either is still missing, and its values win. Packages and
-    credits have none of these.
+    credits have none of these. A dining reservation (`category`
+    `pt_dining`, seen 2026-12-02) has `title` = the venue (`Samba Grill`), the
+    local `date` and `time` (`offering.dateTime`, no zone), `day` and `port` (a
+    venue code, not a port); `meet`, `end` and `minutes` are not set. The
+    package itself is a `pt_packages` order with no time. The phone shows each
+    reservation once, at its venue (`docs/DESIGN.md` §7.7). No change to the
+    format: both producers already write these.
   - `otherBookings`: present when the account lists more than one booking for
     this ship and sail date (a family member's reservation linked to the
     account): how many were set aside. The one used is the booking the

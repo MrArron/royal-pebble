@@ -857,6 +857,28 @@ function buildEvents(bundle, settings, stars, dayIndex, sailDays, countOnly) {
     if (start < from || start >= to || atVenue.indexOf(o) !== -1) {
       return;
     }
+    if (o.dining) {
+      // A dining reservation (a package's or a specialty booking): at its
+      // ship venue with directions, like a personal entry, not Ashore.
+      // Royal's name for the venue shows (Samba Grill); the map finds it by
+      // its alias (the Solarium Bistro).
+      var name = o.title;
+      events.push({
+        title: mealOf(o.time),
+        venue: name,
+        start: start,
+        minutes: o.minutes,
+        flags: FLAG_STARRED | FLAG_BOOKED,
+        where: finder.where(name),
+        ageMin: 0,
+        ageMax: 0,
+        early: 0,
+        tags: 0,
+        booked: {meetBefore: 0, guests: o.guests, excursion: false},
+        key: 'B|' + starKey(mealOf(o.time), o.date, o.time, name)
+      });
+      return;
+    }
     var port = dayPort(bundle, settings, sailDays, o.date);
     events.push({
       title: o.title,
@@ -949,9 +971,18 @@ function bookedOrders(bundle) {
   var dates = {};
   (bundle.itinerary || []).forEach(function(it) { dates[it.date] = true; });
   var out = [];
+  var seen = {};
   orders.forEach(function(o) {
     if (!o || typeof o.title !== 'string' || !o.title || !dates[o.date] || !HHMM.test(o.time || '')) {
       return;
+    }
+    if (o.category === 'pt_dining') {
+      // The same reservation can come twice (booked for you and by you).
+      var dk = titleKey(o.title) + '|' + o.date + '|' + o.time;
+      if (seen[dk]) {
+        return;
+      }
+      seen[dk] = true;
     }
     var time = minutesFromHhmm(o.time);
     var minutes = 0;
@@ -971,10 +1002,37 @@ function bookedOrders(bundle) {
       minutes: Math.min(minutes, MINUTES_PER_DAY),
       meetBefore: meetBefore > 0 && meetBefore <= 255 ? meetBefore : 0,
       guests: typeof o.guests === 'number' && o.guests > 0 ? Math.min(255, Math.round(o.guests)) : 0,
-      excursion: o.category === 'pt_shoreX'
+      excursion: o.category === 'pt_shoreX',
+      dining: o.category === 'pt_dining'
     });
   });
   return out;
+}
+
+// The meal a dining reservation's start time is: Breakfast before 10:30,
+// Lunch before 16:00, else Dinner (after midnight too, owner's late seating).
+function mealOf(time) {
+  var m = minutesFromHhmm(time);
+  return m === null || m < DAY_START || m >= 16 * 60 ? 'Dinner' : m < 10 * 60 + 30 ? 'Breakfast' : 'Lunch';
+}
+
+// The dining reservations in login data (bookedOrders with `dining`), sorted
+// by start, as {meal, venue (Royal's name), mapName (the map's), date, time, minutes, guests,
+// start (cruise minutes), finished}. `now`: a Date. For the voice answers
+// "where is dinner" and "when is lunch".
+function diningList(bundle, settings, now) {
+  if (!bundle || !bundle.sailDate) {
+    return [];
+  }
+  var sailDays = daysFromIso(bundle.sailDate);
+  var nowMin = cruiseMinutes(sailDays, now || new Date());
+  var finder = venues.bundleFinder(bundle, settings || {});
+  return bookedOrders(bundle).filter(function(o) { return o.dining; }).map(function(o) {
+    var e = {meal: mealOf(o.time), venue: o.title, mapName: finder.entry(o.title).name, date: o.date, time: o.time,
+             minutes: o.minutes, guests: o.guests, start: eventStart(sailDays, o.date, o.time)};
+    e.finished = eventFinished(sailDays, e, nowMin);
+    return e;
+  }).sort(function(a, b) { return a.start - b.start; });
 }
 
 // bookedOrders with `port`, the day's location as the watch shows it (Settings
@@ -986,8 +1044,14 @@ function bookedList(bundle, settings) {
   var f = {};
   (sched.fields || []).forEach(function(name, i) { f[name] = i; });
   var vnames = venues.scheduleVenues(bundle).names;
+  var finder = venues.bundleFinder(bundle, settings);
   return bookedOrders(bundle).map(function(o) {
     o.port = dayPort(bundle, settings, sailDays, o.date);
+    if (o.dining) {
+      o.venue = o.title;
+      o.title = mealOf(o.time) + ' at ' + o.venue;
+      return o;
+    }
     (sched.events || []).some(function(row) {
       if (!o.excursion && bookedAt([o], row[f.title], row[f.date], row[f.time])) {
         o.venue = vnames[row[f.venue]] || '';
@@ -1043,9 +1107,10 @@ function sameTitle(a, b) {
 // that didn't match (Royal's public titles, never personal data).
 function bookedSummary(bundle, settings) {
   var list = bundle && bundle.sailDate ? bookedList(bundle, settings || {}) : [];
-  var matched = list.filter(function(o) { return o.venue !== undefined; });
+  var matched = list.filter(function(o) { return o.venue !== undefined && !o.dining; });
   var unmatched = list.filter(function(o) { return o.venue === undefined && !o.excursion; });
   return {orders: list.length, matched: matched.length, own: list.length - matched.length,
+          dining: list.filter(function(o) { return o.dining; }).length,
           unmatched: unmatched.map(function(o) { return o.title; })};
 }
 
@@ -1495,6 +1560,8 @@ module.exports = {
   FLAG_RESERVED: FLAG_RESERVED,
   FLAG_BOOKED: FLAG_BOOKED,
   bookedOrders: bookedOrders,
+  diningList: diningList,
+  mealOf: mealOf,
   bookedList: bookedList,
   bookedSummary: bookedSummary,
   titleKey: titleKey,

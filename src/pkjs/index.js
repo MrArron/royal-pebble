@@ -901,7 +901,7 @@ function useBundle(bundle, how) {
   if (bundle.mine) {
     var bk = slice.bookedSummary(bundle, settings);
     usage.add('booked', bk.orders + ' timed bookings, ' + bk.matched + ' matched schedule events (starred, booked), ' +
-              bk.own + ' shown as bookings' + (bk.unmatched.length ? '; shows and classes not in the schedule: ' +
+              bk.own + ' shown as bookings (' + bk.dining + ' dining reservations at their venues)' + (bk.unmatched.length ? '; shows and classes not in the schedule: ' +
               bk.unmatched.join(', ') : ''));
   }
 }
