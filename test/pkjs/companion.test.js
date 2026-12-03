@@ -573,6 +573,46 @@ test('settings: Help > Try a voice phrase answers on the phone and shows next ti
   assert.ok(html.indexOf('Routes start here for 90 min') !== -1, 'the last card is on the page');
 });
 
+test('the phone clock is logged at start, and a jump is logged and remembered (Ready to sail)', function() {
+  var real = Date.prototype.getTimezoneOffset;
+  try {
+    Date.prototype.getTimezoneOffset = function() { return 300; };  // UTC-05:00
+    var c = companion();
+    c.handlers.ready();
+    var lines = c.log();
+    assert.ok(has(lines, /^clock  phone clock UTC-05:00 at start; ship clock note not set$/), lines.join('\n'));
+    Date.prototype.getTimezoneOffset = function() { return 240; };  // the phone followed the ship to UTC-04:00
+    c.handlers.ready();
+    lines = c.log();
+    assert.ok(has(lines, /^clock  phone clock moved from UTC-05:00 to UTC-04:00 /), lines.join('\n'));
+    var rec = JSON.parse(c.store.phoneClock);
+    assert.strictEqual(rec.offset, -240);
+    assert.strictEqual(rec.changedFrom, -300);
+    assert.ok(rec.changedAt > 0);
+    c.handlers.ready();  // unchanged: the jump stays on record, no new line
+    assert.strictEqual(JSON.parse(c.store.phoneClock).changedFrom, -300);
+    assert.strictEqual(c.log().filter(function(l) { return /^clock  phone clock moved/.test(l); }).length, 1);
+  } finally {
+    Date.prototype.getTimezoneOffset = real;
+  }
+});
+
+test('Ready to sail evidence: the watch report is stamped, a fired alert kept, a backup copy noted', function() {
+  var pack = require('../../src/pkjs/pack');
+  var c = companion();
+  var before = Date.now();
+  c.handlers.appmessage({payload: {msg_type: 14, saved_cutoff: -1, saved_bytes: 193, saved_max: 1048576}});
+  var saved = JSON.parse(c.store.watchSaved);
+  assert.ok(saved.at >= before && saved.bytes === 193 && saved.max === 1048576, JSON.stringify(saved));
+  var at = Math.floor(Date.now() / 1000) - 60;
+  c.handlers.appmessage({payload: {msg_type: 18, log_entries:
+    pack.encodeLogEntry({at: at, code: 6, x: 1, a: 3, b: at, c: 1}), log_dropped: 0}});
+  assert.deepStrictEqual(JSON.parse(c.store.alertFired), {at: at * 1000, late: 3, opened: true});
+  c.handlers.webviewclosed({response: encodeURIComponent(JSON.stringify({action: 'save', backupAt: 1800000000000}))});
+  assert.strictEqual(JSON.parse(c.store.backupAt), 1800000000000);
+  assert.ok(has(c.log(), /^backup  plan copied from the settings page$/), c.log().join('\n'));
+});
+
 var failed = 0;
 tests.forEach(function(t) {
   try {
