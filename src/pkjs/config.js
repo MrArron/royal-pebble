@@ -16,6 +16,7 @@
 //           the sign-in and nothing keeps it, docs/DESIGN.md §12.2),
 //    venues: {ship, overrides} (all venue edits for that ship, only when changed),
 //    usage: {on, label, clear} (Me > Usage log),
+//    backupAt: ms (Share my plan > Copy, only when copied during this visit; the Backup saved check),
 //    voiceTest: text (Help > Try a voice phrase; the phone answers it for the next open),
 //    testAlerts: true | false (Me > Test alerts, only when the switch was flipped),
 //    mapCheck: {ship, clear, notes: {id: {answer, deck, pos, side, note, place} | null},
@@ -66,6 +67,7 @@ var CSS = [
   '.rcheck .tick{fill:none;stroke:var(--primary);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}',
   '.rcheck.todo{background:var(--warning-container);color:var(--on-warning-container);border-radius:16px;padding:12px}',
   '.rcheck.todo span{color:inherit}.rcheck.todo svg{fill:currentColor}.rcheck .resbtn{margin-top:8px}',
+  '.gap{margin:2px 0 6px;padding:2px 16px;font-size:13px;color:var(--on-surface-variant);border-left:3px solid var(--outline)}',
   '.notice{display:flex;gap:12px;align-items:flex-start;background:var(--warning-container);',
   'color:var(--on-warning-container);border-radius:16px;padding:12px 16px;margin:0 0 8px;font-size:14px}',
   '.notice svg{width:20px;height:20px;flex:none;margin-top:1px;fill:var(--on-warning-container)}',
@@ -667,6 +669,90 @@ function findClashes(items) {
   });
 }
 
+// Free time (docs/DESIGN.md §12.5): the gaps of at least `min` minutes between
+// timed items on one cruise day. `items` are {date, at, minutes} (`at` in
+// minutes on one clock, null when untimed; no length counts as 30 minutes).
+// Returns [{date, from, to}] by time, the same clock as `at`. Nothing before the
+// day's first item or after its last. Also runs in the page.
+function findGaps(items, min) {
+  var byDate = {};
+  items.forEach(function(x) {
+    if (x.at !== null && x.at !== undefined) {
+      (byDate[x.date] = byDate[x.date] || []).push(x);
+    }
+  });
+  var gaps = [];
+  Object.keys(byDate).forEach(function(date) {
+    var list = byDate[date].sort(function(a, b) { return a.at - b.at; });
+    var reach = list[0].at + (list[0].minutes > 0 ? list[0].minutes : 30);
+    list.slice(1).forEach(function(x) {
+      if (x.at - reach >= min) {
+        gaps.push({date: date, from: reach, to: x.at});
+      }
+      reach = Math.max(reach, x.at + (x.minutes > 0 ? x.minutes : 30));
+    });
+  });
+  return gaps.sort(function(a, b) { return a.from - b.from; });
+}
+
+// The extra Ready to sail checks (docs/DESIGN.md §12.2), as [{ok, title, text,
+// fix, act}]; `x` has now (ms), dining, clockNote, clock {offset, changedFrom,
+// changedAt} (minutes east of UTC, ms) or null, watch {at, bytes, max, cutoff,
+// sailDate} or null, sailDate, generated (ms or null), alert {at, late, opened}
+// or null, log {on, count}, backupAt (ms or 0). Also runs in the page.
+function readyMore(x) {
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function when(ms) {
+    var d = new Date(ms);
+    var h = d.getHours();
+    return MON[d.getMonth()] + ' ' + d.getDate() + ' ' + (h % 12 === 0 ? 12 : h % 12) + ':' +
+      (d.getMinutes() < 10 ? '0' : '') + d.getMinutes() + (h < 12 ? ' AM' : ' PM');
+  }
+  function utc(m) {
+    var a = Math.abs(m);
+    return 'UTC' + (m < 0 ? '-' : '+') + (a < 600 ? '0' : '') + Math.floor(a / 60) + ':' + (a % 60 < 10 ? '0' : '') + (a % 60);
+  }
+  var list = [];
+  var dining = (x.dining || '').trim();
+  list.push(dining ? {ok: true, title: 'Dining room set', text: dining} :
+    {title: 'Dining room not set', text: 'The watch shows it on My info. Set it on the Me tab.',
+     fix: 'Set on Me tab', act: 'dining'});
+  var note = (x.clockNote || '').trim();
+  var c = x.clock;
+  if (c && c.changedAt && x.now - c.changedAt < 24 * 3600 * 1000) {
+    list.push({title: 'Phone clock changed', text: 'The phone moved from ' + utc(c.changedFrom) + ' to ' + utc(c.offset) +
+      ' at ' + when(c.changedAt) + '. Confirm ship time against a ship clock.', fix: 'Add a ship clock note', act: 'clock'});
+  } else if (note) {
+    list.push({ok: true, title: 'Ship clock confirmed', text: note + (c ? ' (phone on ' + utc(c.offset) + ')' : '')});
+  } else {
+    list.push({title: 'Ship clock not confirmed', text: "Alerts and the all-aboard countdown follow the phone's clock. " +
+      'Turn off automatic time and time zone on the phone, set it to ship time, and add a ship clock note.' +
+      (c ? ' The phone is on ' + utc(c.offset) + '.' : ''), fix: 'Add a ship clock note', act: 'clock'});
+  }
+  var w = x.watch;
+  if (w && w.sailDate === x.sailDate && (!x.generated || w.at >= x.generated)) {
+    var full = w.cutoff !== undefined && w.cutoff !== null && w.cutoff !== -1;
+    list.push(full ? {title: 'Watch ran out of room', text: 'Saved ' + w.bytes + ' of ' + w.max + ' bytes at ' + when(w.at) +
+      ', FULL from cruise minute ' + w.cutoff + '.'} :
+      {ok: true, title: 'Watch has this data', text: 'Saved ' + w.bytes + ' of ' + w.max + ' bytes at ' + when(w.at) +
+        ', nothing dropped'});
+  } else {
+    list.push({title: "Watch hasn't confirmed this data", text: 'Open Royal Pebble on the watch with this phone nearby.'});
+  }
+  var a = x.alert;
+  list.push(a ? {ok: true, title: 'Alerts tested', text: 'Last alert fired ' + when(a.at) + ', ' + a.late + ' s late, ' +
+    (a.opened ? 'opened the app' : 'app was open')} :
+    {title: 'Alerts not tested yet', text: 'Me tab, Test alerts: turn on and save, close Royal Pebble on the watch, then wait.',
+     fix: 'Open Test alerts', act: 'alerts'});
+  list.push(x.log && x.log.on ? {ok: true, title: 'Usage log on', text: x.log.count + ' entries'} :
+    {title: 'Usage log off', text: 'Turn it on under Me, Usage log, so a problem at sea can be read afterwards.',
+     fix: 'Open Usage log', act: 'log'});
+  list.push(x.backupAt ? {ok: true, title: 'Backup saved', text: 'Plan copied ' + when(x.backupAt)} :
+    {title: 'No backup yet', text: 'Copy your plan below and keep it in a note or message. The Android app can also save a ' +
+      'reinstall kit.', fix: 'Copy plan', act: 'backup'});
+  return list;
+}
+
 // Map check notes as text to copy (docs/PROJECT_BRIEF.md, "Map check"): JSON
 // with the answers keyed by conflict id, then the watch flags, the problems the
 // app found and the ones added. `mc` is the page's mapCheck state, `notes` the
@@ -860,6 +946,9 @@ function pageMain(S, V, CL, SH) {
   var BANG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="3" width="4" height="12" rx="2"/>' +
     '<circle cx="12" cy="19.5" r="2.2"/></svg>';
 
+  var backupAt = S.backupAt || 0;  // when Share my plan's Copy was last tapped (the Backup saved check)
+  var backupChanged = false;
+
   function readyShown() {
     var end = dateObj(S.cruise.sailDate);
     end.setDate(end.getDate() + 1);
@@ -918,7 +1007,12 @@ function pageMain(S, V, CL, SH) {
       list.push({ok: true, title: 'Fits on the watch',
         text: b ? 'Busiest day ' + b.n + ' of ' + max + ' events' : 'No events yet'});
     }
-    return list;
+    // Dining room and ship clock go after the stateroom, the rest after the fit.
+    var more = readyMore({now: S.pageNow || Date.now(), dining: $('dining').value, clockNote: $('clockNote').value,
+      clock: S.clock || null, watch: S.watchSaved || null, sailDate: c.sailDate,
+      generated: c.generatedMs || null, alert: S.alertFired || null,
+      log: {on: switchOn('logOn'), count: (S.usage && S.usage.count) || 0}, backupAt: backupAt});
+    return list.slice(0, 2).concat(more.slice(0, 2), list.slice(2), more.slice(2));
   }
 
   function readyCard() {
@@ -946,6 +1040,15 @@ function pageMain(S, V, CL, SH) {
       $('stateroom').focus();
     } else if (act === 'filters') {
       goTo('filters');
+    } else if (act === 'dining' || act === 'clock' || act === 'alerts' || act === 'log') {
+      goTo('me');
+      var target = {dining: 'dining', clock: 'clockNote', alerts: 'testAlerts', log: 'logOn'}[act];
+      $(target).scrollIntoView();
+      if (act === 'dining' || act === 'clock') {
+        $(target).focus();
+      }
+    } else if (act === 'backup') {
+      $('shareCard').scrollIntoView();
     }
   });
 
@@ -2037,6 +2140,34 @@ function pageMain(S, V, CL, SH) {
     return Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 60000 + dayMinutes(time);
   }
 
+  // Free time between starred events, your own entries and booked orders, a
+  // muted row in the Starred list (docs/DESIGN.md §12.5). 30 minutes or more.
+  var FREE_MIN = 30;
+  function freeGaps() {
+    var items = [];
+    allEvents.forEach(function(e) {
+      if (isStarred(e.key) && e.time && !isFinished(e.date, e.time, e.minutes)) {
+        items.push({date: e.date, at: atMinutes(e.date, e.time), minutes: e.minutes});
+      }
+    });
+    personal.forEach(function(p) {
+      if (p.time && !isFinished(p.date, p.time, p.minutes)) {
+        items.push({date: p.date, at: atMinutes(p.date, p.time), minutes: p.minutes || 0});
+      }
+    });
+    orders.forEach(function(o) {
+      if (o.time && !isFinished(o.date, o.time, o.minutes)) {
+        items.push({date: o.date, at: atMinutes(o.date, o.time), minutes: o.minutes || 0});
+      }
+    });
+    return findGaps(items, FREE_MIN);
+  }
+
+  function gapRow(g) {
+    return '<div class="gap">' + esc(dayLabel(g.date)) + ' &middot; Free ' + shortClock(hhmm(g.from)) + ' to ' +
+      shortClock(hhmm(g.to)) + '</div>';
+  }
+
   function updateClashes() {
     var items = [];
     allEvents.forEach(function(e) {
@@ -2599,9 +2730,16 @@ function pageMain(S, V, CL, SH) {
         });
       }
       var shown = list.slice(0, 150);
+      var gapAt = evDay === 'starred' ? freeGaps() : [];
       html = shown.length ? '<div class="ev-list">' + shown.map(function(e) {
-        return eventRow(e, evDates.indexOf(evDay) === -1);
-      }).join('') + '</div>' : '<div class="card"><p class="muted">' + (evDay === 'clashes' ? 'No clashes left.' :
+        var row = eventRow(e, evDates.indexOf(evDay) === -1);
+        var at = e.time ? atMinutes(e.date, e.time) : null;
+        var before = '';
+        while (at !== null && gapAt.length && gapAt[0].from < at) {
+          before += gapRow(gapAt.shift());
+        }
+        return before + row;
+      }).join('') + gapAt.map(gapRow).join('') + '</div>' : '<div class="card"><p class="muted">' + (evDay === 'clashes' ? 'No clashes left.' :
         evDay === 'reserve' ? 'Every starred event that needs a reservation is marked reserved.' : evDay === 'starred' ? 'Nothing starred coming up. Tap the star next to an event, here or on the watch ' +
           '(hold Select).' : 'No events this day.') + '</p></div>';
       if (list.length > shown.length) {
@@ -3652,6 +3790,11 @@ function pageMain(S, V, CL, SH) {
     var ship = S.cruise.shipName.replace(/ of the Seas$/i, '');
     var text = SH.encode(SH.build(myPlan(), $('shareCabin').checked), ship + ' · sails ' + sailText(S.cruise.sailDate));
     var ok = copyText(text);
+    if (ok) {
+      backupAt = Date.now();
+      backupChanged = true;
+      renderStatus();
+    }
     $('shareCopied').className = ok ? 'help ok' : 'help error';
     $('shareCopied').textContent = ok ? 'Plan copied (' + kb(text.length) + '). Paste it into a message to your ' +
       'travel companion, or keep it in a note as a backup.' : 'Copying didn\'t work. Try again.';
@@ -3932,6 +4075,9 @@ function pageMain(S, V, CL, SH) {
     if (switchOn('testAlerts') !== (S.testAlerts === true)) {
       r.testAlerts = switchOn('testAlerts');  // only when flipped, so an hour ending here doesn't restart it
     }
+    if (backupChanged) {
+      r.backupAt = backupAt;
+    }
     r.usage = {on: switchOn('logOn'), label: $('logLabel').value.trim(), clear: logClear};
     if (MC) {
       r.mapCheck = mapResult();
@@ -4053,7 +4199,7 @@ function buildPage(state, now) {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<title>Royal Pebble</title><style>' + CSS + '</style></head><body>' + BODY +
-    '<script>' + findClashes.toString() + ';' + splitLog.toString() + ';' + mapExport.toString() + ';' +
+    '<script>' + findClashes.toString() + ';' + findGaps.toString() + ';' + readyMore.toString() + ';' + splitLog.toString() + ';' + mapExport.toString() + ';' +
     slice.isCasino.toString() + ';' + slice.eventCat.toString() + ';' + slice.ageText.toString() + ';' +
     slice.isFamily.toString() + ';' + slice.ageMask.toString() + ';(' +
     pageMain.toString() + ')(' + json + ', (' + venues.venueLib.toString() + ')(), (' +
@@ -4108,4 +4254,4 @@ function pageUrl(state, now) {
 }
 
 module.exports = {buildPage: buildPage, pageUrl: pageUrl, meRef: meRef, findClashes: findClashes, splitLog: splitLog,
-                  mapExport: mapExport};
+                  mapExport: mapExport, findGaps: findGaps, readyMore: readyMore};

@@ -154,6 +154,12 @@ while PebbleKit JS answered them as usual.
   can open it with `startAppOnTheWatch`. Messages from both go through the same
   AppMessage channel, so two senders must not interleave a slice
   (`BEGIN`…`END`); only one side should own slices at a time.
+- **The app watches, too (1.6.39).** Because it receives every message, the
+  app records what the watch reports even while PebbleKit JS serves (`WatchSeenStore`,
+  rules in `royal/.../settings/WatchSeen.kt`): SAVED (bytes, cutoff, max) and the
+  alert-fired entries (code 6) in LOG. It still only ACKs. This is a second,
+  independent check for Ready to sail's "Watch has this data" and "Alerts tested",
+  logged as `watch  [app] saw from the watch: ...` lines.
 - **The Android app is optional.** If it isn't installed, the Pebble app tries
   to bind it, fails, stays quiet (`required: false`) and leaves the replies to
   JS. So the watch works with or without it.
@@ -841,6 +847,14 @@ with a VOICE_CARD for that `voice_seq` (cards for older turns are ignored),
 and the watch draws it as sent: it has no place names or wording of its own.
 A cancelled dictation, or one the system already explained (no speech, no
 connection), closes an Ask screen that has nothing on it yet.
+
+**Voice notes** (1.6.38, no watch change): a phrase that starts with `note` or
+`bug report` is not a place question. The phone answers with an ask-again card
+(`SAVED  Note in the log`) and writes the words after it to the usage log as a
+`note` entry, `NOTE: ...` or `BUG REPORT: ...` plus the voice turn number, with
+the log's usual time stamp (day and minute). Notes are cut at 330 characters.
+With nothing after the word, the card says `Say note, then the words` and
+nothing is logged. The note shows in the exported log and the settings page log.
 
 `voice_card`, little-endian:
 

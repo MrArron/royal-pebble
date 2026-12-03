@@ -57,6 +57,13 @@ var STORE_NOTICES = 'notices';
 // What the watch last reported about its storage (MSG_SAVED): {sailDate,
 // cutoff (the first starred event or alert it couldn't save), bytes, max}.
 var STORE_WATCH_SAVED = 'watchSaved';
+// Ready to sail evidence (docs/DESIGN.md §12.2): the phone's UTC offset as last
+// seen {offset (minutes east), at, changedFrom, changedAt}; the last alert the
+// watch reported firing {at (ms), late (s), opened}; when Share my plan's Copy
+// was last used (ms).
+var STORE_CLOCK = 'phoneClock';
+var STORE_ALERT_FIRED = 'alertFired';
+var STORE_BACKUP_AT = 'backupAt';
 
 var SHIPS_MAX_AGE_MS = 30 * 24 * 3600 * 1000;
 
@@ -490,6 +497,11 @@ function sendVoiceCard() {
   var data = currentData();
   var ctx = ctxOf(data);
   var card = voicecard.answer(turn.text, ctx, data.isDemo, turn.state, textfit.platformOf(watchInfo()));
+  if (card.note) {
+    // A voice note (N4): the words after "note" or "bug report", in the usage log with its time stamp.
+    // The usage log never goes into the repo (CLAUDE.md, Secrets).
+    served('note', (card.note.kind === 'bug' ? 'BUG REPORT: ' : 'NOTE: ') + card.note.text + ' (voice turn ' + turn.seq + ')');
+  }
   s_sending = true;
   sendQueue([{msg_type: MSG_VOICE_CARD, voice_seq: turn.seq, voice_card: voicecard.packCard(card)}],
             function(ok, info) {
@@ -634,6 +646,10 @@ function watchLogReceived(bytes, dropped) {
   entries.forEach(function(e) {
     var r = logLib.watchEntry(e, sailIso);
     usage.add(r.kind, r.detail, e.at * 1000);
+    if (e.code === 6) {
+      // An alert fired on the watch (code 6): proof that wakeups work (Ready to sail, Alerts tested).
+      save(STORE_ALERT_FIRED, {at: e.at * 1000, late: e.a, opened: e.c === 1});
+    }
   });
   if (dropped > 0) {
     usage.add('error', 'watch log queue was full: ' + dropped + ' oldest entries lost');
@@ -641,6 +657,26 @@ function watchLogReceived(bytes, dropped) {
 }
 
 // ---- Settings page
+
+// The phone's clock offset (minutes east of UTC), remembered so a jump (the
+// phone's automatic time zone following the ship's cell network) shows in the
+// usage log and Ready to sail. Returns {offset, changedFrom, changedAt}.
+function noteClock(now) {
+  var offset = -new Date(now).getTimezoneOffset();
+  var last = load(STORE_CLOCK, null);
+  var rec = {offset: offset, at: now};
+  if (last && typeof last.offset === 'number' && last.offset !== offset) {
+    rec.changedFrom = last.offset;
+    rec.changedAt = now;
+    usage.add('clock', 'phone clock moved from ' + logLib.utcText(last.offset) + ' to ' + logLib.utcText(offset) +
+              ' (the watch follows the phone; confirm ship time)');
+  } else if (last && last.changedAt) {
+    rec.changedFrom = last.changedFrom;
+    rec.changedAt = last.changedAt;
+  }
+  save(STORE_CLOCK, rec);
+  return {offset: rec.offset, changedFrom: rec.changedFrom, changedAt: rec.changedAt};
+}
 
 function nowStamp() {
   return slice.formatSync(new Date().toISOString());
@@ -661,7 +697,8 @@ function pageState(ships) {
       published: events.length > 0,
       events: events.length,
       savedDays: slice.savedDays(bundle),
-      lastSync: slice.formatSync(bundle.generated)
+      lastSync: slice.formatSync(bundle.generated),
+      generatedMs: Date.parse(bundle.generated) || 0
     };
   }
   return {
@@ -692,6 +729,11 @@ function pageState(ships) {
     dayLoad: bundle ? slice.dayLoad(bundle, settings, load(STORE_STARS, {})) : [],
     maxEvents: slice.MAX_EVENTS,
     watchStorage: watchStorage(),
+    // For Cruise > Ready to sail: what the watch and the phone have shown.
+    watchSaved: load(STORE_WATCH_SAVED, null),
+    alertFired: load(STORE_ALERT_FIRED, null),
+    clock: noteClock(Date.now()),
+    backupAt: load(STORE_BACKUP_AT, 0),
     testAlerts: testAlertsOn(),
     personal: settings.personal || [],
     // Booked excursions and other timed orders from login data (read-only).
@@ -893,6 +935,10 @@ function settingsClosed(text) {
               (imp.unstarred | 0) + ' unstarred, ' + (imp.personal | 0) + ' personal entries, ' + (imp.days | 0) +
               ' day settings, ' + (imp.venues | 0) + ' venue fixes, ' + (imp.cabin | 0) + ' cabin details');
   }
+  if (typeof r.backupAt === 'number' && r.backupAt > 0) {
+    save(STORE_BACKUP_AT, r.backupAt);
+    usage.add('backup', 'plan copied from the settings page');
+  }
   usage.applySettings(r.usage);
   usage.applyMapNotes(r.mapCheck).forEach(function(d) { usage.add('map', 'note ' + d); });
 
@@ -1078,6 +1124,9 @@ Pebble.addEventListener('ready', guard('ready', function() {
             w.firmware.minor + '.' + w.firmware.patch : '') + ', log ' + usage.count() + ' entries, ' +
             Math.round(usage.chars() / 1024) + ' KB');
   s_quietSeen = {};
+  var clk = noteClock(Date.now());
+  usage.add('clock', 'phone clock ' + logLib.utcText(clk.offset) + ' at start; ship clock note ' +
+            (((load(STORE_SETTINGS, {}).me || {}).clockNote || '').trim() ? 'set' : 'not set'));
   usage.add('phone', servingText(currentData()));
   if (appServes()) {
     usage.add('phone', 'the Android app serves the watch: this side stays quiet');
@@ -1200,7 +1249,7 @@ Pebble.addEventListener('appmessage', guard('appmessage', function(e) {
       break;
     case MSG_SAVED:
       save(STORE_WATCH_SAVED, {sailDate: currentData().bundle.sailDate, cutoff: p.saved_cutoff,
-                               bytes: p.saved_bytes, max: p.saved_max});
+                               bytes: p.saved_bytes, max: p.saved_max, at: Date.now()});
       if (p.saved_cutoff !== slice.NO_TIME) {
         console.log('Watch storage full from cruise minute ' + p.saved_cutoff);
       }

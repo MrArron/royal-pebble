@@ -1008,13 +1008,38 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   booking part fails, the sailing is saved, the old booking kept, and a
   **Booking details not downloaded** card gives the reason. A plain phone
   download keeps the old bundle's booking for the same sailing.
-- **Ready to sail:** three checks, each a ✓ row or a warning row with a fix
-  button: every day downloaded and the schedule published (`8 of 8 days`;
-  debark always counts), stateroom set and found on the ship map, and the
-  busiest day within the watch's 160 events (`Busiest day 142 of 160
-  events`, counted per the Filters tab; fix `Hide categories`). Title `N
-  things left before you go offline`, then `You're ready to go offline`.
-  Shown from the first download until embark day ends.
+- **Ready to sail:** nine checks (1.6.39), each a ✓ row or a warning row
+  with a fix button. In order: every day downloaded and the schedule
+  published (`8 of 8 days`; debark always counts); stateroom set and found on
+  the ship map; **dining room set** (`Dining room not set`, fix opens Me and
+  focuses it); **ship clock confirmed** (the Ship clock note is filled in, the
+  same field the watch's My info reads as `Ship time not confirmed`; the row
+  also shows the phone's UTC offset, and a phone clock jump within the last 24
+  hours turns it into `Phone clock changed: from UTC-05:00 to UTC-04:00 at ...`,
+  because the watch follows the phone's clock); busiest day within the watch's
+  160 events (`Busiest day 142 of 160 events`, counted per the Filters tab; fix
+  `Hide categories`); **watch has this data** (the watch's own storage report,
+  `Saved 5120 of 60000 bytes at Dec 3 3:12 PM, nothing dropped`; only counts
+  when it is for this sailing and newer than the download; a full watch reads
+  `Watch ran out of room ... FULL from cruise minute N`); **alerts tested**
+  (a watch alert fired and the watch reported it, `Last alert fired ..., 2 s
+  late, opened the app`; fix opens Test alerts); **usage log on**; **backup
+  saved** (Share my plan > Copy was used; the Android app's reinstall kit is the
+  fuller backup). Title `N things left before you go offline`, then `You're
+  ready to go offline`. Shown from the first download until embark day ends.
+  The evidence is kept by the phone script (`index.js`: `watchSaved` with its
+  time, `alertFired`, `phoneClock`, `backupAt`) and embedded in the page state;
+  the rules are `config.js readyMore`, tested in Node. The usage log gets a
+  `clock` line at every start (`phone clock UTC-05:00 at start; ship clock note
+  set|not set`) and when the phone's offset changes (`phone clock moved from
+  UTC-05:00 to UTC-04:00 ...`), and a `backup` line when a copy is recorded.
+  The Android app's Trip screen has the same rows, plus notifications allowed
+  and background use (`android/README.md`).
+- **Free time (Starred, 1.6.39):** under Events > Starred, a muted row
+  `Fri 6 · Free 2:00p to 3:30p` sits in time order wherever there are 30
+  minutes or more between timed starred events, your own entries and booked
+  orders on one day (an event with no length counts as 30 minutes). Nothing
+  before a day's first item or after its last (`config.js findGaps`).
 - **Changed since your last sync:** starred events a re-sync moved or
   cancelled (also under Events > Starred).
 - **Ship venues:** a card (`N venues`, `N to check`, `N edited by you`;

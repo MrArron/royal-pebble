@@ -17,7 +17,7 @@
 var slice = require('./slice');
 
 // Kept in step with package.json's version (test/pkjs/log.test.js checks).
-var APP_VERSION = '1.6.38';
+var APP_VERSION = '1.6.39';
 
 var STORE_LOG = 'usageLog';     // {on, label, entries, chars, dropped, version}
 var STORE_NOTES = 'mapNotes';   // [{ms, ...note}]
@@ -31,6 +31,12 @@ var CAP_CHARS = 768 * 1024;
 // 512 KB and failed at 1 MB (probe, 2026-09-26).
 var PART_CHARS = 384 * 1024;
 var DETAIL_MAX = 400;
+
+// "UTC-05:00" for an offset in minutes east of UTC.
+function utcText(m) {
+  var a = Math.abs(m);
+  return 'UTC' + (m < 0 ? '-' : '+') + pad2(Math.floor(a / 60)) + ':' + pad2(a % 60);
+}
 
 function pad2(n) {
   return (n < 10 ? '0' : '') + n;
@@ -660,5 +666,6 @@ module.exports = {
   header: header,
   phoneFromUa: phoneFromUa,
   diffSettings: diffSettings,
-  msgTypeName: msgTypeName
+  msgTypeName: msgTypeName,
+  utcText: utcText
 };

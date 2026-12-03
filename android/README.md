@@ -153,6 +153,26 @@ button; a changed check-in label; a failed check).
   `alerts  sent: ...`, `alerts  quiet hours (...): held N phone ...; out at 8:00 AM`,
   `alerts  released at 8:00 AM: ...`, `alerts  muted: ...` / `unmuted: ...`, `alerts  alert hours set to ...`.
 
+## Ready to sail, the watch check and the reinstall kit (1.6.36)
+
+- **Ready to sail** on Trip now has up to 11 rows (`Readiness.checks` with `ReadyExtras`; the settings page uses the same
+  titles): every day downloaded, stateroom, fits on the watch, **Dining room set**, **Ship clock confirmed** (the Cabin
+  screen's new *Ship clock note*; turns into **Phone clock changed** when the phone's UTC offset moved in the last 24 h,
+  `ClockWatch`), **Watch has this data**, **Alerts tested**, **Usage log on**, **Backup saved**, and the Android-only
+  **Notifications allowed** and **Runs in the background** (battery use not restricted; the button opens the battery settings
+  list, not the request dialog, so no extra permission is needed).
+- **The app's own watch check** (`watch/WatchSeenStore.kt`, parser `settings/WatchSeen.kt`): the listener service already gets every
+  watch message even when PebbleKit JS answers, so the app records the watch's SAVED message (bytes saved, cutoff) and the
+  alert-fired entries of its LOG messages. It only listens; the service still ACKs every message. Log lines:
+  `watch  [app] saw from the watch: saved N of M bytes, nothing dropped (this is the app's own check; PebbleKit JS answered)`
+  (only when it changed or every 10 minutes), `watch  [app] saw from the watch: an alert fired N s late, it opened the app|the app was open (K seen so far)[, after Test alerts was pressed]`,
+  `clock  [app] phone clock is UTC-05:00 (zone ...)` at start and `clock  [app] phone clock moved from UTC-05:00 to UTC-04:00 (zone ...)`.
+- **Reinstall kit** (Settings > Watch and logs > Save reinstall kit, `watch/BackupKitSaver.kt`, text in `settings/BackupKit.kt`): writes
+  `Downloads/Royal Pebble reinstall kit/` with `royal-pebble-cruise-data.json` (paste it into Trip > Backup), `royal-pebble-my-plan.txt`
+  (Share my plan, with cabin details), `royal-pebble-app.apk` (a copy of the installed app), `royal-pebble-watch-app.pbw` (only after
+  **Add the watch app file (.pbw)** picked one) and `READ-ME-FIRST.txt`. It holds the stateroom number and goes nowhere by itself. Log lines:
+  `backup  [app] saved reinstall kit: N files, X MB to Downloads/Royal Pebble reinstall kit`, `backup  FAILED saving the reinstall kit: ...`.
+
 ## Watch alerts
 
 Prices > Checks, "Watch alerts" (on by default since 1.6.29): after a check (background or a pull-down refresh) the app sends what

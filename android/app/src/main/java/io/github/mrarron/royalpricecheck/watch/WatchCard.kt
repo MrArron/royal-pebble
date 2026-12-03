@@ -11,6 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +33,15 @@ fun WatchCard() {
     var wire by remember { mutableStateOf(WatchPrefs.wireLog(c)) }
     var status by remember { mutableStateOf(WatchHost.status(c)) }
     var exported by remember { mutableStateOf<String?>(null) }
+    var kitNote by remember { mutableStateOf<String?>(null) }
+    var kit by remember { mutableStateOf(BackupKitSaver.record(c)) }
+    var pbw by remember { mutableStateOf(BackupKitSaver.pbwText(c)) }
+    val pickPbw = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            kitNote = BackupKitSaver.addPbw(c, uri)
+            pbw = BackupKitSaver.pbwText(c)
+        }
+    }
     var redact by remember { mutableStateOf(WatchPrefs.redactLog(c)) }
     LaunchedEffect(serves) {
         while (true) {
@@ -97,6 +108,24 @@ fun WatchCard() {
                 WatchHost.testAlerts(c)
                 exported = "Test alerts: a reminder in 2 minutes, all-aboard in 3, to-reserve in 4 (Royal Pebble must be open on the watch now)"
             }) { Text("Test alerts") }
+            Text("Reinstall kit", style = MaterialTheme.typography.titleSmall)
+            Text("Saves the cruise data, your plan, a copy of this app and the watch app file to Downloads, so " +
+                "everything can be put back with no internet. It holds your stateroom number: keep it private.",
+                style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    kitNote = BackupKitSaver.save(c)
+                    kit = BackupKitSaver.record(c)
+                }) { Text("Save reinstall kit") }
+                OutlinedButton(onClick = { pickPbw.launch(arrayOf("*/*")) }) { Text("Add the watch app file (.pbw)") }
+            }
+            Text(pbw?.let { "Watch app file in the kit: $it" } ?: "No watch app file added yet.", style = MaterialTheme.typography.bodySmall)
+            kit?.let { r ->
+                Text("Last saved " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                    .format(java.util.Date(r.atMs)) + ": " + io.github.mrarron.royalpebble.settings.BackupKit.manifestLines(r.files).joinToString(", "),
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            kitNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             OutlinedButton(onClick = {
                 WatchHost.clearWireLog(c)
                 WatchHost.clearAppLog(c)
