@@ -116,6 +116,7 @@ class CruiseStore(
             days = (b["itinerary"] as? JsonArray)?.size ?: 0,
             events = ((b["schedule"] as? JsonObject)?.get("events") as? JsonArray)?.size ?: 0,
             hasBooking = b["mine"] is JsonObject,
+            lastDate = (b["itinerary"] as? JsonArray)?.mapNotNull { (it as? JsonObject).text("date") }?.maxOrNull(),
         )
     }
 
@@ -137,6 +138,8 @@ class CruiseStore(
         val act = activeState()
         val slot = slotName(bundle)
         val activeSlot = act?.let { slotName(it.bundle) }
+        // Downloading a removed sailing on purpose brings it back for good (auto-add skips removed ones).
+        if (makeActive && slot != null) updateMarks { it.copy(removed = it.removed - slot) }
         val toActive = slot == null || act == null || slot == activeSlot || makeActive
         val old: SailingState? = if (slot == null || slot == activeSlot) act else readSlot(slot)
         val same = old != null && sameSailing(old.bundle, bundle)
@@ -215,6 +218,8 @@ class CruiseStore(
     @Synchronized
     fun remove(shipCode: String, sailDate: String, today: String): Boolean {
         val slot = slotName(shipCode, sailDate)
+        // Remembered, so the account's bookings don't bring it back on the next download ([missingBooked]).
+        updateMarks { it.copy(removed = it.removed + slot, auto = it.auto - slot, archived = it.archived - slot) }
         val act = activeState()
         if (act != null && slotName(act.bundle) == slot) {
             writeActive(null)
@@ -227,6 +232,97 @@ class CruiseStore(
         deleteSlot(slot)
         return true
     }
+
+    // ------------------------------------------------------------ added, removed and past sailings
+
+    /**
+     * What the app remembers about kept sailings, by slot name (`HM_20270306`): the ones the user removed (never
+     * added again on their own), the ones added from the account's bookings, and the ones put in Past sailings.
+     */
+    data class Marks(val removed: Set<String> = emptySet(), val auto: Set<String> = emptySet(), val archived: Set<String> = emptySet())
+
+    private val marksFile get() = File(File(dir, "sailings"), "marks.txt")
+
+    /** The marks, read from sailings/marks.txt (one `kind slot` a line; where the watch's JS doesn't look). */
+    @Synchronized
+    fun marks(): Marks {
+        val f = marksFile
+        if (!f.exists()) return Marks()
+        val lines = runCatching { f.readLines() }.getOrDefault(emptyList()).map { it.trim().split(" ") }.filter { it.size == 2 }
+        fun of(kind: String) = lines.filter { it[0] == kind }.mapTo(LinkedHashSet()) { it[1] }
+        return Marks(of("removed"), of("auto"), of("archived"))
+    }
+
+    @Synchronized
+    private fun updateMarks(change: (Marks) -> Marks) {
+        val before = marks()
+        val m = change(before)
+        if (m == before) return
+        val f = marksFile
+        f.parentFile!!.mkdirs()
+        val text = (m.removed.map { "removed $it" } + m.auto.map { "auto $it" } + m.archived.map { "archived $it" }).joinToString("\n")
+        val tmp = File(f.parentFile, "marks.txt.tmp")
+        tmp.writeText(text, Charsets.UTF_8)
+        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+    }
+
+    /** The slot name of a sailing, as [Marks] lists it. */
+    fun key(shipCode: String, sailDate: String): String = slotName(shipCode, sailDate)
+
+    /**
+     * The account's booked sailings ([booked], from the bookings list) that
+     * aren't kept on the phone, weren't removed by the user and haven't ended by [today]: the ones a download with
+     * login adds on its own.
+     */
+    @Synchronized
+    fun missingBooked(booked: List<io.github.mrarron.royalpebble.royal.RoyalParse.BookedSailing>, today: String): List<io.github.mrarron.royalpebble.royal.RoyalParse.BookedSailing> {
+        val kept = sailings().mapTo(HashSet()) { slotName(it.sailing.shipCode, it.sailing.sailDate) }
+        val removed = marks().removed
+        return booked.filter { b ->
+            val slot = slotName(b.shipCode, b.sailDate)
+            slot !in kept && slot !in removed && endOf(b.sailDate, b.nights) >= today
+        }.distinctBy { slotName(it.shipCode, it.sailDate) }
+    }
+
+    /** Keeps a sailing added from the account's bookings, without switching what the app shows. */
+    @Synchronized
+    fun saveAdded(bundle: JsonObject, at: String, mineError: String? = null): SaveResult {
+        val r = saveDownload(bundle, at, mineError, makeActive = false)
+        slotName(bundle)?.let { slot -> updateMarks { it.copy(auto = it.auto + slot) } }
+        return r
+    }
+
+    /** What [archiveEnded] did: the sailings it put in Past sailings, and the one the app shows now if it switched. */
+    data class Archived(val archived: List<Sailing>, val switchedTo: Sailing?)
+
+    /**
+     * Sailings that ended before [today] go to Past sailings (once each). When the sailing the app shows has just
+     * ended, or nothing is shown, the soonest sailing that hasn't ended takes over. A past sailing the user shows
+     * again on purpose stays shown: each sailing is archived only once.
+     */
+    @Synchronized
+    fun archiveEnded(today: String): Archived {
+        val marks = marks()
+        val all = sailings()
+        val newly = all.filter { it.sailing.ended(today) && slotName(it.sailing.shipCode, it.sailing.sailDate) !in marks.archived }
+        if (newly.isNotEmpty()) updateMarks { m -> m.copy(archived = m.archived + newly.map { slotName(it.sailing.shipCode, it.sailing.sailDate) }) }
+        val active = all.firstOrNull { it.active }?.sailing
+        val activeJustEnded = active != null && newly.any { it.active }
+        var switched: Sailing? = null
+        if (active == null || activeJustEnded) {
+            val next = all.map { it.sailing }.filter { !it.ended(today) }.minByOrNull { it.sailDate }
+                ?: if (active == null) all.maxByOrNull { it.sailing.sailDate }?.sailing else null
+            if (next != null && (active == null || next != active) && activate(next.shipCode, next.sailDate)) switched = next
+        }
+        return Archived(newly.map { it.sailing }, switched)
+    }
+
+    /** True when the sailing is in Past sailings. */
+    fun isArchived(s: Sailing): Boolean = slotName(s.shipCode, s.sailDate) in marks().archived
+
+    private fun endOf(sailDate: String, nights: Int?): String = runCatching {
+        java.time.LocalDate.parse(sailDate).plusDays((nights ?: 0).toLong()).toString()
+    }.getOrDefault(sailDate)
 
     private class SailingState(
         val bundle: JsonObject, val stars: Map<String, Boolean>, val times: Map<String, Long>,
@@ -436,7 +532,12 @@ data class Sailing(
     val days: Int,
     val events: Int,
     val hasBooking: Boolean,
-)
+    /** The itinerary's last date (`YYYY-MM-DD`), or null when the bundle's days have no dates. */
+    val lastDate: String? = null,
+) {
+    /** True when the sailing's last day (its itinerary, else the sail date) is before [today] (`YYYY-MM-DD`). */
+    fun ended(today: String): Boolean = (lastDate ?: sailDate) < today
+}
 
 data class Booking(
     val stateroom: String?,
