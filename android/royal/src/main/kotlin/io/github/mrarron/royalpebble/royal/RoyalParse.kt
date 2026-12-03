@@ -346,7 +346,21 @@ object RoyalParse {
     // ------------------------------------------------------------ with login
 
     /** The account id (`sub`) from the token's middle part (base64url JSON). */
-    fun accountOf(token: String?): String? {
+    fun accountOf(token: String?): String? = try {
+        val sub = parseJson(tokenPayload(token))["sub"]
+        if (sub.truthy()) sub.jsString() else null
+    } catch (e: Exception) {
+        null
+    }
+
+    /** When the token stops working (its `exp`, in ms), or null when it doesn't say. */
+    fun expiresAtMs(token: String?): Long? = try {
+        (parseJson(tokenPayload(token))["exp"] as? JsonPrimitive)?.content?.toDoubleOrNull()?.let { (it * 1000).toLong() }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun tokenPayload(token: String?): String {
         val part = (token ?: "").split(".").getOrNull(1) ?: ""
         val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
         var bits = 0
@@ -362,12 +376,7 @@ object RoyalParse {
                 out.append(((value shr bits) and 255).toChar())
             }
         }
-        return try {
-            val sub = parseJson(out.toString())["sub"]
-            if (sub.truthy()) sub.jsString() else null
-        } catch (e: Exception) {
-            null
-        }
+        return out.toString()
     }
 
     /** Royal's many time spellings -> 'HH:MM' (24h), or null when it isn't one. */
@@ -486,6 +495,23 @@ object RoyalParse {
     }
 
     /** ' Your account has: HM 2026-12-12, WN 2028-01-01.' (ship and date only); '' with no bookings. */
+    /** A sailing the signed-in account has a booking on. [sailDate] is `YYYY-MM-DD`; [nights] when Royal says. */
+    data class BookedSailing(val shipCode: String, val sailDate: String, val nights: Int?)
+
+    /**
+     * The sailings in the account's bookings list (profileBookings), each once, soonest first. A booking
+     * without a ship or a full sail date, or one Royal marks cancelled, is left out.
+     */
+    fun bookedSailings(bookings: List<JsonElement>): List<BookedSailing> =
+        bookings.mapNotNull { b ->
+            val code = (if (b["shipCode"].truthy()) b["shipCode"].jsString() else "").trim().uppercase()
+            val d = (if (b["sailDate"].truthy()) b["sailDate"].jsString() else "").replace("-", "")
+            val status = (if (b["bookingStatus"].truthy()) b["bookingStatus"].jsString() else "").uppercase()
+            if (code.isEmpty() || d.length != 8 || !d.all { it.isDigit() } || status == "CX" || "CANCEL" in status) null
+            else BookedSailing(code, "${d.substring(0, 4)}-${d.substring(4, 6)}-${d.substring(6, 8)}",
+                b["numberOfNights"].number()?.toInt()?.takeIf { it > 0 })
+        }.distinctBy { it.shipCode + it.sailDate }.sortedBy { it.sailDate }
+
     fun bookingList(bookings: List<JsonElement>): String {
         val list = bookings.map { b ->
             val d = (if (b["sailDate"].truthy()) b["sailDate"].jsString() else "").replace("-", "")

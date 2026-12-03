@@ -13,10 +13,22 @@ import java.time.temporal.ChronoUnit
 /** A problem worth showing the user as it is. Fixed wording plus a status code, never Royal's reply. */
 class RoyalException(message: String) : Exception(message)
 
-/** Headers for logged-in requests, from [RoyalClient.login]. Lives only for one download. */
+/**
+ * Headers for logged-in requests, from [RoyalClient.login]. Kept in memory only, for a few minutes at most
+ * ([SignInCache]), so one refresh signs in once. Never written to disk or the log.
+ */
 class RoyalAuth internal constructor(internal val token: String, val accountId: String) {
     internal fun headers(): Map<String, String> =
         linkedMapOf("Access-Token" to token, "account-id" to accountId, "vds-id" to accountId)
+
+    /** When Royal says the token expires (ms), or null when it doesn't say. */
+    val expiresAtMs: Long? get() = RoyalParse.expiresAtMs(token)
+
+    /**
+     * The token itself, only to hand to the bundled price script in memory (the app's rcp_runner answers the
+     * script's own sign-in with it, so a refresh signs in once). Never log or store it.
+     */
+    fun tokenForPriceScript(): String = token
 
     override fun toString(): String = "RoyalAuth(<token>)"
 }
@@ -31,10 +43,17 @@ data class LoginDownload(
     val mineError: String?,
     val catalog: CatalogResult? = null,
     val catalogError: String? = null,
+    /** Every sailing the account has a booking on (from the same bookings list), or null when it couldn't be read. */
+    val booked: List<RoyalParse.BookedSailing>? = null,
 )
 
 /** The planner's products, and the categories that could not be read. */
-data class CatalogResult(val items: List<CatalogItem>, val failed: List<String>)
+data class CatalogResult(
+    val items: List<CatalogItem>,
+    val failed: List<String>,
+    /** The categories that failed the first time and were asked once more (the ones still failing are in [failed]). */
+    val retried: List<String> = emptyList(),
+)
 
 /**
  * Royal Caribbean's web endpoints, ported from the network parts of
@@ -64,6 +83,8 @@ class RoyalClient(
         const val PAGE = 200
         /** Attempts per public or logged-in GET, as cruise_sync.get_json: network hiccups and 5xx only. */
         const val ATTEMPTS = 3
+        /** The pause before a planner category that failed is asked once more. */
+        const val RETRY_PAUSE_MS = 4000L
 
         const val ERR_REFUSED = "Royal Caribbean refused the request (403). Try the backup tool."
         const val ERR_INVALID = "The reply from Royal Caribbean was not valid data."
@@ -180,11 +201,9 @@ class RoyalClient(
      * note. A booked excursion's meeting time and length come from the public
      * listing ([schedule]) when it has them; the catalog is asked only for what is missing.
      */
-    fun fetchMine(auth: RoyalAuth, code: String, date8: String, schedule: JsonElement?): JsonObject {
+    fun fetchMine(auth: RoyalAuth, code: String, date8: String, schedule: JsonElement?, known: List<JsonElement>? = null): JsonObject {
         val pub = RoyalParse.publicExcursionTimes(schedule)
-        val res = getJson("$API/v1/profileBookings/enriched/${encodeUriComponent(auth.accountId)}", auth,
-            params("brand" to "R", "includeCheckin" to "true"))
-        val bookings = res["payload"].objOrEmpty()["profileBookings"].arrOrEmpty()
+        val bookings = known ?: profileBookings(auth)
         val match = bookings.filter {
             it["shipCode"].string() == code && (if (it["sailDate"].truthy()) it["sailDate"].jsString() else "").replace("-", "") == date8
         }
@@ -192,6 +211,13 @@ class RoyalClient(
         if (match.size == 1) return mineFor(auth, code, date8, pub, match[0], 0, false)
         val (own, unsure) = pickOwnBooking(auth, match)
         return mineFor(auth, code, date8, pub, own, match.size - 1, unsure)
+    }
+
+    /** The account's bookings (every sailing it has), as Royal lists them. One request. */
+    fun profileBookings(auth: RoyalAuth): List<JsonElement> {
+        val res = getJson("$API/v1/profileBookings/enriched/${encodeUriComponent(auth.accountId)}", auth,
+            params("brand" to "R", "includeCheckin" to "true"))
+        return res["payload"].objOrEmpty()["profileBookings"].arrOrEmpty()
     }
 
     /** Several bookings on one sailing: the one the signed-in guest sails on, by the account profile. */
@@ -301,20 +327,27 @@ class RoyalClient(
      * Signs in, downloads the sailing as usual, then adds `mine`. Throws when
      * nothing downloaded; [LoginDownload.mineError] says why the booking details didn't.
      */
-    fun downloadWithLogin(ship: RoyalParse.Ship, sailDate: String, email: String, password: String, catalog: Boolean = false): LoginDownload {
-        val auth = login(email, password)
+    fun downloadWithLogin(ship: RoyalParse.Ship, sailDate: String, email: String, password: String, catalog: Boolean = false): LoginDownload =
+        downloadWithAuth(ship, sailDate, login(email, password), catalog)
+
+    /** [downloadWithLogin] on a sign-in made earlier (one sign-in for a whole refresh: see [SignInCache]). */
+    fun downloadWithAuth(ship: RoyalParse.Ship, sailDate: String, auth: RoyalAuth, catalog: Boolean = false): LoginDownload {
         val bundle = download(ship, sailDate)
+        // The bookings list is read once and used for the booking details, the planner list and the sailings
+        // the account has (Trip adds the ones not kept yet). When it fails, fetchMine asks again and says why.
+        val bookings = try { profileBookings(auth) } catch (e: RoyalException) { null }
+        val booked = bookings?.let { RoyalParse.bookedSailings(it) }
         val mineResult = try {
-            JsonObject(bundle + ("mine" to fetchMine(auth, ship.code, sailDate.replace("-", ""), bundle["schedule"]))) to null
+            JsonObject(bundle + ("mine" to fetchMine(auth, ship.code, sailDate.replace("-", ""), bundle["schedule"], bookings))) to null
         } catch (e: RoyalException) {
             bundle to e.message
         }
-        if (!catalog) return LoginDownload(mineResult.first, mineResult.second)
+        if (!catalog) return LoginDownload(mineResult.first, mineResult.second, booked = booked)
         // The planner list rides on the same sign-in: one login for everything the app pulls from Royal.
         return try {
-            LoginDownload(mineResult.first, mineResult.second, fetchCatalog(auth, ship.code, sailDate.replace("-", "")))
+            LoginDownload(mineResult.first, mineResult.second, fetchCatalog(auth, ship.code, sailDate.replace("-", ""), bookings), booked = booked)
         } catch (e: RoyalException) {
-            LoginDownload(mineResult.first, mineResult.second, null, e.message)
+            LoginDownload(mineResult.first, mineResult.second, null, e.message, booked = booked)
         }
     }
 
@@ -344,10 +377,8 @@ class RoyalClient(
      * at most [RoyalCatalog.MAX_PAGES] pages a category. A category that fails is skipped and named in
      * [CatalogResult.failed]; nothing is thrown unless the booking itself can't be found.
      */
-    fun fetchCatalog(auth: RoyalAuth, code: String, date8: String): CatalogResult {
-        val res = getJson("$API/v1/profileBookings/enriched/${encodeUriComponent(auth.accountId)}", auth,
-            params("brand" to "R", "includeCheckin" to "true"))
-        val bookings = res["payload"].objOrEmpty()["profileBookings"].arrOrEmpty()
+    fun fetchCatalog(auth: RoyalAuth, code: String, date8: String, known: List<JsonElement>? = null): CatalogResult {
+        val bookings = known ?: profileBookings(auth)
         val match = bookings.filter {
             it["shipCode"].string() == code && (if (it["sailDate"].truthy()) it["sailDate"].jsString() else "").replace("-", "") == date8
         }
@@ -359,9 +390,10 @@ class RoyalClient(
         val sailDate = "${date8.substring(0, 4)}-${date8.substring(4, 6)}-${date8.substring(6, 8)}"
 
         val items = LinkedHashMap<String, CatalogItem>()
-        val failed = mutableListOf<String>()
         var first = true
-        for ((category, label) in RoyalCatalog.CATEGORIES) {
+        // One category, all its pages; true when it read. A category that fails part way keeps nothing from it.
+        fun category(category: String, label: String): Boolean {
+            val got = ArrayList<CatalogItem>()
             try {
                 var page = 0
                 while (page < RoyalCatalog.MAX_PAGES) {
@@ -370,16 +402,21 @@ class RoyalClient(
                     val reply = postJson("$API/en/royal/web/graphql",
                         RoyalCatalog.requestBody(category, code, sailDate, passenger, reservation, page), auth)
                     val parsed = RoyalCatalog.parsePage(reply, label)
-                    if (parsed.error != null && page == 0) { failed += label; break }
-                    parsed.items.forEach { items.putIfAbsent(it.code, it) }
+                    if (parsed.error != null && page == 0) return false
+                    got += parsed.items
                     if (!parsed.hasNext) break
                     page++
                 }
             } catch (e: RoyalException) {
-                failed += label
+                return false
             }
+            got.forEach { items.putIfAbsent(it.code, it) }
+            return true
         }
-        return CatalogResult(items.values.toList(), failed)
+        val failedFirst = RoyalCatalog.CATEGORIES.filterNot { (c, label) -> category(c, label) }
+        // A category that failed is asked once more, after a longer pause; one that fails again is named in failed.
+        val failed = failedFirst.filterNot { (c, label) -> sleep(RETRY_PAUSE_MS); first = true; category(c, label) }.map { it.second }
+        return CatalogResult(items.values.toList(), failed, retried = failedFirst.map { it.second })
     }
 
     private fun orNone(value: JsonElement?): String? = RoyalParse.clean(value).ifEmpty { null }

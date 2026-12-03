@@ -6,7 +6,9 @@ would run it on a computer. This module only:
   * picks which copy of the script to run (a newer one downloaded from GitHub, or the one bundled
     in the APK),
   * writes a runtime copy of the user's config with `historyDb` pointed at app storage,
-  * streams every output line back to Kotlin, and
+  * streams every output line back to Kotlin,
+  * answers the script's own sign-in with the app's, when the app hands one over (see
+    _shared_sign_in), so one refresh signs in to Royal once, and
   * reads the script's own SQLite history database afterwards to build a JSON summary
     (bookings, check-in labels, price drops) for the app's UI and notifications.
 """
@@ -26,6 +28,7 @@ import sqlite3
 import sys
 import threading
 import traceback
+import urllib.parse
 import urllib.request
 
 import yaml
@@ -208,6 +211,74 @@ def _android_compat():
         locale.setlocale = real_setlocale
 
 
+LOGIN_PATH = "/auth/oauth2/access_token"
+
+
+def _shared_login(shared_login_json: str):
+    """The app's sign-in as (username, token), or None. Bad input is ignored (the script signs in itself)."""
+    if not shared_login_json:
+        return None
+    try:
+        d = json.loads(shared_login_json)
+        user, token = str(d.get("username") or "").strip(), str(d.get("token") or "")
+    except (ValueError, TypeError, AttributeError):
+        return None
+    if not user or token.count(".") < 2:
+        return None
+    return user, token
+
+
+def _login_username(data) -> str:
+    """The username in the script's sign-in body (form-encoded string or dict)."""
+    if isinstance(data, (bytes, bytearray)):
+        data = data.decode("utf-8", "replace")
+    if isinstance(data, dict):
+        return str(data.get("username") or "")
+    if isinstance(data, str):
+        # The script puts the email in as it is (not form-encoded), so a "+" in it stays a "+".
+        m = re.search(r"(?:^|&)username=([^&]*)", data)
+        return urllib.parse.unquote(m.group(1)) if m else ""
+    return ""
+
+
+@contextlib.contextmanager
+def _shared_sign_in(shared, emit, used: list):
+    """
+    While the script runs, its sign-in request for the app's own account is answered with the token the
+    app signed in with a few minutes earlier, instead of a second sign-in to Royal. Everything else goes
+    out as usual, and the script is not changed: only the HTTP library's request method is wrapped, and
+    unwrapped afterwards. Another account in an owner-written config.yaml, a different sign-in address
+    in a newer script, or no shared sign-in all fall through to the real request.
+    """
+    if not shared:
+        yield
+        return
+    import requests  # the library the script uses on Android (no curl_cffi there)
+
+    user, token = shared
+    real = requests.sessions.Session.request
+
+    def request(self, method, url, *args, **kwargs):
+        if (str(method).upper() == "POST" and str(url).split("?")[0].endswith(LOGIN_PATH)
+                and _login_username(kwargs.get("data")).strip().lower() == user.lower()):
+            resp = requests.models.Response()
+            resp.status_code = 200
+            resp._content = json.dumps({"access_token": token, "token_type": "Bearer"}).encode("utf-8")
+            resp.headers["Content-Type"] = "application/json"
+            resp.encoding = "utf-8"
+            resp.url = url
+            used.append(True)
+            emit("[app] Sign-in: using the app's sign-in from this refresh (no second sign-in to Royal)")
+            return resp
+        return real(self, method, url, *args, **kwargs)
+
+    requests.sessions.Session.request = request
+    try:
+        yield
+    finally:
+        requests.sessions.Session.request = real
+
+
 def _app_watch_entries(app_watches_json: str) -> list:
     """The app's price watches (Settings > Price watches) as upstream `watchList` entries."""
     if not app_watches_json:
@@ -227,21 +298,101 @@ def _app_watch_entries(app_watches_json: str) -> list:
         }
         if w.get("reservation"):
             entry["reservations"] = [str(w["reservation"])]
+        elif w.get("ship") and w.get("sailDate"):
+            # Kept only to find the sailing's bookings (see _scope_to_sailings); the script ignores it.
+            entry["_ship"], entry["_sailDate"] = str(w["ship"]), str(w["sailDate"]).replace("-", "")
         out.append(entry)
     return out
 
 
-def _write_runtime_config(config_path: str, work_dir: str, app_watches_json: str = "") -> tuple[str, str]:
+def _app_cruise_entries(app_cruises_json: str) -> list:
+    """The app's sailing (cruise fare) watches as upstream `cruises` entries: {cruiseURL, paidPrice}.
+
+    jdeath's script prices each one anonymously (no sign-in) as a prospective cruise, and records it in its
+    history as a `cabin_fare` row with no reservation, the URL's ship and sail date, and item_code
+    `<packageCode>/<category>`. The app decides when it alerts, as for its item watches.
+    """
+    if not app_cruises_json:
+        return []
+    out = []
+    for w in json.loads(app_cruises_json) or []:
+        url = str(w.get("url") or "").strip()
+        price = float(w.get("price") or 0)
+        if not url.startswith("https://") or price <= 0:
+            continue
+        out.append({"cruiseURL": url, "paidPrice": round(price, 2)})
+    return out
+
+
+def _cruise_keys(app_cruises_json: str) -> set:
+    """(SHIP, YYYYMMDD, item_code) of each app sailing watch, to find their rows in the history."""
+    keys = set()
+    try:
+        for w in json.loads(app_cruises_json or "[]") or []:
+            ship, sail, code = str(w.get("ship") or ""), str(w.get("sailDate") or ""), str(w.get("code") or "")
+            if ship and sail and code:
+                keys.add((ship.upper(), sail.replace("-", ""), code))
+    except (ValueError, TypeError, AttributeError):
+        return set()
+    return keys
+
+
+def _scope_to_sailings(entries: list, db_path: str) -> list:
+    """Limit a watch set from one sailing to that sailing's bookings.
+
+    The script checks a watch on every booking unless the entry lists `reservations`. A watch with a
+    ship and sail date gets the booking ids of that sailing from the history of earlier runs (the
+    account's other cruises, and a linked guest's booking on the same sailing, are all in the list the
+    script sees). With no earlier run it stays unscoped; the app drops other sailings' rows after the check.
+    """
+    known: dict = {}
+    for e in entries:
+        ship, sail = e.pop("_ship", None), e.pop("_sailDate", None)
+        if not ship or not sail:
+            continue
+        if (ship, sail) not in known:
+            known[(ship, sail)] = _sailing_reservations(db_path, ship, sail)
+        if known[(ship, sail)]:
+            e["reservations"] = list(known[(ship, sail)])
+    return entries
+
+
+def _sailing_reservations(db_path: str, ship: str, sail_date: str) -> list:
+    if not db_path or not os.path.exists(db_path):
+        return []
+    try:
+        conn = sqlite3.connect(db_path)
+        try:
+            rows = conn.execute(
+                "SELECT DISTINCT reservation_id FROM bookings WHERE UPPER(ship_code) = UPPER(?) AND sail_date = ?",
+                (ship, sail_date)).fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return []
+    return [str(r[0]) for r in rows if r[0]]
+
+
+def _write_runtime_config(config_path: str, work_dir: str, app_watches_json: str = "",
+                          app_cruises_json: str = "", watches_only: bool = False) -> tuple[str, str]:
     with open(config_path, encoding="utf-8") as f:
         data = yaml.safe_load(f) or {}
     if not isinstance(data, dict):
         raise ValueError("config.yaml must be a YAML mapping (key: value pairs)")
-    extra = _app_watch_entries(app_watches_json)
+    db_path = os.path.join(work_dir, "history.db")
+    data["historyDb"] = db_path  # the app reads results from here
+    extra = _scope_to_sailings(_app_watch_entries(app_watches_json), db_path)
     if extra:
         # Added after the user's own watchList entries; config.yaml itself is not changed.
         data["watchList"] = list(data.get("watchList") or []) + extra
-    db_path = os.path.join(work_dir, "history.db")
-    data["historyDb"] = db_path  # the app reads results from here
+    cruises = _app_cruise_entries(app_cruises_json)
+    if cruises:
+        data["cruises"] = list(data.get("cruises") or []) + cruises
+    if watches_only:
+        # Nothing booked to check (the app's background check found no current or future sailing): only the
+        # sailing watches run, anonymously, so the script doesn't sign in or read any booking.
+        data["accountInfo"] = []
+        data["watchList"] = []
     log_file = data.get("logFile")
     if log_file and not os.path.isabs(str(log_file)):
         data["logFile"] = os.path.join(work_dir, str(log_file))
@@ -252,14 +403,21 @@ def _write_runtime_config(config_path: str, work_dir: str, app_watches_json: str
 
 
 def run(config_path: str, work_dir: str, callback, prefer_downloaded: bool = True,
-        app_watches_json: str = "") -> str:
+        app_watches_json: str = "", shared_login_json: str = "", app_cruises_json: str = "",
+        watches_only: bool = False) -> str:
     """
     Run the price check. `callback` is any object with an `onLine(str)` method (a Kotlin
     object from the app). `app_watches_json` is the app's price watches (a JSON array of
     {prefix, product, price, name, guestAgeString, reservation}); they are added to the
     runtime config's `watchList`, and their rows come back under "watched" instead of "drops".
+    `shared_login_json` is {"username", "token"}: the app's sign-in, used in place of the script's own
+    for that account (memory only; it is never written to disk or printed). `app_cruises_json` is the app's
+    sailing watches ({url, price, ship, sailDate, code}): added to the runtime config's `cruises`, their rows come
+    back under "cruiseWatched". `watches_only` leaves the accounts out, so only the sailing watches run.
     Returns a JSON summary string.
     """
+    shared = _shared_login(shared_login_json)
+    shared_used: list = []
     app_codes = set()
     try:
         app_codes = {f"{e['prefix']}/{e['product']}" for e in _app_watch_entries(app_watches_json)}
@@ -295,12 +453,13 @@ def run(config_path: str, work_dir: str, callback, prefer_downloaded: bool = Tru
         old_handlers = list(root.handlers)
         db_path = None
         try:
-            runtime_config, db_path = _write_runtime_config(config_path, work_dir, app_watches_json)
+            runtime_config, db_path = _write_runtime_config(config_path, work_dir, app_watches_json,
+                                                            app_cruises_json, bool(watches_only))
             os.chdir(work_dir)
             sys.argv = [script, "-c", runtime_config]
             sys.stdout = stream
             sys.stderr = stream
-            with _android_compat():
+            with _android_compat(), _shared_sign_in(shared, emit, shared_used):
                 runpy.run_path(script, run_name="__main__")
         except SystemExit as e:
             exit_code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
@@ -325,12 +484,14 @@ def run(config_path: str, work_dir: str, callback, prefer_downloaded: bool = Tru
         with contextlib.suppress(OSError):
             os.remove(os.path.join(work_dir, "runtime-config.yaml"))
 
-        summary = summarize(db_path, app_codes) if db_path else {}
+        summary = summarize(db_path, app_codes, _cruise_keys(app_cruises_json)) if db_path else {}
         summary.update({
             "exitCode": exit_code,
             "error": error,
             "script": script_label,
             "guestCheckin": checkin_lines,
+            "sharedSignIn": bool(shared_used),
+            "watchesOnly": bool(watches_only),
         })
         return json.dumps(summary)
 
@@ -345,18 +506,25 @@ def _columns(conn, table: str) -> set:
     return {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
 
 
-def summarize(db_path: str, app_codes=None) -> dict:
+def summarize(db_path: str, app_codes=None, cruise_keys=None) -> dict:
     """The last run's bookings and price drops; rows of the app's own watches (`app_codes`,
-    "prefix/product") are left out of "drops" and listed under "watched", priced or not."""
+    "prefix/product") are left out of "drops" and listed under "watched", priced or not. Rows of the app's
+    sailing watches (`cruise_keys`: (SHIP, YYYYMMDD, item_code)) go under "cruiseWatched" the same way."""
     app_codes = set(app_codes or ())
+    cruise_keys = set(cruise_keys or ())
+
+    def cruise_row(d) -> bool:
+        return (d.get("item_kind") == "cabin_fare" and not d.get("reservation_id") and
+                (str(d.get("ship_code") or "").upper(), str(d.get("sail_date") or "").replace("-", ""),
+                 str(d.get("item_code") or "")) in cruise_keys)
     if not db_path or not os.path.exists(db_path):
-        return {"bookings": [], "drops": [], "watched": [], "run": None}
+        return {"bookings": [], "drops": [], "watched": [], "cruiseWatched": [], "run": None}
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     try:
         run_row = conn.execute("SELECT * FROM runs ORDER BY run_id DESC LIMIT 1").fetchone()
         if run_row is None:
-            return {"bookings": [], "drops": [], "watched": [], "run": None}
+            return {"bookings": [], "drops": [], "watched": [], "cruiseWatched": [], "run": None}
         run_id = run_row["run_id"]
         has_code = "item_code" in _columns(conn, "price_points")
         bookings = [dict(r) for r in conn.execute(
@@ -369,11 +537,20 @@ def summarize(db_path: str, app_codes=None) -> dict:
             "paid_price, current_price, currency, per_night, rebook_decision, discount_applied, order_date "
             "FROM price_points WHERE run_id = ? AND current_price IS NOT NULL AND paid_price IS NOT NULL "
             "AND current_price < paid_price ORDER BY (paid_price - current_price) DESC", (run_id,))]
-        drops = [d for d in drops if not (d["item_kind"] == "watchlist" and d["item_code"] in app_codes)]
+        drops = [d for d in drops if not (d["item_kind"] == "watchlist" and d["item_code"] in app_codes)
+                 and not cruise_row(d)]
+        cruise_watched = []
+        if has_code and cruise_keys:
+            cruise_watched = [dict(r) for r in conn.execute(
+                "SELECT reservation_id, ship_code, sail_date, item_kind, item_code, current_price, currency, status "
+                "FROM price_points WHERE run_id = ? AND item_kind = 'cabin_fare'", (run_id,))]
+            cruise_watched = [d for d in cruise_watched if cruise_row(d)]
+            for d in cruise_watched:
+                d.pop("item_kind", None)
         watched = []
         if has_code and app_codes:
             watched = [dict(r) for r in conn.execute(
-                "SELECT reservation_id, sail_date, item_code, item_name, guest_name, current_price, currency, "
+                "SELECT reservation_id, ship_code, sail_date, item_code, item_name, guest_name, current_price, currency, "
                 "per_night, status FROM price_points WHERE run_id = ? AND item_kind = 'watchlist'", (run_id,))
                 if r["item_code"] in app_codes]
         priced = conn.execute(
@@ -385,9 +562,10 @@ def summarize(db_path: str, app_codes=None) -> dict:
             "bookings": bookings,
             "drops": drops,
             "watched": watched,
+            "cruiseWatched": cruise_watched,
             "itemsChecked": priced,
         }
     except sqlite3.Error as e:
-        return {"bookings": [], "drops": [], "watched": [], "run": None, "dbError": str(e)}
+        return {"bookings": [], "drops": [], "watched": [], "cruiseWatched": [], "run": None, "dbError": str(e)}
     finally:
         conn.close()

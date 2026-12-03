@@ -63,11 +63,13 @@ class MainActivity : ComponentActivity() {
         takeShared(intent)
     }
 
-    /** Share > Royal Pebble with a Cruise Planner link: Prices > Watches opens with it filled in. */
+    /** Share > Royal Pebble with a Cruise Planner or sailing link: Prices > Watches opens with it filled in. */
     private fun takeShared(intent: android.content.Intent?) {
         if (intent?.action != android.content.Intent.ACTION_SEND) return
         val text = intent.getStringExtra(android.content.Intent.EXTRA_TEXT) ?: return
-        if (io.github.mrarron.royalpebble.alerts.ProductLink.parse(text) != null) vm.sharedLink = text.trim()
+        // A Cruise Planner product link fills the item form, a royalcaribbean.com booking link the sailing form.
+        if (io.github.mrarron.royalpebble.alerts.ProductLink.parse(text) != null ||
+            io.github.mrarron.royalpebble.alerts.CruiseLink.parse(text) != null) vm.sharedLink = text.trim()
         else vm.sharedLink = null
     }
 }
@@ -75,22 +77,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 internal fun SummaryTab(vm: MainViewModel) {
     val r = vm.result
+    val sailing = vm.selectedSailing()   // null: all sailings
+    fun mine(reservationId: String) = sailing?.owns(reservationId) ?: true
     androidx.compose.foundation.text.selection.SelectionContainer {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = vm::runNow, enabled = !vm.running && vm.hasConfig) {
-                    Text(if (vm.running) "Checking…" else "Run now")
-                }
-                if (vm.running) CircularProgressIndicator(Modifier.padding(4.dp))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-                OutlinedButton(onClick = vm::refreshFromRoyal, enabled = !vm.syncBusy && vm.canRefreshRoyal()) {
-                    Text(if (vm.syncBusy) "Refreshing…" else "Refresh from Royal")
-                }
-                if (vm.syncBusy) CircularProgressIndicator(Modifier.padding(4.dp))
-            }
-            vm.syncMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            RefreshHint(vm)
             RoyalDataCard(vm)
             if (!vm.hasConfig) Text("Add your Royal account in Settings first.")
             vm.status?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -111,12 +103,12 @@ internal fun SummaryTab(vm: MainViewModel) {
             }
         }
         item { NotesCard(vm) }
-        if (r.alerts.isNotEmpty()) {
+        if (r.alerts.any { mine(it.reservationId) }) {
             item { Text("Rebook to save", style = MaterialTheme.typography.titleMedium) }
-            items(r.alerts) { DropCard(it, vm) }
+            items(r.alerts.filter { mine(it.reservationId) }) { DropCard(it, vm) }
         }
         item { Text("Bookings", style = MaterialTheme.typography.titleMedium) }
-        items(r.bookings) { b ->
+        items(r.bookings.filter { mine(it.reservationId) }) { b ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("${b.shipName} · ${prettyDate(b.sailDate)}", style = MaterialTheme.typography.titleSmall)
@@ -133,7 +125,7 @@ internal fun SummaryTab(vm: MainViewModel) {
                 Text(g.status + if (g.window.isNotBlank()) "\nBoarding window: ${g.window}" else "")
             }
         }
-        val others = r.drops.filter { !it.alert }
+        val others = r.drops.filter { !it.alert && mine(it.reservationId) }
         if (others.isNotEmpty()) {
             item { Text("Other price drops", style = MaterialTheme.typography.titleMedium) }
             items(others) { DropCard(it, null) }
@@ -193,7 +185,7 @@ internal fun LogTab(vm: MainViewModel, dark: Boolean) {
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(vm.log.size) { if (vm.log.isNotEmpty()) state.scrollToItem(vm.log.size) }
     Column(Modifier.fillMaxSize()) {
-        if (vm.log.isNotEmpty() && !vm.running) {
+        if (vm.log.isNotEmpty() && !vm.refreshing) {
             Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp)) {
                 ReportButtons("price check output", "royal-pebble-price-output.txt") { ReportShare.logText(vm.log.toList()) }
             }

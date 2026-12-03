@@ -130,6 +130,8 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
     LaunchedEffect(vm.sharedLink) { if (vm.sharedLink != null) openPrices(PriceSeg.WATCHES) }
     // A refresh from Prices changed the shared Royal data: redraw Trip and the rest.
     LaunchedEffect(vm.syncTick) { if (vm.syncTick > 0) cvm.changed() }
+    // Trip kept, switched or removed a sailing: the Prices picker follows.
+    LaunchedEffect(cvm.version) { vm.sailingsChanged() }
     // Another screen can change the shared Royal login or config.yaml: pick it up on every move.
     LaunchedEffect(tab, sub) { vm.accountChanged(); vm.refreshAlerts(); save.action = null }
 
@@ -160,7 +162,9 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
             }
         },
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
+        // Pull down to refresh (docs/DESIGN.md §13): Trip, Today and Prices, the screens that show Royal's data.
+        val pullable = if (sub != null) sub == Sub.PRICES else tab == Dest.TRIP || tab == Dest.TODAY || tab == Dest.PRICES
+        val body: @Composable () -> Unit = {
             CompositionLocalProvider(LocalSave provides save) {
                 if (sub != null) {
                     when (sub) {
@@ -179,18 +183,26 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
                             header = {
                                 ModeChips(mode, phase, pickMode)
                                 TripHero(cvm)
+                                RefreshHint(vm)
                                 PriceGlance(vm, cvm.version, onOpen = { openPrices(PriceSeg.SUMMARY) }, onWatches = { openPrices(PriceSeg.WATCHES) })
                             },
                         )
                         Dest.PRICES -> PricesScreen(vm, dark, seg) { segName = it.name }
                         Dest.PLAN, Dest.EVENTS -> PlanScreen(cvm)
                         Dest.TODAY -> TodayScreen(cvm, mode, phase, pickMode, onEvents = { tabName = Dest.EVENTS.name },
-                            watchStatus = remember(cvm.version) { WatchHost.status(ctx) })
+                            watchStatus = remember(cvm.version) { WatchHost.status(ctx) }, top = { RefreshHint(vm) })
                         Dest.CABIN -> MeTab(cvm)
                         Dest.SETTINGS -> SettingsList(phase, vm.update.state, open = { subName = it.name })
                     }
                 }
             }
+        }
+        Box(Modifier.padding(pad).fillMaxSize()) {
+            if (pullable) {
+                androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                    isRefreshing = vm.refreshing, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize(),
+                ) { body() }
+            } else body()
         }
     }
 }
@@ -227,8 +239,7 @@ private fun PriceGlance(vm: MainViewModel, tick: Int, onOpen: () -> Unit, onWatc
 }
 
 /**
- * Prices: everything price-related in one place. Summary (the check's results, Run now and Refresh from
- * Royal), Watches (items you haven't bought, mutes), Checks (background checks, alert hours, script) and
+ * Prices: everything price-related in one place. Summary (the check's results; pull down to refresh), Watches (items you haven't bought, mutes), Checks (background checks, alert hours, script) and
  * Report (the full output).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -236,6 +247,7 @@ private fun PriceGlance(vm: MainViewModel, tick: Int, onOpen: () -> Unit, onWatc
 private fun PricesScreen(vm: MainViewModel, dark: Boolean, seg: PriceSeg, onSeg: (PriceSeg) -> Unit) {
     val segs = PriceSeg.entries
     Column(Modifier.fillMaxSize()) {
+        SailingPicker(vm)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             segs.forEachIndexed { i, t ->
                 SegmentedButton(seg == t, { onSeg(t) }, SegmentedButtonDefaults.itemShape(i, segs.size), label = { Text(t.label, maxLines = 1) })
@@ -249,6 +261,32 @@ private fun PricesScreen(vm: MainViewModel, dark: Boolean, seg: PriceSeg, onSeg:
                 PriceSeg.REPORT -> LogTab(vm, dark)
             }
         }
+    }
+}
+
+/**
+ * The sailing picker: all sailings, or one (from your bookings, or the sailing you added in Trip). It only
+ * limits what Summary and Watches show here; checks, alerts and refreshes still cover every booking and watch.
+ */
+@Composable
+private fun SailingPicker(vm: MainViewModel) {
+    val options = vm.sailingOptions()
+    if (options.isEmpty()) return
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val current = vm.selectedSailing()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Box {
+            androidx.compose.material3.OutlinedButton({ open = true }, Modifier.fillMaxWidth()) {
+                Text("Sailing: " + (current?.label ?: "All sailings"), maxLines = 1)
+            }
+            androidx.compose.material3.DropdownMenu(open, { open = false }) {
+                androidx.compose.material3.DropdownMenuItem(text = { Text("All sailings") }, onClick = { vm.selectSailing(io.github.mrarron.royalpebble.alerts.SailingView.ALL); open = false })
+                options.forEach { o ->
+                    androidx.compose.material3.DropdownMenuItem(text = { Text(o.label) }, onClick = { vm.selectSailing(o.key); open = false })
+                }
+            }
+        }
+        if (current != null) Text("Showing this sailing only. Background checks and alerts still cover all bookings and watches.", style = MaterialTheme.typography.bodySmall)
     }
 }
 

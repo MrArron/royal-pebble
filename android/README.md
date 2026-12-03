@@ -26,13 +26,44 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   Planning or On board. Every change of the phase shown writes a `phase` line to the test log.
 - **Settings** is a list of pages: Royal account (plus `config.yaml`), Me and my stateroom, Watch and
   logs, About; on board also Prices.
-- **Prices** holds every price feature: Summary (Run now, Refresh from Royal, the Royal data card),
+- **Prices** holds every price feature: Summary (the refresh status, the Royal data card, results),
   Watches (price watches and mutes), Checks (background checks, alert hours, watch alerts, script) and Report.
-- **One Royal sync** (`RoyalSync.kt`): Trip's Download, the background schedule refresh and Prices >
-  Refresh from Royal share one path and one sign-in for the schedule, booking details and the Cruise Planner
-  list (`RoyalClient.downloadWithLogin(..., catalog = true)`), kept in one place (`CruiseStore` and the
-  planner list in `Prefs`), with fetch times in `royal_sync` shown on Trip and Prices. Log line `sync  ...`.
-  The price check (jdeath's script) still signs in by itself.
+- **One refresh: pull down** on Trip, Today or Prices (`MainViewModel.refresh`, Material 3 `PullToRefreshBox`
+  in `AppShell.kt`). It replaces Run now and Refresh from Royal: the shown sailing's schedule and booking
+  details (plus the Cruise Planner list when it isn't loaded or is 6 hours old), then the price check, on
+  **one sign-in**. Limits (`royal/.../settings/PullRules.kt`): at most one refresh every 10 minutes (2 minutes
+  after one where nothing worked; the gap is kept in `royal_refresh` so it holds across restarts); a sailing
+  downloaded with as much in the last 10 minutes is not pulled again, Trip's Download included
+  (`DownloadOutcome.Fresh`); a price check from the last 10 minutes is kept. Log lines `refresh  pull down:
+  sync ok|fresh|failed, check ok|fresh|failed|skipped, N s` and `refresh  pull down skipped: last refresh N min ago`.
+- **One sign-in** (`royal/.../royal/SignInCache.kt`, `RoyalSync.signIn`): the app signs in to Royal once and
+  reuses that sign-in for up to 15 minutes (never within 5 minutes of the token's own expiry), in memory only.
+  The sync uses it (`RoyalClient.downloadWithAuth`), and so does the price check: jdeath's script is still run
+  unchanged, but `rcp_runner._shared_sign_in` answers the script's own sign-in request for the app's account
+  with that token instead of sending a second one (only the HTTP library's request method is wrapped, for
+  the run). An owner-written `config.yaml` or another account signs in as before. A login Royal rejected is
+  remembered for 30 minutes (same email and password), so the sync and the check of one refresh, or the next
+  background run, don't send it again; a new password is tried at once. Log lines `prices  check started, ..., reused the app's
+  sign-in|app signed in once for the check` and `prices  check used the app's sign-in (no second sign-in)`.
+  Background runs do the schedule refresh first (when due) and then the check, on the same sign-in.
+- **One Royal sync** (`RoyalSync.kt`): the refresh, Trip's Download and the background schedule refresh share
+  one path for the schedule, booking details and the Cruise Planner list, kept in one place (`CruiseStore` and
+  the planner list in `Prefs`, one per sailing), with fetch times in `royal_sync` shown on Trip and Prices. Log line
+  `sync  <who>: ..., one sign-in|reused sign-in, N ms` or `sync  <who>: skipped, ... downloaded N min ago`.
+  With a login the bookings list is read once per download and serves the booking details, the planner list and
+  **added from your bookings** (`DownloadService.addBooked`, `CruiseStore.missingBooked`/`saveAdded`): the
+  account's other booked sailings not on the phone, not ended and not removed are kept (two at most a time,
+  Trip download and pull down only, never shown on their own). `sailings/marks.txt` beside the kept sailings
+  remembers removed, added and past ones; `CruiseStore.archiveEnded` (`cruise/SailingUpkeep.kt`, at app start,
+  each background check and after a removal) moves ended sailings to Past sailings and shows the soonest one
+  still to come when the shown one ended. A planner category that fails is asked once more
+  (`RoyalClient.RETRY_PAUSE_MS`), then keeps the sailing's last good copy (`RoyalCatalog.keepGood`, shown as
+  *partial*).
+- **Watch pushes** go through `PushCoalescer` (in `:royal`): saves in quick succession become one push 1.5 s
+  after the last (5 s after the first at most).
+- **Shared log, personal details hidden** (`watch/.../LogRedact.kt`, secrets from `LogSecrets.kt`; Settings >
+  Watch and logs > Hide personal details, on by default): emails, guest names and loyalty, booking and
+  stateroom numbers in the exported file become `[email]`, `[name]`, `[number]`.
 - **App updates** (Settings > About, 1.6.31; `AppUpdate.kt`, rules in `royal/.../update/UpdateCheck.kt`): Check
   for updates asks GitHub's `releases/latest` for MrArron/royal-pebble (one anonymous request, no account or
   cruise data) and compares the release tag with the Royal Pebble version bundled in the app (the APK's own
@@ -48,6 +79,10 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   `tools/store/gen_launcher_icon.py`), `mipmap-anydpi-v26/ic_launcher*.xml`.
 - Background price checks pause while On board (log line `prices  background check skipped: on board`)
   unless Prices > Checks > **Keep checking while on board** is on.
+- With no current or future sailing booked, background checks don't run (`CheckGate`, log line `prices
+  background check skipped: no current or future sailing booked and no sailing watch`); with a sailing fare
+  watch they price only those watches, anonymously (`PythonBridge.run(watchesOnly = true)`: the runtime config
+  keeps `cruises` and drops `accountInfo` and `watchList`). Pull down always runs the full check.
 - **Also refresh the schedule** (Prices > Checks, on; 1.6.26, `cruise/ScheduleRefresh.kt`, rules in
   `royal/.../settings/RefreshRules.kt`): after each background price check, Download with login for the saved
   sailing with the remembered Royal Caribbean login, then star reconciling and a push to the watch (when the app
@@ -72,7 +107,8 @@ merge to get an APK, `docs/BUILD_AND_TEST.md`).
 ## Your password
 
 - `config.yaml` never holds your password. Saving swaps it for a placeholder (`'@password-0'`).
-- It stays in memory until the app process ends, so Run now works after you typed it once.
+- It stays in memory until the app process ends, so a refresh works after you typed it once. The sign-in
+  token made with it is kept in memory for 15 minutes at most and handed to the price script in memory only.
 - **Only while background checks are on**, it is also saved encrypted with the Android Keystore
   (AES-256-GCM, key held by the Keystore, not readable by the app). Turning checks off deletes the
   saved copy and the key.
@@ -94,28 +130,32 @@ button; a changed check-in label; a failed check).
 - **Price watches** (Prices > Watches, or Share a Cruise Planner link to Royal Pebble): an
   item not bought yet, picked from the downloaded schedule's shore excursions (`WatchCandidates`:
   product id from the schedule's `pid`, type id `pt_shoreX`), picked from the Cruise Planner list
-  (drinks, internet, dining, activities, spa: the **Load** button is Refresh from Royal, one sign-in with the
+  (drinks, internet, dining, activities, spa: loaded by the pull-down refresh, one sign-in with the
   saved Royal login, and `RoyalClient.fetchCatalog` reads Royal's own `WebProductsByCategory` GraphQL list, 24 items a page,
   keeping each item's type id and product id exactly as listed; kept on the phone until refreshed), or named by its Cruise Planner link (`.../category/<prefix>/product/<product>
   ?bookingId=...`). The app adds each watch to the runtime config's `watchList` (your `config.yaml`
   is not changed) and `rcp_runner.summarize` returns their rows as `watched`, not as drops. The app
   decides when one alerts: **Any drop** below the price when the watch was set (default), **% below**
   that price, or **Below my price**. The price when set is the one you type, or the next check's.
+  A **sailing fare watch** (Watch a sailing's fare, or Share a royalcaribbean.com booking link) is a
+  `PriceWatch` with `kind = sailing` and the link (`CruiseLink`): it goes to the runtime config's `cruises`
+  (`PriceWatches.cruiseJson`, priced by the script without a login) and comes back as `cruiseWatched`
+  rows (`cabin_fare`, no reservation, matched on ship, sail date and `<packageCode>/<category>`).
   A further drop alerts again; a price back above the trigger is forgotten.
 - **Mute**: the notification's Mute button, Prices > Summary's Mute on a drop, or Mute on a watch's
   card. Muted alerts go to neither the phone nor the watch; Prices > Watches lists them with
   Unmute (the item then alerts again at its current price).
 - **Alert hours** (Prices > Checks; From 7-10 AM, Until 8-10 PM, default 8 AM to 9 PM):
   alerts from a background check outside them are held (phone notifications saved, watch alerts
-  left waiting) and a one-time `ReleaseWorker` sends them when the hours open. Run now always shows
-  its results at once.
+  left waiting) and a one-time `ReleaseWorker` sends them when the hours open. A pull-down refresh always
+  shows its results at once.
 - Test log lines: `watches  check: ...`, `watches  hit: ...`, `watches  added/removed ...`,
   `alerts  sent: ...`, `alerts  quiet hours (...): held N phone ...; out at 8:00 AM`,
   `alerts  released at 8:00 AM: ...`, `alerts  muted: ...` / `unmuted: ...`, `alerts  alert hours set to ...`.
 
 ## Watch alerts
 
-Prices > Checks, "Watch alerts" (on by default since 1.6.29): after a check (background or Run now) the app sends what
+Prices > Checks, "Watch alerts" (on by default since 1.6.29): after a check (background or a pull-down refresh) the app sends what
 is new to the Pebble as one NOTICE message (`docs/WATCH_PROTOCOL.md`, Booking notices):
 
 - a price drop flagged rebook or consider-booking (again only if the price falls further);
@@ -158,6 +198,10 @@ Plain Kotlin, no Android, so `./gradlew :royal:test` runs offline on any JVM.
   so the reused JS packer can read it as it is. On a re-download, stars follow events Royal
   moved or cancelled: the app passes `watch/`'s `JsStarReconciler`, which runs `slice.reconcileStars`,
   `pruneStarTimes` and `buildNotices` in QuickJS (issue 129). The test log gets a `stars` line with counts.
+  Several sailings: the key files are always the **active** sailing (what the screens and the watch's JS read);
+  every other downloaded sailing is put away, with its stars and notices, in `cruise/sailings/<SHIP>_<YYYYMMDD>.json`
+  where the JS doesn't look. `activate` swaps one in, `remove` deletes one, `saveDownload(makeActive = false)` (the
+  background refresh) updates a sailing where it is kept.
 - Tests read the shared fixtures in `test/fixtures/` (the same expected schedule and booking as
   `test/pkjs/royal.test.js` and `test_cruise_sync.py`) and compare output as JSON text, so the
   Kotlin bundle matches `JSON.stringify` byte for byte. Slices for the watch are built from this
