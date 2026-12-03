@@ -67,6 +67,8 @@ On the command line, `--login` asks for the email unless you pass `--email` or
 set `RCCL_EMAIL`. To skip the password prompt you can set `RCCL_PASSWORD`, but
 don't store your password in any file you share.
 
+For repeat runs (and for probes run by Claude) keep the login in one private file outside the repo and pass `--creds FILE`, or just create `%USERPROFILE%\.royal-pebble\creds.json`. The tools read it without printing it, mask it in output and stop with an error if it ever shows up. Setup: [docs/PROBE_CREDENTIALS.md](../../docs/PROBE_CREDENTIALS.md).
+
 ### Explore what a login can see (test tool)
 
 Double-click **`explore-account.bat`** (or run `py explore_account.py --ship HM

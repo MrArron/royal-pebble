@@ -43,6 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cruise_sync as cs  # noqa: E402  (shared login, session and constants)
+import royal_creds as rc  # noqa: E402  (blind credential file, docs/PROBE_CREDENTIALS.md)
 
 PAUSE = 1.5          # seconds between requests
 MAX_ORDERS = 40      # order details fetched at most
@@ -346,6 +347,7 @@ def main(argv=None) -> int:
     ap.add_argument("--ship", help="ship name or code of the booking to explore, e.g. HM")
     ap.add_argument("--date", help="sail date of the booking, YYYY-MM-DD")
     ap.add_argument("--email", help="Royal Caribbean login email (or set RCCL_EMAIL)")
+    rc.add_creds_argument(ap)
     ap.add_argument("--currency", help="currency for prices (default: the booking's)")
     ap.add_argument("--out-dir", default=".", help="where to create the output folder (default: current folder)")
     ap.add_argument("--report-only", metavar="FOLDER", help="rebuild report.txt from an earlier run's raw/ folder")
@@ -357,8 +359,9 @@ def main(argv=None) -> int:
 
     date8 = cs.normalize_date(args.date) if args.date else None
     sess = cs.new_session()
-    email = args.email or os.environ.get("RCCL_EMAIL") or cs.ask("Royal Caribbean email: ")
-    password = os.environ.get("RCCL_PASSWORD") or getpass.getpass("Password (hidden, not saved): ")
+    email, password = rc.apply_to_args(args, lambda: (
+        args.email or os.environ.get("RCCL_EMAIL") or cs.ask("Royal Caribbean email: "),
+        os.environ.get("RCCL_PASSWORD") or getpass.getpass("Password (hidden, not saved): ")))
     auth = cs.login(sess, email, password)
     password = None
 
@@ -379,6 +382,7 @@ def main(argv=None) -> int:
     print(f"\n{ok} of {tried} requests returned data.")
     print(f"Report (safe to share): {report.resolve()}")
     print(f"Full replies (private, don't share or commit): {ex.raw.resolve()}")
+    rc.require_clean([out])  # no-op unless a credential file was used
     return 0
 
 
