@@ -1,7 +1,7 @@
 {
   "name": "royal-pebble-price-watch",
   "productName": "Royal Pebble Price Watch",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Royal Pebble price watches for Windows: Royal Caribbean cabin fares and Cruise Planner prices",
   "license": "MIT",
@@ -71,7 +71,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/MrArron/royal-pebble/releases/download/windows-latest"
+        "url": "https://github.com/MrArron/royal-pebble/releases/latest/download"
       }
     ]
   }
