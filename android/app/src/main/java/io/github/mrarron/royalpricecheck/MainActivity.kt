@@ -138,7 +138,7 @@ internal fun SummaryTab(vm: MainViewModel) {
 @Composable
 internal fun NotesCard(vm: MainViewModel) {
     val notes = remember(vm.log.size) { io.github.mrarron.royalpebble.prices.PriceCheckNotes.from(vm.log.toList()) }
-    if (notes.isEmpty() || vm.running) return
+    if (notes.isEmpty() || vm.refreshing) return
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Notes on this check", style = MaterialTheme.typography.titleSmall)
@@ -192,7 +192,7 @@ internal fun LogTab(vm: MainViewModel, dark: Boolean) {
         }
         androidx.compose.foundation.text.selection.SelectionContainer(Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().padding(8.dp), state = state) {
-                if (vm.log.isNotEmpty() && !vm.running) item { NotesCard(vm) }
+                if (vm.log.isNotEmpty() && !vm.refreshing) item { NotesCard(vm) }
                 if (vm.log.isEmpty()) item { Text("The script's output appears here while a check runs.") }
                 items(vm.log) { Text(ansiToAnnotated(it, dark), fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
             }
