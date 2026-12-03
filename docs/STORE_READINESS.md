@@ -141,7 +141,7 @@ files (images, zips, keystores).
 | The owner's personal Gmail address as commit author/committer | 14 commits from September 2026 (`git log --all --author=gmail`) | Anyone can read it from the commits or a commit's `.patch` on GitHub | D4. At least: set the commit email to the GitHub noreply address and turn on GitHub's "Block command line pushes that expose my email" |
 | A line saying the owner and his fiancé use the app | Old versions of `PROJECT_BRIEF.md` (commits `ab5f3c7`, `c6266e5`), gone from current files | Minor; family detail | Covered by a history rewrite, if done |
 | The owner's surname initial | `LICENSE` copyright line ("Arron L.") | Minor; the owner chose it | D3 |
-| The December 2026 sailing (ship and date) | Docs refer to "the owner's sailing" on Harmony and its timeline (`PLAN.md`, the brief); tests and examples use `2026-12-12` and HM | Shows when the owner is away from home, until the trip is over | D5 |
+| The December 2026 sailing (ship and date) | Docs refer to "the owner's sailing" on Harmony and its timeline (`PLAN.md`, the brief); tests and examples use made-up dates (June 2026, September 2027) and HM; git history from before 1.7.0 still holds the real dates | Shows when the owner is away from home, until the trip is over | D5 |
 | Royal's rendered deck-plan images (about 12 MB zip) | Commit `d88fa1a`, removed in `ba4c8fb` | Royal's material, not personal; only in history | Covered by a history rewrite, if done |
 
 How to rewrite history if the owner chooses to (D4): on the PC, in a fresh

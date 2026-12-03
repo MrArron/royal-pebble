@@ -652,7 +652,7 @@ def public_excursion_times(schedule) -> dict:
 
 
 def booking_list(bookings: list) -> str:
-    """' Your account has: HM 2026-12-12, WN 2028-01-01.' (ship and date only),
+    """' Your account has: HM 2026-06-13, WN 2028-01-01.' (ship and date only),
     so a sailing picked by mistake shows which one to pick; '' with no bookings."""
     seen = []
     for b in bookings:

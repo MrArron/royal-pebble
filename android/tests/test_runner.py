@@ -250,12 +250,12 @@ def test_watch_with_a_sailing_is_scoped_to_that_sailings_bookings(tmp_path):
     conn = sqlite3.connect(db)
     conn.execute("CREATE TABLE bookings (run_id INT, reservation_id TEXT, ship_code TEXT, sail_date TEXT)")
     conn.executemany("INSERT INTO bookings VALUES (1, ?, ?, ?)", [
-        ("1001", "HM", "20261212"), ("1002", "HM", "20261212"), ("2001", "EX", "20270319")])
+        ("1001", "HM", "20260613"), ("1002", "HM", "20260613"), ("2001", "EX", "20270918")])
     conn.commit()
     conn.close()
     watches = json.dumps([
-        {"prefix": "pt_a", "product": "1", "price": 5, "ship": "HM", "sailDate": "2026-12-12"},
-        {"prefix": "pt_a", "product": "2", "price": 5, "ship": "HM", "sailDate": "20261212", "reservation": "1001"},
+        {"prefix": "pt_a", "product": "1", "price": 5, "ship": "HM", "sailDate": "2026-06-13"},
+        {"prefix": "pt_a", "product": "2", "price": 5, "ship": "HM", "sailDate": "20260613", "reservation": "1001"},
         {"prefix": "pt_a", "product": "3", "price": 5},
         {"prefix": "pt_a", "product": "4", "price": 5, "ship": "ZZ", "sailDate": "20300101"},
     ])

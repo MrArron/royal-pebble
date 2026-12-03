@@ -768,7 +768,7 @@ function fetchMine(auth, code, date8, sched, callback) {
   });
 }
 
-// ' Your account has: HM 2026-12-12, WN 2028-01-01.' (ship and date only), so
+// ' Your account has: HM 2026-06-13, WN 2028-01-01.' (ship and date only), so
 // a sailing picked by mistake shows which one to pick; '' with no bookings.
 function bookingList(bookings) {
   var seen = {};

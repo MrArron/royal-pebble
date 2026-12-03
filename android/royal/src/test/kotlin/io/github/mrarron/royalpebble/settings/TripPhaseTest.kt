@@ -7,21 +7,21 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TripPhaseTest {
-    private val days = listOf("2026-12-12", "2026-12-13", "2026-12-19")
+    private val days = listOf("2026-06-13", "2026-06-14", "2026-06-20")
 
     @Test
     fun autoIsOnBoardFromTheFirstDayThroughTheLast() {
-        assertEquals(Phase.PLANNING, TripPhase.auto(days, "2026-12-11", false))
-        assertEquals(Phase.ONBOARD, TripPhase.auto(days, "2026-12-12", false))
-        assertEquals(Phase.ONBOARD, TripPhase.auto(days, "2026-12-19", false))
-        assertEquals(Phase.PLANNING, TripPhase.auto(days, "2026-12-20", false))
+        assertEquals(Phase.PLANNING, TripPhase.auto(days, "2026-06-12", false))
+        assertEquals(Phase.ONBOARD, TripPhase.auto(days, "2026-06-13", false))
+        assertEquals(Phase.ONBOARD, TripPhase.auto(days, "2026-06-20", false))
+        assertEquals(Phase.PLANNING, TripPhase.auto(days, "2026-06-21", false))
     }
 
     @Test
     fun demoAndNoItineraryArePlanning() {
-        assertEquals(Phase.PLANNING, TripPhase.auto(days, "2026-12-13", true))
-        assertEquals(Phase.PLANNING, TripPhase.auto(emptyList(), "2026-12-13", false))
-        assertEquals(Phase.PLANNING, TripPhase.auto(listOf("soon"), "2026-12-13", false))
+        assertEquals(Phase.PLANNING, TripPhase.auto(days, "2026-06-14", true))
+        assertEquals(Phase.PLANNING, TripPhase.auto(emptyList(), "2026-06-14", false))
+        assertEquals(Phase.PLANNING, TripPhase.auto(listOf("soon"), "2026-06-14", false))
     }
 
     @Test
@@ -35,8 +35,8 @@ class TripPhaseTest {
 
     @Test
     fun daysToGo() {
-        assertEquals(27L, TripPhase.daysToGo("2026-12-12", "2026-11-15"))
-        assertEquals(-1L, TripPhase.daysToGo("2026-12-12", "2026-12-13"))
-        assertNull(TripPhase.daysToGo("", "2026-12-13"))
+        assertEquals(27L, TripPhase.daysToGo("2026-06-13", "2026-05-17"))
+        assertEquals(-1L, TripPhase.daysToGo("2026-06-13", "2026-06-14"))
+        assertNull(TripPhase.daysToGo("", "2026-06-14"))
     }
 }

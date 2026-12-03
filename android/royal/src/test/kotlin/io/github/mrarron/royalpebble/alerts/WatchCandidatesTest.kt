@@ -59,11 +59,11 @@ class WatchCandidatesTest {
           "cats":[["Shore excursions",""],["Activities",""]],
           "venues":["Nassau","Cruising","Royal Escape Room"],
           "events":[
-            ["Snorkel Reef",0,0,"2026-12-14","09:00",120,0,1,1,89.0,null,"AB1"],
-            ["Snorkel Reef",0,0,"2026-12-14","13:00",120,0,1,1,95.0,null,"AB1"],
-            ["Atlantis Day Pass",0,0,"2026-12-14","08:00",0,0,1,1,null,null,"CD2"],
-            ["Escape Room",2,1,"2026-12-15","19:00",60,0,1,1,40.0,null,"YO9Y"],
-            ["Ship Tour",1,0,"2026-12-15","10:00",60,0,1,1,30.0,null,null]
+            ["Snorkel Reef",0,0,"2026-06-15","09:00",120,0,1,1,89.0,null,"AB1"],
+            ["Snorkel Reef",0,0,"2026-06-15","13:00",120,0,1,1,95.0,null,"AB1"],
+            ["Atlantis Day Pass",0,0,"2026-06-15","08:00",0,0,1,1,null,null,"CD2"],
+            ["Escape Room",2,1,"2026-06-16","19:00",60,0,1,1,40.0,null,"YO9Y"],
+            ["Ship Tour",1,0,"2026-06-16","10:00",60,0,1,1,30.0,null,null]
           ]}}""",
     ).jsonObject
 }
