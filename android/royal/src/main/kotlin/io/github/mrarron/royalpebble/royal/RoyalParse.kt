@@ -494,7 +494,7 @@ object RoyalParse {
         return out
     }
 
-    /** ' Your account has: HM 2026-12-12, WN 2028-01-01.' (ship and date only); '' with no bookings. */
+    /** ' Your account has: HM 2026-06-13, WN 2028-01-01.' (ship and date only); '' with no bookings. */
     /** A sailing the signed-in account has a booking on. [sailDate] is `YYYY-MM-DD`; [nights] when Royal says. */
     data class BookedSailing(val shipCode: String, val sailDate: String, val nights: Int?)
 

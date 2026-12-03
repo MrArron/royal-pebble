@@ -32,8 +32,8 @@ class NoticeEncoderTest {
 
         val open = NoticeEncoder.checkinOpen("Harmony of the Seas", 3, 1)
         assertEquals(listOf("2 of 3 guests to go", "Check in on Royal app"), listOf(open.first, open.second))
-        val one = NoticeEncoder.checkinOpen("Harmony of the Seas", 1, 0, LocalDate.of(2026, 12, 9))
-        assertEquals(listOf("Not checked in yet", "Closes Dec 9"), listOf(one.first, one.second))
+        val one = NoticeEncoder.checkinOpen("Harmony of the Seas", 1, 0, LocalDate.of(2026, 6, 10))
+        assertEquals(listOf("Not checked in yet", "Closes Jun 10"), listOf(one.first, one.second))
 
         val done = NoticeEncoder.checkinDone("Harmony of the Seas", "11:30 AM - 12:00 PM")
         assertEquals(listOf("All guests checked in", "Boarding 11:30a-12:00p"), listOf(done.first, done.second))

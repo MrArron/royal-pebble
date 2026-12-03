@@ -296,7 +296,7 @@ object WatchHost {
         }
     }
 
-    // "HM 2026-12-12" for the app's saved cruise, or "none (the watch shows NO CRUISE YET)".
+    // "HM 2026-06-13" for the app's saved cruise, or "none (the watch shows NO CRUISE YET)".
     private fun cruiseText(c: Context): String {
         val f = File(storeDir(c), "bundle.json")
         if (!f.exists()) return "none (the watch shows NO CRUISE YET)"

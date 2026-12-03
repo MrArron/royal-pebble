@@ -963,7 +963,7 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   `royal/.../alerts/ScheduleAlert.kt`): after a background refresh, when the
   schedule becomes published with at least 20 events, one phone notification
   (channel "Schedule posted", with Mute) reads `Schedule is up: Harmony of the
-  Seas Dec 12` / `412 events posted, 380 free, 45 free shows and activities to
+  Seas Jun 13` / `412 events posted, 380 free, 45 free shows and activities to
   reserve. Reserve them in the Royal app before they fill up.`, and the watch
   gets a `SCHEDULE UP` notice (Watch alerts on). Free means no price and no
   `Fee applies`; to reserve counts free events that take a reservation; shore

@@ -10,7 +10,7 @@ const {newer, versionOfYml, createUpdater} = require('../src/main/updater');
 const {createStore, newWatch, repairCategory} = require('../src/main/store');
 const fx = require('./fixtures');
 
-const base = {shipCode: 'HM', shipName: 'Harmony of the Seas', sailDate: '2026-12-12', nights: 7};
+const base = {shipCode: 'HM', shipName: 'Harmony of the Seas', sailDate: '2026-06-13', nights: 7};
 
 test('a shore excursion saved under Drinks (0.1.0) goes back to Shore excursions', () => {
   const w = {id: 'z', type: 'item', ...base, title: 'Zipline', category: 'beverage', categoryName: 'Drinks',
@@ -58,12 +58,12 @@ test('a repaired watch is checked in its own list, by day', async () => {
 
 test('request lines in the log hold no token, password, account id or booking id', () => {
   const body = JSON.stringify({operationName: 'WebProductsByCategory', variables: {category: 'shorex', shipCode: 'HM',
-    sailDate: '2026-12-12', currentPage: 0, pageSize: 24, currencyCode: 'USD', passengerId: 'P123', reservationId: 'R456',
+    sailDate: '2026-06-13', currentPage: 0, pageSize: 24, currencyCode: 'USD', passengerId: 'P123', reservationId: 'R456',
     filter: {dayNumber: [4]}}});
   const line = describeRequest('https://aws-prd.api.rccl.com/en/royal/web/graphql', {method: 'POST', body,
     headers: {'Access-Token': 'SECRET-TOKEN'}});
   assert.equal(line, 'POST aws-prd.api.rccl.com/en/royal/web/graphql WebProductsByCategory category=shorex ship=HM ' +
-    'sail=2026-12-12 day=4 page=0 size=24 USD guest');
+    'sail=2026-06-13 day=4 page=0 size=24 USD guest');
   assert.ok(!/P123|R456|SECRET/.test(line));
   const bookings = describeRequest('https://aws-prd.api.rccl.com/v1/profileBookings/enriched/ACC-99?brand=R', {method: 'GET'});
   assert.equal(bookings, 'GET aws-prd.api.rccl.com/v1/profileBookings/enriched/(account)');
