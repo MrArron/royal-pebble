@@ -263,7 +263,7 @@ function appServes() {
   return SIDE === 'js' && load(STORE_SETTINGS, {}).androidServes === true;
 }
 
-// Which data a line is about: "demo 2", "no cruise" or "cruise HM 2026-12-12".
+// Which data a line is about: "demo 2", "no cruise" or "cruise HM 2026-06-13".
 function dataText(data) {
   return data.isDemo ? 'demo ' + s_demoVariant : data.isEmpty ? 'no cruise' :
     'cruise ' + ((data.bundle.ship && data.bundle.ship.code) || '?') + ' ' + data.bundle.sailDate;

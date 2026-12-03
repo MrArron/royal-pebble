@@ -15,11 +15,11 @@ import java.time.ZoneId
 
 class ReadyExtrasTest {
     private val utc = ZoneId.of("UTC")
-    private val now = Instant.parse("2026-12-05T18:00:00Z").toEpochMilli()
+    private val now = Instant.parse("2026-06-06T18:00:00Z").toEpochMilli()
     private val base = DemoBundle.make(LocalDateTime.of(2027, 3, 8, 12, 0)).bundle
     private val sail = (base["sailDate"] as JsonPrimitive).content
-    private val generated = Instant.parse("2026-12-05T12:00:00Z").toEpochMilli()
-    private val bundle = JsonObject(base + ("generated" to JsonPrimitive("2026-12-05T12:00:00.000Z")))
+    private val generated = Instant.parse("2026-06-06T12:00:00Z").toEpochMilli()
+    private val bundle = JsonObject(base + ("generated" to JsonPrimitive("2026-06-06T12:00:00.000Z")))
 
     private fun rows(x: ReadyExtras) =
         Readiness.checks(bundle, JsonObject(emptyMap()), emptyMap(), "9999", x.copy(nowMs = now, zone = utc)).drop(3)
@@ -133,7 +133,7 @@ class WatchSeenTest {
 
     @Test
     fun recordsRoundTrip() {
-        val s = WatchSeen.Saved(1000, "2026-12-12", -1, 5120, 60000)
+        val s = WatchSeen.Saved(1000, "2026-06-13", -1, 5120, 60000)
         assertEquals(s, WatchSeen.Saved.decode(s.encode()))
         assertEquals(s.copy(sailDate = null), WatchSeen.Saved.decode(s.copy(sailDate = null).encode()))
         assertNull(WatchSeen.Saved.decode("junk"))

@@ -20,7 +20,7 @@ test('ships: Royal only, tidy names, sorted', () => {
 });
 
 test('sailings: future only, no duplicates or broken rows, sorted', () => {
-  const s = royal.parseSailings(fx.voyages, '20261201');
+  const s = royal.parseSailings(fx.voyages, '20260602');
   assert.deepEqual(s.map((x) => x.date), ['2027-03-06', '2027-03-13', '2027-03-20']);
   assert.equal(s[0].nights, 7);
   assert.equal(s[0].voyageCode, '07E348');

@@ -56,8 +56,8 @@ test('check-in open and done', function() {
   assert.strictEqual(open.kind, pack.NOTICE_CHECKIN_OPEN);
   assert.strictEqual(open.venue, '2 of 3 guests to go');
   assert.strictEqual(open.oldVenue, 'Check in on Royal app');
-  var one = pack.checkinOpenNotice({sailing: 'Harmony of the Seas', guests: 1, done: 0, closes: '2026-12-09'});
-  assert.deepStrictEqual([one.venue, one.oldVenue], ['Not checked in yet', 'Closes Dec 9']);
+  var one = pack.checkinOpenNotice({sailing: 'Harmony of the Seas', guests: 1, done: 0, closes: '2026-06-10'});
+  assert.deepStrictEqual([one.venue, one.oldVenue], ['Not checked in yet', 'Closes Jun 10']);
 
   var done = pack.checkinDoneNotice({sailing: 'Harmony of the Seas', boarding: '11:30 AM - 12:00 PM'});
   assert.strictEqual(done.kind, pack.NOTICE_CHECKIN_DONE);

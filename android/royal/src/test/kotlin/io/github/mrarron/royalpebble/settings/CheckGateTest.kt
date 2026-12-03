@@ -14,7 +14,7 @@ class CheckGateTest {
 
     @Test
     fun aFutureOrCurrentSailingRunsTheFullCheck() {
-        assertEquals(CheckGate.Mode.FULL, CheckGate.decide(listOf(CheckGate.Booked("2026-12-12", 7)), 0, today).mode)
+        assertEquals(CheckGate.Mode.FULL, CheckGate.decide(listOf(CheckGate.Booked("2026-06-13", 7)), 0, today).mode)
         // Sailed Nov 23 for 7 nights: still on board today.
         assertEquals(CheckGate.Mode.FULL, CheckGate.decide(listOf(CheckGate.Booked("20261123", 7)), 0, today).mode)
         // Ends today: still counts.
@@ -42,7 +42,7 @@ class CheckGateTest {
 
     @Test
     fun endOfAddsTheNights() {
-        assertEquals(LocalDate.parse("2026-12-19"), CheckGate.endOf(CheckGate.Booked("2026-12-12", 7)))
-        assertEquals(LocalDate.parse("2026-12-12"), CheckGate.endOf(CheckGate.Booked("20261212", null)))
+        assertEquals(LocalDate.parse("2026-06-20"), CheckGate.endOf(CheckGate.Booked("2026-06-13", 7)))
+        assertEquals(LocalDate.parse("2026-06-13"), CheckGate.endOf(CheckGate.Booked("20260613", null)))
     }
 }

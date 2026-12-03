@@ -84,7 +84,7 @@ test('countdown: sail port and stars across the whole cruise', function() {
   stars[slice.starKey('Sale', '2027-03-08', '10:00', 'Promenade')] = true;
   stars[slice.starKey('Gone', '2027-03-08', '11:00', 'Studio B')] = true;  // no longer listed
   var settings = {personal: [{title: 'Dinner', venue: 'Main Dining', date: '2027-03-07', time: '18:00', minutes: 90}]};
-  var s = slice.buildSlice(b, settings, stars, at('2026-12-18', 9, 0));
+  var s = slice.buildSlice(b, settings, stars, at('2026-06-19', 9, 0));
   assert.strictEqual(s.day.kind, slice.DAY_NONE);
   assert.strictEqual(s.day.status, 'SAILS MAR 6');
   assert.strictEqual(s.sailPort, 'Port Canaveral');
@@ -92,7 +92,7 @@ test('countdown: sail port and stars across the whole cruise', function() {
 
   // An itinerary that doesn't start on the sail date: no port.
   b.itinerary = b.itinerary.slice(1);
-  assert.strictEqual(slice.buildSlice(b, {}, {}, at('2026-12-18', 9, 0)).sailPort, '');
+  assert.strictEqual(slice.buildSlice(b, {}, {}, at('2026-06-19', 9, 0)).sailPort, '');
 });
 
 test('button hints: off unless Always show is on', function() {
