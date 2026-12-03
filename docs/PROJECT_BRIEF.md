@@ -26,7 +26,7 @@ direction.
   code HM). It is also the app's test cruise: the usage log and map notes
   collected on board drive the next round of fixes.
 - Version `1.X.Y`: X is the v1.1 phase in progress, Y counts PRs in it
-  (`CLAUDE.md`). Current: **1.6.33**, phase 6 (`PLAN.md`). The Android app is
+  (`CLAUDE.md`). Current: **1.6.36**, phase 6 (`PLAN.md`). The Android app is
   versioned on its own (`0.1.0-<commit>`, `BUILD_AND_TEST.md`).
 
 ## Constraints
@@ -220,6 +220,7 @@ was built later for other reasons.
   and alert hours (default 8 AM to 9 PM) that hold background-check alerts
   overnight until the hours open.
 - **Price watch picker** (1.6.33, PRs #139 and #140): items are picked from a list instead of pasted: shore excursions from the schedule, and drinks, internet, dining, activities and spa loaded from the Cruise Planner with the saved login. No watch change; the version bump only lets the update check see the release.
+- **Voice notes and one retry** (1.6.36): say `note ...` or `bug report ...` to the watch and the words go into the usage log with a time stamp (phone side only, no watch bytes; `docs/WATCH_PROTOCOL.md`, Voice). A background schedule refresh or price check that fails with "Could not reach Royal Caribbean" is retried once, 5 minutes later, never more (`RetryPolicy.kt`, `CheckWorker.kt`); both attempts are logged as `prices` lines.
 - **Sailings kept separately, pull down to refresh** (1.6.35, PRs #145, #146 and #147; no watch change, the bump lets the update check see the release): price watches run only for their own sailing; every downloaded sailing is kept on its own (Trip > Your sailings) and a sailing picker on Prices chooses which one the app and watch follow; pull down on Trip, Today and Prices replaces Run now and Refresh from Royal with one refresh on one shared sign-in, limited to one refresh per 10 minutes.
 - **Prices in one place, one Royal sync** (1.6.34, PRs #142 and #143; no watch change, the bump lets the update check see the release): the Prices tab holds Summary, Watches, Checks and Report (price watches and price check settings left Settings), and Trip's download, the background schedule refresh and Prices > Refresh from Royal share one sign-in and one copy of the schedule, bookings and Cruise Planner list (`RoyalSync.kt`), with a Royal data card on Trip and Prices showing when each was fetched. The price check script still signs in by itself.
 - **Pull down to refresh, one sign-in** (Android app, stacked on #145/#146; no watch change): Run now and Refresh from Royal are gone; pulling down on Trip, Today or Prices refreshes the shown sailing's schedule and bookings, the planner list when it's 6 hours old, then the price check, all on one sign-in to Royal (`SignInCache`; the unchanged price script is handed the app's sign-in by `rcp_runner`). At most one refresh every 10 minutes, and data pulled in the last 10 minutes is kept rather than pulled again (`PullRules`). Background runs refresh the schedule first, then check prices on that sign-in. The price script is not forked.
