@@ -18,4 +18,8 @@ object WatchPrefs {
     /** Keep a log of every message to and from the watch (for comparing with PebbleKit JS). Holds cruise text. */
     fun wireLog(c: Context) = sp(c).getBoolean("wire_log", false)
     fun setWireLog(c: Context, v: Boolean) = sp(c).edit().putBoolean("wire_log", v).apply()
+
+    /** Settings > Watch and logs > Hide personal details in the shared log (LogRedact). On until turned off. */
+    fun redactLog(c: Context) = sp(c).getBoolean("redact_log", true)
+    fun setRedactLog(c: Context, v: Boolean) = sp(c).edit().putBoolean("redact_log", v).apply()
 }

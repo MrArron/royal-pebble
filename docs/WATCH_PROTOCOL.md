@@ -842,7 +842,7 @@ and the watch draws it as sent: it has no place names or wording of its own.
 A cancelled dictation, or one the system already explained (no speech, no
 connection), closes an Ask screen that has nothing on it yet.
 
-**Voice notes** (1.6.36, no watch change): a phrase that starts with `note` or
+**Voice notes** (1.6.38, no watch change): a phrase that starts with `note` or
 `bug report` is not a place question. The phone answers with an ask-again card
 (`SAVED  Note in the log`) and writes the words after it to the usage log as a
 `note` entry, `NOTE: ...` or `BUG REPORT: ...` plus the voice turn number, with

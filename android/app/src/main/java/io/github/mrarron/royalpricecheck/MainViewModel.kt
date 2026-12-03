@@ -120,11 +120,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         io.github.mrarron.royalpebble.alerts.SailingView.selected(sailingOptions(), selectedSailingKey)
 
     init {
+        // A sailing that ended moves to Past sailings; the soonest one still to come is shown (SailingUpkeep).
+        io.github.mrarron.royalpricecheck.cruise.SailingUpkeep.run(ctx, "app opened")
         reload()
     }
 
     private fun reload() {
-        catalog = Prefs.catalogItems(ctx)
+        catalog = RoyalSync.catalog(ctx)
         selectedSailingKey = Prefs.selectedSailing(ctx)
         runCatching { Prefs.migratePlainPasswords(ctx) }
         hasConfig = Prefs.hasConfig(ctx)
@@ -226,7 +228,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshAlerts() {
-        catalog = Prefs.catalogItems(ctx)
+        catalog = RoyalSync.catalog(ctx)
         watches = Prefs.priceWatches(ctx)
         mutes = Prefs.mutes(ctx)
         quiet = Prefs.quietHours(ctx)
@@ -271,6 +273,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(ctx, "watches", "added ${w.name.ifBlank { w.code }} ($how, ${w.code}, ${w.rule.code}${if (base != null) ", starting price typed" else ", starting price from next check"})")
         refreshAlerts()
         sharedLink = null
+        return null
+    }
+
+    /**
+     * Adds a watch on a sailing's cruise fare from a royalcaribbean.com booking link (the page after choosing the
+     * cabin type), for a sailing not booked yet. [priceNow] is optional, as for item watches. Returns an error to
+     * show, or null. Background checks keep pricing it even when nothing is booked (CheckGate).
+     */
+    fun addSailingWatch(link: String, priceNow: String, rule: WatchRule, percent: String, target: String): String? {
+        val l = io.github.mrarron.royalpebble.alerts.CruiseLink.parse(link)
+            ?: return "Paste the booking page's link from royalcaribbean.com: choose the sailing and the cabin type there, then copy the link (it has shipCode, sailDate and packageCode in it)."
+        fun num(t: String) = t.trim().removePrefix("$").replace(",", "").toDoubleOrNull()
+        val base = num(priceNow)?.takeIf { it > 0 }
+        val pct = num(percent) ?: 0.0
+        val tgt = num(target) ?: 0.0
+        if (rule == WatchRule.PERCENT && (pct <= 0 || pct >= 100)) return "Enter a percent between 1 and 99."
+        if (rule == WatchRule.BELOW && tgt <= 0) return "Enter your price."
+        if (java.time.LocalDate.parse(l.sailDate).isBefore(java.time.LocalDate.now())) return "That sailing has already left."
+        val all = Prefs.priceWatches(ctx)
+        if (all.any { it.isSailing && it.code == l.code && it.shipCode == l.shipCode && it.sailDate == l.sailDate }) return "You already watch this sailing's fare."
+        val shipName = io.github.mrarron.royalpricecheck.cruise.CruiseHome.store(ctx).ships(maxAgeMs = Long.MAX_VALUE)?.firstOrNull { it.first == l.shipCode }?.second ?: l.shipCode
+        val w = PriceWatch(
+            id = java.util.UUID.randomUUID().toString().take(8),
+            name = io.github.mrarron.royalpebble.alerts.SailingWatches.name(shipName, l),
+            prefix = l.packageCode, product = l.category ?: "None", shipCode = l.shipCode, sailDate = l.sailDate,
+            rule = rule, percent = pct, target = tgt, baseline = base, createdAt = System.currentTimeMillis(),
+            kind = PriceWatch.KIND_SAILING, url = l.url,
+        )
+        Prefs.setPriceWatches(ctx, all + w)
+        io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(ctx, "watches", "added sailing fare watch ${l.shipCode} ${l.sailDate} " +
+            "(${w.code}, ${l.roomType ?: "cabin type not in link"}, ${l.adults}+${l.children} guests, ${w.rule.code}" +
+            "${if (base != null) ", starting price typed" else ", starting price from next check"})")
+        refreshAlerts()
         return null
     }
 
@@ -330,7 +365,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val outcome = withContext(Dispatchers.IO) {
                     runCatching {
                         RoyalSync.run(ctx, io.github.mrarron.royalpebble.royal.RoyalParse.Ship(sailing.shipCode, sailing.shipName), sailing.sailDate,
-                            account?.let { io.github.mrarron.royalpebble.settings.DownloadService.Login(it.email, it.password) }, withCatalog, "pull to refresh")
+                            account?.let { io.github.mrarron.royalpebble.settings.DownloadService.Login(it.email, it.password) }, withCatalog, "pull to refresh",
+                            addBooked = true)
                     }.getOrNull()
                 }
                 when (outcome) {

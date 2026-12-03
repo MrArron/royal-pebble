@@ -2,6 +2,8 @@ package io.github.mrarron.royalpricecheck
 
 import android.app.Application
 import android.content.Context
+import io.github.mrarron.royalpebble.alerts.SailingView
+import io.github.mrarron.royalpebble.royal.RoyalCatalog
 import io.github.mrarron.royalpebble.royal.RoyalClient
 import io.github.mrarron.royalpebble.royal.RoyalParse
 import io.github.mrarron.royalpebble.royal.SignInCache
@@ -37,20 +39,57 @@ object RoyalSync {
     data class Status(
         val scheduleAt: Long, val bookingsOk: Boolean, val bookingsNote: String?,
         val catalogAt: Long, val catalogCount: Int, val why: String,
+        val catalogPartial: String? = null,
     )
 
+    /**
+     * What the last sync fetched and when (0 = never). The planner list part is the shown sailing's
+     * ([catalogPartial]: the categories the last load couldn't read, kept from the copy before or missing).
+     */
     fun status(c: Context): Status = sp(c).let {
+        val key = activeKey(c)
         Status(it.getLong("schedule_at", 0), it.getBoolean("bookings_ok", false), it.getString("bookings_note", null),
-            it.getLong("catalog_at", 0), Prefs.catalogItems(c).size, it.getString("why", "") ?: "")
+            catalogAt(c, key), if (key == null) 0 else Prefs.catalogItems(c, key).size, it.getString("why", "") ?: "",
+            if (key == null) null else it.getString("catalog_partial_$key", null))
     }
 
-    /** True when a planner list is loaded and is a day old: the background refresh renews it on its own sign-in. */
+    /** The shown sailing's key (SailingView.key), or null when none is downloaded. Moves an older build's one list there. */
+    fun activeKey(c: Context): String? {
+        val s = CruiseHome.store(c.applicationContext as Application).sailing() ?: return null
+        val key = SailingView.key(s.shipCode, s.sailDate)
+        Prefs.legacyCatalog(c)?.let { legacy ->
+            // Earlier builds kept one planner list, loaded with the sailing shown then: give it to the shown sailing.
+            if (Prefs.catalogItems(c, key).isEmpty()) {
+                Prefs.setCatalogItems(c, key, io.github.mrarron.royalpebble.royal.RoyalCatalog.decode(legacy))
+                sp(c).edit().putLong("catalog_at_$key", sp(c).getLong("catalog_at", 0)).apply()
+            }
+            Prefs.dropLegacyCatalog(c)
+        }
+        return key
+    }
+
+    private fun catalogAt(c: Context, key: String?): Long = if (key == null) 0 else sp(c).getLong("catalog_at_$key", 0)
+
+    /** The shown sailing's planner list (Prices > Watches' picker). */
+    fun catalog(c: Context): List<io.github.mrarron.royalpebble.royal.CatalogItem> =
+        activeKey(c)?.let { Prefs.catalogItems(c, it) } ?: emptyList()
+
+    /** True when the shown sailing's planner list is loaded and a day old: the background refresh renews it on its own sign-in. */
     fun catalogDue(c: Context, now: Long): Boolean {
         val s = status(c)
         return s.catalogCount > 0 && now - s.catalogAt >= CATALOG_MAX_AGE_MS
     }
 
     fun stamp(ms: Long): String = formatStamp(ms, ZoneId.systemDefault())
+
+    /** "Spa kept from the last good copy" for the screens, or null when the last load read every category. */
+    private fun partialNote(m: RoyalCatalog.Merged): String? {
+        if (!m.partial) return null
+        return listOfNotNull(
+            m.kept.takeIf { it.isNotEmpty() }?.let { it.joinToString() + " didn't load, kept from the last good copy" },
+            m.missing.takeIf { it.isNotEmpty() }?.let { it.joinToString() + " didn't load" },
+        ).joinToString("; ")
+    }
 
     private fun sailingKey(ship: String, date: String) = ship.uppercase() + "_" + date.replace("-", "")
 
@@ -60,14 +99,16 @@ object RoyalSync {
      * Writes one `sync` line to the app log. [why] names the caller there. Returns [DownloadOutcome.Fresh]
      * without asking Royal when this sailing was downloaded with as much a few minutes ago.
      */
-    fun run(app: Application, ship: RoyalParse.Ship, sailDate: String, login: DownloadService.Login?, withCatalog: Boolean, why: String, makeActive: Boolean = true): DownloadOutcome {
+    fun run(app: Application, ship: RoyalParse.Ship, sailDate: String, login: DownloadService.Login?, withCatalog: Boolean, why: String, makeActive: Boolean = true,
+            addBooked: Boolean = false): DownloadOutcome {
         synchronized(lock) {
             val started = System.currentTimeMillis()
             val key = sailingKey(ship.code, sailDate)
+            val listKey = SailingView.key(ship.code, sailDate)
             val p = sp(app)
             val wantCatalog = withCatalog && login != null
             val lastOk = p.getLong("ok_at_$key", 0)
-            if (PullRules.syncIsFresh(lastOk, p.getBoolean("ok_login_$key", false), login != null, wantCatalog, p.getLong("catalog_at", 0), started)) {
+            if (PullRules.syncIsFresh(lastOk, p.getBoolean("ok_login_$key", false), login != null, wantCatalog, catalogAt(app, listKey), started)) {
                 val min = (started - lastOk) / 60_000
                 WatchHost.logApp(app, "sync", "$why: skipped, ${ship.code} $sailDate was downloaded $min min ago (kept that copy, nothing asked of Royal)")
                 if (makeActive) CruiseHome.store(app).activate(ship.code, sailDate)
@@ -75,7 +116,7 @@ object RoyalSync {
             }
             val reusedBefore = login?.let { signIn.peek(it.email) } != null
             val service = DownloadService(RoyalClient(UrlConnectionTransport()), CruiseHome.store(app))
-            val outcome = service.download(ship, sailDate, login, wantCatalog, makeActive, signIn)
+            val outcome = service.download(ship, sailDate, login, wantCatalog, makeActive, signIn, addBooked = addBooked)
             val ms = System.currentTimeMillis() - started
             val signInText = if (login == null) "no sign-in" else if (reusedBefore) "reused sign-in" else "one sign-in"
             when (outcome) {
@@ -88,18 +129,29 @@ object RoyalSync {
                     }
                     if (wantCatalog) {
                         val r = outcome.catalog
+                        val old = Prefs.catalogItems(app, listKey)
                         if (r != null && r.items.isNotEmpty()) {
-                            Prefs.setCatalogItems(app, r.items)
-                            e.putLong("catalog_at", started)
-                            catalogText = "planner list ${r.items.size} items" + (if (r.failed.isNotEmpty()) " (failed: ${r.failed.joinToString()})" else "")
+                            // A category that failed twice keeps this sailing's last good copy (RoyalCatalog.keepGood).
+                            val m = RoyalCatalog.keepGood(old, r)
+                            Prefs.setCatalogItems(app, listKey, m.items)
+                            e.putLong("catalog_at_$listKey", started)
+                            e.putString("catalog_partial_$listKey", partialNote(m))
+                            catalogText = "planner list ${m.items.size} items (${RoyalCatalog.groupCounts(m.items)})" +
+                                (if (r.retried.isNotEmpty()) ", retried ${r.retried.joinToString()}" else "") +
+                                (if (m.kept.isNotEmpty()) ", PARTIAL: ${m.kept.joinToString()} failed, kept the last good copy" else "") +
+                                (if (m.missing.isNotEmpty()) ", PARTIAL: ${m.missing.joinToString()} failed, none kept" else "")
                         } else {
-                            catalogText = "planner list " + (outcome.catalogError ?: if (r != null) "empty" else "not loaded") + ", kept the old one"
+                            catalogText = "planner list " + (outcome.catalogError ?: if (r != null) "empty" else "not loaded") +
+                                (if (old.isNotEmpty()) ", kept the last good copy (${old.size} items)" else "")
                         }
                     }
+                    if (outcome.added.isNotEmpty()) catalogText += ", added from your bookings: ${outcome.added.joinToString()}"
+                    if (outcome.addFailed.isNotEmpty()) catalogText += ", could not add: ${outcome.addFailed.joinToString()}"
                     e.apply()
                     WatchHost.logApp(app, "sync", "$why: schedule ok, " +
                         (if (login == null) "bookings not asked for" else if (outcome.mineError == null) "bookings ok" else "bookings failed (${outcome.mineError})") +
                         ", $catalogText, $signInText, $ms ms")
+                    outcome.added.forEach { WatchHost.logApp(app, "sailing", "added $it from your bookings (not shown: the app still follows the sailing it showed)") }
                 }
                 is DownloadOutcome.Failed -> {
                     // A rejected or refused sign-in must not be handed on to the price check.

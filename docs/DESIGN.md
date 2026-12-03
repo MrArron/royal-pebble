@@ -581,7 +581,9 @@ Top bar `My Info` in the gray band. Rows, top to bottom:
 5. `Ship directory` (§10.1).
 
 Up/Down pick a row (the undo row, the summary, Ship directory); Select opens
-it. The summary and Ship directory rows are plain Gothic 18 bold text, on the
+it. The page opens at the top (stateroom card). With nothing else selectable,
+Down scrolls to the Ship directory button and Up scrolls back (1.6.36; before,
+the page opened already scrolled and Up did nothing). The summary and Ship directory rows are plain Gothic 18 bold text, on the
 cursor's pill when selected.
 
 ## 10. Ship directory and Ship GPS
@@ -815,7 +817,10 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   price-related in four segments: **Summary** (the refresh status line,
   the **Royal data** card, drops, bookings), **Watches** (the price watches page
   below), **Checks** (the old Settings > Price checks page, with **Alert
-  hours**) and **Report** (the full output). Trip's `Open Prices` and `Price
+  hours**) and **Report** (the full output). The Summary and the top of Report show **Notes on this check**
+  (`PriceCheckNotes`): plain-language readings of lines that look like errors but aren't
+  (a guarantee booking with no cabin yet, an item Royal doesn't sell on that ship, Royal's
+  repeated 500 for it); the raw output below is untouched, and Copy includes the notes. Trip's `Open Prices` and `Price
   watches` buttons and a shared Cruise Planner link open the matching segment.
 - **Pull down to refresh** (replaces Run now and Refresh from Royal): the usual
   drag-down gesture on **Trip**, **Today** and **Prices** (every segment, tab or
@@ -859,7 +864,21 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   Planner link, optional name, optional price now, `Any drop` / `% below` /
   `Below my price` chips, adult or child price), then a card per watch (rule,
   price now, `below your trigger` in the primary colour, last check, Mute or
-  Unmute, Remove), then **Muted booked-item alerts** with Unmute. Sharing a
+  Unmute, Remove), then **Muted booked-item alerts** with Unmute.
+  **Watch a sailing's fare** (top of the page): for a sailing not booked yet, the price checker's original job.
+  Paste the royalcaribbean.com booking page's link (after choosing the sailing and cabin type; it carries
+  `shipCode`, `sailDate`, `packageCode` and the category `r0f`), optional price now and the same rule chips,
+  then **Watch this fare**. Sharing such a link to the app fills this form (a Cruise Planner link still fills
+  the item form). Its card reads `Sailing fare · <ship> <date> <cabin> <category> fare`; statuses include
+  *not for sale* and *no price data*. A hit is the usual notification and watch NOTICE, worded `Sailing
+  fare: ...` with `Book it on royalcaribbean.com`. The app hands these to the price script as its own
+  `cruises` entries (priced without signing in), never touching `config.yaml`.
+  **Background check gate** (`CheckGate`): with no current or future sailing booked (the last check's
+  bookings plus kept sailings with booking details), a background check asks Royal nothing (`prices
+  background check skipped: no current or future sailing booked and no sailing watch`), unless a sailing fare
+  is watched, when it prices only those, without signing in (`background check: sailing watches only (no
+  sign-in), ...`). The first check ever runs in full, and pull down always does, which is how a new booking
+  is found. Sharing a
   Cruise Planner link to the app opens this page with the link filled in. The
   Trip screen's price glance counts watches and those below their trigger.
   A watch belongs to the sailing it was set from (the downloaded cruise: ship and
@@ -883,6 +902,24 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   that is due (within 21 days of sailing), each where it is kept, and never switches the one being shown; the
   "Schedule is up" alert is per sailing. A linked booking (family cabins) belongs to its sailing, not to a
   separate entry.
+  **Added from your bookings**: a Download with login in Trip, or a pull-down refresh, also reads which sailings
+  the account is booked on (the bookings list it already asks for) and keeps each one that isn't on the phone,
+  hasn't ended and wasn't removed (at most two a time, on the same sign-in), noted *Added from your bookings*
+  under it. It never switches the sailing being shown. **Remove** is remembered, so the bookings don't bring a
+  removed sailing back; downloading it in Trip on purpose does. Log lines `sailing  added HM 2027-03-06 from your
+  bookings (...)` and, in the `sync` line, `added from your bookings: ...` / `could not add: ...`.
+  **Past sailings**: when a kept sailing's last day has passed it moves to a collapsed **Past sailings (N)**
+  section, once. If it was the one shown (or none is shown), the soonest sailing still to come is shown instead
+  (`sailing  ... ended: moved to Past sailings`, `sailing  app now follows ... the soonest sailing still to
+  come`); showing a past sailing again on purpose keeps it shown. Checked when the app opens, with each
+  background check and after a removal.
+  **Planner list per sailing**: each kept sailing has its own Cruise Planner list (ships and cruise lengths list
+  different products), so the Watches picker and the Royal data card show the shown sailing's list, and a
+  background refresh of another sailing never replaces it. A category that fails is asked once more after a
+  pause; if it fails again, that category keeps the sailing's last good copy instead of the list shrinking, and
+  the Royal data card and the picker say `partial: Spa didn't load, kept from the last good copy` (in the error
+  colour). The `sync` line gives the counts by group (`planner list 189 items (Drinks 30, ...)`), `retried Spa`
+  and `PARTIAL: ...`.
 - Price notifications come one per item with a **Mute this alert** (or **Mute
   this watch**) button; Prices > Summary has **Mute alerts for this item** on
   each drop worth rebooking. **Alert hours** (Prices > Checks): From
@@ -892,10 +929,14 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   **Save** button in the top bar, the other screens save as you go.
   `From booking` and `Edited` chips and the watch-colours preview card under
   Theme are unchanged. Every save pushes a fresh slice to the watch
-  while the app serves it (1.6.23).
+  while the app serves it (1.6.23). Saves in quick succession (switching sailings five times in twelve
+  seconds) become one push 1.5 s after the last, or 5 s after the first (`PushCoalescer`; log line
+  `push  sailing switched x5 (5 changes in 4 s, one push): ...`).
 - Settings > Watch and logs holds **App serves the watch** (with the
   server's status), **Log every message to and from the watch**, **Share log
-  file**, **Save to Downloads**, **Test alerts** (as the settings page's Me > Test alerts, §8.6)
+  file**, **Save to Downloads**, **Hide personal details** (on by default: the file's emails, guest names
+  and loyalty, booking and stateroom numbers become `[email]`, `[name]`, `[number]`, with a first line saying
+  so; `LogRedact`), **Test alerts** (as the settings page's Me > Test alerts, §8.6)
   and **Clear** (the app's lines and the message log, not the usage log); the
   export is described in `WATCH_PROTOCOL.md`, Test log. The price checker's
   pages are in `android/README.md`.
