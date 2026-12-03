@@ -533,6 +533,37 @@ test('settings test box: a card as text lines', function() {
   assert.strictEqual(lines[lines.length - 2], 'Select asks again');
 });
 
+test('voice notes: note and bug report words are parsed, not matched as places', function() {
+  var n = voicecard.parseNote('Note, the pool deck door sticks near the theater');
+  assert.deepStrictEqual(n, {kind: 'note', text: 'the pool deck door sticks near the theater'});
+  assert.deepStrictEqual(voicecard.parseNote('Bug report: route to the Windjammer was wrong'),
+                         {kind: 'bug', text: 'route to the Windjammer was wrong'});
+  assert.strictEqual(voicecard.parseNote('bug, report map is off').kind, 'bug');
+  assert.strictEqual(voicecard.parseNote('  NOTE   two   spaces ').text, 'two spaces');
+  assert.strictEqual(voicecard.parseNote('notebook store'), null, 'a word that only starts with note');
+  assert.strictEqual(voicecard.parseNote('how do I get to the theater, note'), null, 'note must start the command');
+  assert.strictEqual(voicecard.parseNote('Note ' + new Array(600).join('x')).text.length, 330);
+  var c = voicecard.answer('note the buffet line was long', CTX, false, 0);
+  assert.strictEqual(c.action, voicecard.ACT_NONE);
+  assert.deepStrictEqual(c.note, {kind: 'note', text: 'the buffet line was long'});
+  assert.strictEqual(c.log, 'note saved');
+  assert.strictEqual(c.rows[1].value, 'Note in the log');
+  assert.strictEqual(voicecard.answer('bug report the map is wrong', CTX, false, 0).rows[1].value, 'Bug report in the log');
+  var round = voicecard.answer('note hello there', CTX, false, 0, 'gabbro');
+  assert.strictEqual(round.note.text, 'hello there', 'a Round 2 card keeps the note');
+  // The note card still packs for the watch.
+  unpack(voicecard.packCard(c));
+});
+
+test('voice notes: nothing after the word logs nothing', function() {
+  var c = voicecard.answer('note', CTX, false, 0);
+  assert.strictEqual(c.note, undefined);
+  assert.strictEqual(c.log, 'note empty (note)');
+  assert.strictEqual(voicecard.answer('bug report.', CTX, false, 0).note, undefined);
+  // Place questions are unchanged.
+  assert.notStrictEqual(voicecard.answer('how do I get to the Royal Theater', CTX, false, 0).note !== undefined, true);
+});
+
 var failed = 0;
 tests.forEach(function(t) {
   try {

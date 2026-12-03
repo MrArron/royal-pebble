@@ -648,10 +648,38 @@ function answer(text, ctx, isDemo, state, platform) {
   return textfit.cardFor(platform, answerCard(text, ctx, isDemo, state));
 }
 
+// A voice note: a command that starts with "note" or "bug report" is not a place
+// question. The words after it are the note, logged with a time stamp (index.js).
+// Returns {kind: 'note' | 'bug', text} or null.
+var NOTE_START = /^\s*(?:(note)s?|(bug[\s,.\-]*reports?))\b[\s,:;.\-]*([\s\S]*)$/i;
+var NOTE_MAX = 330;  // log lines hold 400 characters (log.js DETAIL_MAX), with the prefix and turn
+
+function parseNote(text) {
+  var m = NOTE_START.exec(text || '');
+  if (!m) {
+    return null;
+  }
+  return {kind: m[1] ? 'note' : 'bug', text: m[3].replace(/\s+/g, ' ').replace(/\s+$/, '').slice(0, NOTE_MAX)};
+}
+
+function noteCard(heard, n) {
+  var what = n.kind === 'bug' ? 'Bug report' : 'Note';
+  if (!n.text) {
+    return {action: ACT_NONE, rows: [heard, {label: '', value: 'Say ' + what.toLowerCase() + ', then the words'}],
+            hint: HINT_AGAIN, log: 'note empty (' + n.kind + ')'};
+  }
+  return {action: ACT_NONE, rows: [heard, {label: 'SAVED', value: what + ' in the log'}],
+          hint: HINT_AGAIN, log: n.kind + ' saved', note: n};
+}
+
 function answerCard(text, ctx, isDemo, state) {
   var heard = {label: 'HEARD', value: quoted(text)};
   var t = (text || '').toLowerCase();
   state = state | 0;
+  var spokenNote = parseNote(text);
+  if (spokenNote) {
+    return noteCard(heard, spokenNote);
+  }
   var card = fixedAnswer(t, heard, ctx, state);
   if (card) {
     return card;
@@ -729,5 +757,5 @@ function cardLines(card) {
 module.exports = {
   ACT_NONE: ACT_NONE, ACT_ROUTE: ACT_ROUTE, ACT_CONFIRM: ACT_CONFIRM, ACT_ONBOARD: ACT_ONBOARD,
   FLAG_REST: FLAG_REST, FLAG_ONBOARD: FLAG_ONBOARD, STATE_ONBOARD: STATE_ONBOARD, STATE_24H: STATE_24H, clock: clock,
-  packCard: packCard, placeRef: placeRef, answer: answer, onboardIntent: onboardIntent, cardLines: cardLines
+  packCard: packCard, placeRef: placeRef, answer: answer, parseNote: parseNote, onboardIntent: onboardIntent, cardLines: cardLines
 };

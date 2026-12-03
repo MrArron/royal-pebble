@@ -475,6 +475,20 @@ test('download with login: a refused sign-in saves nothing; no booking keeps the
 });
 
 
+// Voice notes (1.6.36): "note ..." and "bug report ..." put the words in the usage log with a time stamp.
+test('voice: a note and a bug report reach the usage log', function() {
+  var c = companion({bundle: JSON.stringify(savedCruise())});
+  c.handlers.ready();
+  c.handlers.appmessage({payload: {msg_type: 19, voice_seq: 1, voice_text: 'Note the pool deck door sticks', voice_state: 0}});
+  c.run();
+  c.handlers.appmessage({payload: {msg_type: 19, voice_seq: 2, voice_text: 'bug report route to the theater was wrong', voice_state: 0}});
+  c.run();
+  var log = c.log();
+  assert.ok(has(log, /^note  \[js\] NOTE: the pool deck door sticks \(voice turn 1\)$/), log.join('\n'));
+  assert.ok(has(log, /^note  \[js\] BUG REPORT: route to the theater was wrong \(voice turn 2\)$/), log.join('\n'));
+  assert.ok(has(log, /heard "Note the pool deck door sticks" -> note saved/), log.join('\n'));
+});
+
 // Voice (1.5.9): "I'm at" is set when its card is shown (1.5.10; Select or Hold
 // keep it), kept in phone storage, used by later routes, logged, and cleared by
 // Forget where I am. Cabin 8200 is made up.
