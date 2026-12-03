@@ -28,7 +28,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.mrarron.royalpebble.settings.CruiseData
+import android.content.Context
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import io.github.mrarron.royalpebble.settings.Readiness
+import io.github.mrarron.royalpricecheck.watch.BackupKitSaver
+import io.github.mrarron.royalpricecheck.watch.WatchHost
+import io.github.mrarron.royalpricecheck.watch.WatchSeenStore
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -172,8 +178,21 @@ private fun DownloadCard(vm: CruiseViewModel) {
 
 @Composable
 private fun ReadyCard(vm: CruiseViewModel, onCabin: () -> Unit, onFilters: () -> Unit) {
+    val ctx = LocalContext.current
+    var kitNote by remember { mutableStateOf<String?>(null) }
     val checks = vm.read {
-        Readiness.checks(bundle(), settings(), stars(), me()["stateroom"] ?: booking()?.stateroom)
+        val me = me()
+        val clock = WatchSeenStore.observeClock(ctx)
+        Readiness.checks(bundle(), settings(), stars(), me["stateroom"] ?: booking()?.stateroom,
+            Readiness.ReadyExtras(
+                dining = me["dining"], clockNote = me["clockNote"], clock = clock,
+                saved = WatchSeenStore.saved(ctx), alert = WatchSeenStore.alert(ctx),
+                logLines = WatchHost.appLogLineCount(ctx),
+                backup = BackupKitSaver.record(ctx),
+                notificationsOk = androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled(),
+                backgroundOk = (ctx.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)
+                    ?.isIgnoringBatteryOptimizations(ctx.packageName),
+            ))
     }
     val left = checks.count { !it.ok }
     Section("READY TO SAIL?") {
@@ -187,6 +206,26 @@ private fun ReadyCard(vm: CruiseViewModel, onCabin: () -> Unit, onFilters: () ->
         }
         if (checks.any { it.title.startsWith("Stateroom") && !it.ok }) TextButton(onCabin) { Text("Set it on the Cabin screen") }
         if (checks.any { it.title.startsWith("Too many") }) TextButton(onFilters) { Text("Hide categories") }
+        if (checks.any { !it.ok && (it.title.startsWith("Dining room") || it.title.startsWith("Ship clock")) }) {
+            TextButton(onCabin) { Text("Open the Cabin screen") }
+        }
+        if (checks.any { !it.ok && (it.title.startsWith("No backup") || it.title.startsWith("Backup out")) }) {
+            TextButton({ kitNote = BackupKitSaver.save(ctx); vm.changed() }) { Text("Save reinstall kit") }
+        }
+        if (checks.any { !it.ok && it.title.startsWith("Notifications") }) {
+            TextButton({
+                ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { Text("Open notification settings") }
+        }
+        if (checks.any { !it.ok && it.title.startsWith("Background use") }) {
+            // The settings list, not the request dialog: that one needs a permission this app doesn't ask for.
+            TextButton({
+                ctx.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { Text("Open battery settings") }
+        }
+        kitNote?.let { Note(it) }
     }
 }
 

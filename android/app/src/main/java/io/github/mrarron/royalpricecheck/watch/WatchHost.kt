@@ -142,6 +142,7 @@ object WatchHost {
         val app = c.applicationContext as android.app.Application
         io.github.mrarron.royalpricecheck.cruise.CruiseHome.store(app)
             .write("testAlerts", JsonPrimitive(System.currentTimeMillis()))
+        WatchSeenStore.setAlertTestStartedMs(app, System.currentTimeMillis())
         logApp(app, "alert", "test alerts turned on: reminder in 2 min, all-aboard in 3, two to-reserve in 4")
         storeChanged(app, "test alerts")
     }
@@ -349,6 +350,11 @@ object WatchHost {
         logApp(c, "export", "test log saved: $where, ${bytes.size} bytes")
         return where
     }
+
+    /** Lines in the app's own test log (for Ready to sail's Usage log row). */
+    fun appLogLineCount(c: Context): Int = runCatching {
+        appLogFile(c.applicationContext).takeIf { it.exists() }?.useLines { it.count { l -> l.isNotBlank() } } ?: 0
+    }.getOrDefault(0)
 
     fun clearAppLog(c: Context) {
         appLogFile(c).delete()

@@ -154,6 +154,12 @@ while PebbleKit JS answered them as usual.
   can open it with `startAppOnTheWatch`. Messages from both go through the same
   AppMessage channel, so two senders must not interleave a slice
   (`BEGIN`…`END`); only one side should own slices at a time.
+- **The app watches, too (1.6.37).** Because it receives every message, the
+  app records what the watch reports even while PebbleKit JS serves (`WatchSeenStore`,
+  rules in `royal/.../settings/WatchSeen.kt`): SAVED (bytes, cutoff, max) and the
+  alert-fired entries (code 6) in LOG. It still only ACKs. This is a second,
+  independent check for Ready to sail's "Watch has this data" and "Alerts tested",
+  logged as `watch  [app] saw from the watch: ...` lines.
 - **The Android app is optional.** If it isn't installed, the Pebble app tries
   to bind it, fails, stays quiet (`required: false`) and leaves the replies to
   JS. So the watch works with or without it.

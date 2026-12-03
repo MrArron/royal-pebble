@@ -557,6 +557,95 @@ test('Test alerts is a switch, sent back only when flipped', function() {
   assert.strictEqual(script.indexOf("close('test')"), -1, 'no longer closes the page');
 });
 
+test('Free time: gaps of 30 minutes or more between timed items on one day, none at the edges (§12.5)', function() {
+  var d = '2027-03-07';
+  var at = function(h, m) { return h * 60 + m; };
+  // 10:00 for 60 min, then 11:15 (a 15 min gap, too short), then 13:00 for 45 min, then 15:00 with no length.
+  var gaps = config.findGaps([
+    {date: d, at: at(13, 0), minutes: 45},
+    {date: d, at: at(10, 0), minutes: 60},
+    {date: d, at: at(11, 15), minutes: 30},
+    {date: d, at: at(15, 0), minutes: 0},
+    {date: '2027-03-08', at: at(9, 0), minutes: 60}
+  ], 30);
+  assert.deepStrictEqual(gaps, [{date: d, from: at(11, 45), to: at(13, 0)}, {date: d, from: at(13, 45), to: at(15, 0)}]);
+  // An overlapping item keeps the earlier one's end: 10:00-12:00 then 10:30-11:00 then 12:30.
+  assert.deepStrictEqual(config.findGaps([{date: d, at: 600, minutes: 120}, {date: d, at: 630, minutes: 30},
+                                          {date: d, at: 750, minutes: 30}], 30), [{date: d, from: 720, to: 750}]);
+  // Untimed items are ignored; one item alone has no gap; back to back has none.
+  assert.deepStrictEqual(config.findGaps([{date: d, at: null, minutes: 0}, {date: d, at: 600, minutes: 60}], 30), []);
+  assert.deepStrictEqual(config.findGaps([{date: d, at: 600, minutes: 60}, {date: d, at: 660, minutes: 30}], 30), []);
+  // After-midnight items sit on the evening's date and its clock.
+  assert.deepStrictEqual(config.findGaps([{date: d, at: 1260, minutes: 60}, {date: d, at: 1500, minutes: 30}], 30),
+                         [{date: d, from: 1320, to: 1500}]);
+});
+
+test('Starred list: free rows between starred events, in the page (§12.5)', function() {
+  var state = {ships: [], cruise: null, status: {}, me: {}, api: royal.API, appKey: royal.APPKEY};
+  var html = config.buildPage(state, new Date(2027, 2, 6, 12, 0));
+  var script = pageScript(html);
+  new Function(script);
+  assert.ok(html.indexOf('function findGaps(') !== -1, 'gap rule embedded');
+  assert.ok(script.indexOf("gapRow(gapAt.shift())") !== -1, 'rows spliced in before the later event');
+  assert.ok(script.indexOf("' &middot; Free '") !== -1, 'row wording');
+  assert.ok(script.indexOf("evDay === 'starred' ? freeGaps() : []") !== -1, 'only under Starred');
+  assert.ok(html.indexOf('.gap{') !== -1, 'muted style');
+});
+
+test('Ready to sail extras: dining, ship clock, watch data, alerts, log, backup (§12.2)', function() {
+  var now = new Date(2027, 2, 6, 15, 12).getTime();
+  var base = {now: now, dining: 'Main Dining Room', clockNote: 'Ship stays on Eastern time',
+    clock: {offset: -300}, watch: {at: now - 60000, bytes: 5120, max: 60000, cutoff: -1, sailDate: '2027-03-06'},
+    sailDate: '2027-03-06', generated: now - 3600000, alert: {at: now - 120000, late: 2, opened: true},
+    log: {on: true, count: 42}, backupAt: now - 1000};
+  var all = config.readyMore(base);
+  assert.deepStrictEqual(all.map(function(c) { return c.title; }), ['Dining room set', 'Ship clock confirmed',
+    'Watch has this data', 'Alerts tested', 'Usage log on', 'Backup saved']);
+  assert.ok(all.every(function(c) { return c.ok; }));
+  assert.ok(all[1].text.indexOf('UTC-05:00') !== -1, 'phone offset shown');
+  assert.ok(all[2].text.indexOf('5120 of 60000 bytes') !== -1 && /nothing dropped/.test(all[2].text));
+  assert.ok(/2 s late, opened the app/.test(all[3].text));
+  var bad = config.readyMore({now: now, dining: ' ', clockNote: '', clock: {offset: -240}, watch: null,
+    sailDate: '2027-03-06', generated: now, alert: null, log: {on: false, count: 0}, backupAt: 0});
+  assert.deepStrictEqual(bad.map(function(c) { return c.title; }), ['Dining room not set', 'Ship clock not confirmed',
+    "Watch hasn't confirmed this data", 'Alerts not tested yet', 'Usage log off', 'No backup yet']);
+  assert.ok(bad.every(function(c) { return !c.ok; }));
+  assert.deepStrictEqual(bad.map(function(c) { return c.act; }), ['dining', 'clock', undefined, 'alerts', 'log', 'backup']);
+  assert.ok(/automatic time and time zone/.test(bad[1].text) && /UTC-04:00/.test(bad[1].text));
+  // The watch's report is older than the download, or for another sailing: not confirmed.
+  var old = Object.assign({}, base, {generated: now});
+  assert.strictEqual(config.readyMore(old)[2].title, "Watch hasn't confirmed this data");
+  var other = Object.assign({}, base, {watch: Object.assign({}, base.watch, {sailDate: '2027-04-01'})});
+  assert.strictEqual(config.readyMore(other)[2].title, "Watch hasn't confirmed this data");
+  // A full watch is reported as such, with the minute.
+  var full = Object.assign({}, base, {watch: Object.assign({}, base.watch, {cutoff: 5000})});
+  assert.strictEqual(config.readyMore(full)[2].title, 'Watch ran out of room');
+  assert.ok(/FULL from cruise minute 5000/.test(config.readyMore(full)[2].text));
+  // A phone clock jump in the last day outranks a confirmed note; it ages out after 24 hours.
+  var jump = Object.assign({}, base, {clock: {offset: -240, changedFrom: -300, changedAt: now - 3600000}});
+  var j = config.readyMore(jump)[1];
+  assert.strictEqual(j.title, 'Phone clock changed');
+  assert.ok(/from UTC-05:00 to UTC-04:00/.test(j.text) && !j.ok);
+  var aged = Object.assign({}, base, {clock: {offset: -240, changedFrom: -300, changedAt: now - 25 * 3600000}});
+  assert.strictEqual(config.readyMore(aged)[1].title, 'Ship clock confirmed');
+});
+
+test('Ready to sail card on the page: nine checks in order, jump buttons, backup sent back (§12.2)', function() {
+  var state = {ships: [], status: {}, me: {}, theme: 'light', reminderLead: 15,
+    cruise: {shipCode: 'HM', shipName: 'Harmony of the Seas', sailDate: '2027-03-06', days: 4, nights: 3,
+             published: true, events: 2, savedDays: 4, lastSync: 'today'},
+    dayLoad: [], maxEvents: 160, api: royal.API, appKey: royal.APPKEY};
+  var html = config.buildPage(state, new Date(2027, 2, 6, 12, 0));
+  var script = pageScript(html);
+  new Function(script);
+  assert.ok(html.indexOf('function readyMore(') !== -1, 'checks embedded');
+  assert.ok(script.indexOf('list.slice(0, 2).concat(more.slice(0, 2), list.slice(2), more.slice(2))') !== -1, 'order');
+  ['dining', 'clock', 'alerts', 'log', 'backup'].forEach(function(a) {
+    assert.ok(script.indexOf("act === '" + a + "'") !== -1, a + ' button');
+  });
+  assert.ok(script.indexOf('r.backupAt = backupAt;') !== -1, 'copy time returned');
+});
+
 var failed = 0;
 tests.forEach(function(t) {
   try {

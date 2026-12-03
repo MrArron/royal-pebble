@@ -20,7 +20,12 @@ class WatchListenerService : BasePebbleListenerService() {
         watch: WatchIdentifier,
     ): ReceiveResult {
         if (watchappUUID == WatchLink.APP_UUID) {
-            runCatching { WatchHost.received(this, watch, Dictionaries.fromPebble(data)) }
+            runCatching {
+                val dict = Dictionaries.fromPebble(data)
+                // The app's own redundant check of what the watch saved and fired; never changes the ACK.
+                runCatching { WatchSeenStore.observe(this, dict) }
+                WatchHost.received(this, watch, dict)
+            }
         }
         return ReceiveResult.Ack
     }

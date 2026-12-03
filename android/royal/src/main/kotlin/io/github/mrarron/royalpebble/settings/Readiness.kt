@@ -3,6 +3,11 @@ package io.github.mrarron.royalpebble.settings
 import io.github.mrarron.royalpebble.royal.parseJson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** The Cruise screen's backup paste and its Ready to sail checks (`bundle.js`, `config.js readyChecks`). */
 object Readiness {
@@ -52,7 +57,87 @@ object Readiness {
         }
     }
 
-    fun checks(bundle: JsonObject, settings: JsonObject, stars: Map<String, Boolean>, stateroom: String?): List<Check> {
+    /**
+     * What the app knows beyond the saved cruise, for the extra checks (same titles as the settings page's
+     * Ready to sail). Null or absent fields make that row "not yet"; the two Android-only booleans omit the row when null.
+     */
+    data class ReadyExtras(
+        val dining: String? = null,
+        val clockNote: String? = null,
+        val clock: ClockWatch.Seen? = null,
+        val nowMs: Long = System.currentTimeMillis(),
+        val zone: ZoneId = ZoneId.systemDefault(),
+        val saved: WatchSeen.Saved? = null,
+        val alert: WatchSeen.Alert? = null,
+        val logOn: Boolean = true,
+        val logLines: Int = 0,
+        val backup: BackupKit.Record? = null,
+        val notificationsOk: Boolean? = null,
+        val backgroundOk: Boolean? = null,
+    )
+
+    private fun whenText(ms: Long, zone: ZoneId): String =
+        DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.US).withZone(zone).format(Instant.ofEpochMilli(ms))
+
+    private fun clockOnly(ms: Long, zone: ZoneId): String =
+        DateTimeFormatter.ofPattern("h:mm a", Locale.US).withZone(zone).format(Instant.ofEpochMilli(ms))
+
+    private fun generatedMs(bundle: JsonObject): Long? =
+        bundle["generated"].str()?.let { g ->
+            runCatching { Instant.parse(g).toEpochMilli() }.getOrNull()
+                ?: runCatching { OffsetDateTime.parse(g).toInstant().toEpochMilli() }.getOrNull()
+        }
+
+    /** The extra rows (six, plus two Android-only ones) after the three basic ones. */
+    private fun extraChecks(bundle: JsonObject, x: ReadyExtras): List<Check> {
+        val list = ArrayList<Check>()
+        list += if (!x.dining.isNullOrBlank()) Check(true, "Dining room set", x.dining.trim())
+        else Check(false, "Dining room not set", "The watch shows it on My info. Set it on the Cabin screen.")
+        val moved = ClockWatch.movedRecently(x.clock, x.nowMs)
+        list += when {
+            moved -> Check(false, "Phone clock changed", "The phone moved from ${ClockWatch.format(x.clock!!.changedFromMin!!)} to " +
+                "${ClockWatch.format(x.clock.offsetMin)} at ${clockOnly(x.clock.changedAtMs!!, x.zone)}. Confirm ship time against a ship clock.")
+            !x.clockNote.isNullOrBlank() -> Check(true, "Ship clock confirmed",
+                x.clockNote.trim() + (x.clock?.let { " (phone on ${ClockWatch.format(it.offsetMin)})" } ?: ""))
+            else -> Check(false, "Ship clock not confirmed", "Alerts and the all-aboard countdown follow the phone's clock. " +
+                "Turn off automatic time and time zone on the phone, set it to ship time, and add a ship clock note on the Cabin screen.")
+        }
+        val sail = bundle["sailDate"].str()
+        val gen = generatedMs(bundle)
+        val s = x.saved
+        list += when {
+            s == null || (s.sailDate != null && s.sailDate != sail) || (gen != null && s.atMs < gen) ->
+                Check(false, "Watch hasn't confirmed this data", "Open Royal Pebble on the watch with this phone nearby.")
+            s.full -> Check(false, "Watch ran out of room", "Saved ${s.bytes} of ${s.max} bytes at ${whenText(s.atMs, x.zone)}, " +
+                "FULL from cruise minute ${s.cutoff}. Hide categories on the Filters screen.")
+            else -> Check(true, "Watch has this data", "Saved ${s.bytes} of ${s.max} bytes at ${whenText(s.atMs, x.zone)}, nothing dropped")
+        }
+        val a = x.alert
+        list += if (a != null) Check(true, "Alerts tested", "Last alert fired ${whenText(a.atMs, x.zone)}, ${a.late} s late, " +
+            "opened the app: ${if (a.opened) "yes" else "no"}")
+        else Check(false, "Alerts not tested yet", "Settings > Watch > Test alerts, then close Royal Pebble on the watch and wait.")
+        list += if (x.logOn) Check(true, "Usage log on", "${x.logLines} lines kept for the test log")
+        else Check(false, "Usage log off", "Turn it on, so a problem at sea can be read afterwards.")
+        val b = x.backup
+        val stale = b != null && gen != null && b.atMs < gen
+        list += when {
+            b == null -> Check(false, "No backup yet", "Settings > Watch and logs > Save reinstall kit.")
+            stale -> Check(false, "Backup out of date", "Saved ${whenText(b.atMs, x.zone)}, before the last download. Save the reinstall kit again.")
+            else -> Check(true, "Backup saved", "${whenText(b.atMs, x.zone)}: ${b.files.size} files, ${BackupKit.megabytes(b.totalBytes)}")
+        }
+        x.notificationsOk?.let {
+            list += if (it) Check(true, "Notifications allowed", "Alerts and price drops can show on the phone")
+            else Check(false, "Notifications blocked", "Allow notifications for Royal Pebble in the phone's app settings.")
+        }
+        x.backgroundOk?.let {
+            list += if (it) Check(true, "Runs in the background", "Battery use isn't restricted for Royal Pebble")
+            else Check(false, "Background use is restricted", "Set Royal Pebble's battery use to Unrestricted, so checks and alerts keep working.")
+        }
+        return list
+    }
+
+    fun checks(bundle: JsonObject, settings: JsonObject, stars: Map<String, Boolean>, stateroom: String?,
+               extras: ReadyExtras? = null): List<Check> {
         val days = CruiseData.itinerary(bundle)
         val events = CruiseData.events(bundle)
         val published = CruiseData.schedulePublished(bundle)
@@ -69,6 +154,7 @@ object Readiness {
         list += if (busiest != null && busiest.value > MAX_EVENTS) Check(false, "Too many events on ${busiest.key}",
             "${busiest.value} events; the watch keeps $MAX_EVENTS and drops the earliest. Hide categories on the Filters screen.")
         else Check(true, "Fits on the watch", if (busiest != null) "Busiest day ${busiest.value} of $MAX_EVENTS events" else "No events yet")
+        if (extras != null) list += extraChecks(bundle, extras)
         return list
     }
 }
