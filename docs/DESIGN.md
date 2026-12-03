@@ -464,6 +464,14 @@ Lists and Home don't show ages or tags; details is one press away.
   separately. On the settings page it's under FROM YOUR BOOKING with its venue
   instead of `Ashore`. Orders the schedule doesn't list stay booked orders,
   Ashore.
+- **Dining reservations** (a `pt_dining` order with a date and time: a specialty
+  dining package's reservations or a booking; 1.7.1): at the ship, not Ashore.
+  The title is the meal by start time (`Breakfast` before 10:30, `Lunch` before
+  16:00, else `Dinner`), the venue is Royal's name for it (`Samba Grill`), and
+  the deck lines, routes and "From" come from the ship map (an alias finds
+  `Samba Grill` at the Solarium Bistro). Starred and booked like a booked show,
+  with an alert and directions before it. The same reservation listed twice is
+  one. On the settings page: `Dinner at Samba Grill`.
 
 ## 8. Alerts
 
@@ -765,6 +773,7 @@ the behavior they produce is below.
 | `When do we leave?` / `What time do we sail?` | `TODAY` port, `DEPARTS`, `ALL ABOARD` (port local time too when it differs) |
 | `What's tomorrow?` / `Where are we tomorrow?` | `TOMORROW` port, `ARRIVES`, `ALL ABOARD` or `DEPARTS` |
 | `Where's my muster station?` (also `mustard`) | `MUSTER STATION`; Select routes there when it's on the map |
+| `Where is dinner?` / `When's lunch?` / `What time is my dinner reservation?` / `When is my Samba Grill reservation?` | the next dining reservation (login data, §7.7): `DINNER` venue, `TODAY` / `TOMORROW` / weekday and time, `THEN` the one after; Select routes to it. `No dinner reservation found` when none is left. A named venue with a reservation answers this way too (`Where is Samba Grill`); without one it's a place question |
 
 - **A location must be one spot:** a place, a big one-spot venue (Royal
   Promenade, Boardwalk, Central Park, Pool Deck) or a cabin. Restrooms, bars,

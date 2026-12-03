@@ -210,6 +210,83 @@ function musterCard(heard, ctx) {
           title: place.name, header: ''};
 }
 
+// "Where is dinner?", "When is lunch?", "What time is my Samba Grill
+// reservation?": the next upcoming dining reservation from login data (the
+// specialty dining package's or a booking), its venue and time, with a route
+// to it. `want`: {meal: 'Dinner' | 'Lunch' | 'Breakfast' | '', venue: a
+// reserved venue's name or ''}. Several in a day: the next one, then the one after.
+// "where is dinner", "when's my lunch", "what time is dinner tonight", "my dinner reservation".
+// Not "where is the Windjammer for lunch" (a place question).
+var DINING_Q = /\b(?:where|when|what time)(?:'?s| is| are| was)? (?:(?:my|our|the|tonight'?s|today'?s|tomorrow'?s) )?(dinner|supper|lunch|breakfast|brunch)\b|\b(?:what|which)(?:'?s| is) (?:my|our|the) (dinner|supper|lunch|breakfast|brunch)\b|\b(?:my|our) (dinner|supper|lunch|breakfast|brunch) (?:reservation|booking|time)\b/;
+var DINING_ASK = /\b(?:where|when|what time|which)\b|\bwhat(?:'s| is) (?:my|our|the)\b|\bhow do (?:i|we) get to\b|\b(?:take|get) (?:me|us) to\b/;
+var DINING_WORD = /\b(?:dining|reservations?|bookings?)\b/;
+
+function mealName(w) {
+  return w === 'supper' ? 'Dinner' : w === 'brunch' ? 'Lunch' : w.charAt(0).toUpperCase() + w.slice(1);
+}
+
+// What a question asks of the dining reservations, or null when it isn't one.
+// `list`: slice.diningList. Only a reserved venue's name or the words
+// "dining reservation" count without a meal; "where is Samba Grill" with no
+// reservation there is a place question.
+function diningWant(t, list) {
+  var q = DINING_Q.exec(t);
+  if (q) {
+    return {meal: mealName(q[1] || q[2] || q[3]), venue: ''};
+  }
+  var key = slice.titleKey(t);
+  var venue = '';
+  list.forEach(function(e) {
+    var k = slice.titleKey(e.venue);
+    if (k && (' ' + key + ' ').indexOf(' ' + k + ' ') !== -1 && e.venue.length > venue.length) {
+      venue = e.venue;
+    }
+  });
+  if (venue && DINING_ASK.test(t)) {
+    return {meal: '', venue: venue};
+  }
+  return list.length && DINING_WORD.test(t) && DINING_ASK.test(t) ? {meal: '', venue: ''} : null;
+}
+
+var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function dayWord(e, nowMin) {
+  var d = slice.cruiseDayIndex(e.start) - slice.cruiseDayIndex(nowMin);
+  if (d === 0 || d === 1) {
+    return d === 0 ? 'Today' : 'Tomorrow';
+  }
+  var p = e.date.split('-');
+  return WEEKDAYS[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] + ' ' + (+p[2]);
+}
+
+function diningCard(heard, want, ctx, state) {
+  var now = ctx.now || new Date();
+  var sailDays = slice.daysFromIso(ctx.bundle.sailDate);
+  var nowMin = slice.cruiseMinutes(sailDays, now);
+  var all = slice.diningList(ctx.bundle, ctx.settings, now).filter(function(e) { return !e.finished; });
+  var list = all.filter(function(e) {
+    return (!want.meal || e.meal === want.meal) && (!want.venue || e.venue === want.venue);
+  });
+  if (!list.length) {
+    var what = want.venue ? want.venue + ' reservation' : (want.meal ? want.meal.toLowerCase() : 'dining') + ' reservation';
+    return note(heard, [{label: '', value: 'No ' + what + ' found'}],
+                'Book it in the Royal app, then sync');
+  }
+  var e = list[0];
+  var rows = [heard, {label: e.meal.toUpperCase(), value: e.venue},
+              {label: dayWord(e, nowMin).toUpperCase(), value: clock(e.start, state)}];
+  var next = list[1] || all.filter(function(x) { return x !== e && x.start > e.start; })[0];
+  if (next) {
+    rows.push({label: 'THEN', value: next.meal + ' ' + clock(next.start, state) + ', ' + next.venue});
+  }
+  var ref = placeRef(e.mapName, ctx);
+  if (ref === -1) {
+    return {action: ACT_NONE, rows: rows, hint: 'Not on the map yet'};
+  }
+  return {action: ACT_ROUTE, ref: ref, rows: rows, hint: 'Select: route to ' + shortName(e.mapName, ctx),
+          title: e.mapName, header: ''};
+}
+
 // ctx with a start said in the question (`place`: {venue} | {cabin} | {mine}):
 // directory.js routes from it (routestart.js `from`).
 function withFrom(ctx, place) {
@@ -719,6 +796,9 @@ function fixedAnswer(t, heard, ctx, state) {
       p.intent === 'LOCATION_REFUSED' ? refusedCard(heard, p, ctx) : restroomCard(heard, ctx);
     log = 'restroom' + (card.rest ? ' from A=' + p.A_target + ' (' + p.A_how + ')' : card.start ? ' A=' + card.start.name : '') +
       (p.deck && !p.A ? ' deck ' + p.deck : '');
+  } else if (hasCruise && (p = diningWant(t, slice.diningList(ctx.bundle, ctx.settings, ctx.now)))) {
+    card = diningCard(heard, p, ctx, state);
+    log = 'dining' + (p.meal ? ' ' + p.meal.toLowerCase() : '') + (p.venue ? ' venue' : '');
   } else if (hasCruise && MUSTER.test(t)) {
     card = musterCard(heard, ctx);
     log = 'muster';
