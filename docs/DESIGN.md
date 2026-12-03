@@ -581,7 +581,9 @@ Top bar `My Info` in the gray band. Rows, top to bottom:
 5. `Ship directory` (§10.1).
 
 Up/Down pick a row (the undo row, the summary, Ship directory); Select opens
-it. The summary and Ship directory rows are plain Gothic 18 bold text, on the
+it. The page opens at the top (stateroom card). With nothing else selectable,
+Down scrolls to the Ship directory button and Up scrolls back (1.6.36; before,
+the page opened already scrolled and Up did nothing). The summary and Ship directory rows are plain Gothic 18 bold text, on the
 cursor's pill when selected.
 
 ## 10. Ship directory and Ship GPS

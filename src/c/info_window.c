@@ -9,7 +9,7 @@
 // (with deck and stairs), muster station, dining room, ship clock note, last sync, and the
 // way into the ship directory. Up and Down move the cursor between the undo
 // row, the summary and the directory, Select opens it (or undoes); the screen
-// scrolls up a little for the directory.
+// scrolls up a little for the directory (Down), and back to the top (Up).
 
 static Window *s_window;
 static Layer *s_top_bar;
@@ -17,6 +17,9 @@ static Layer *s_body;
 
 enum { ROW_ONBOARD, ROW_SUMMARY, ROW_DIRECTORY };
 static int s_cursor;
+// The page is scrolled down to the directory button (Down from the last row,
+// Up goes back). Only matters while the cursor is on the directory.
+static bool s_scrolled;
 #define SUMMARY_ROW_HEIGHT 32
 #define ONBOARD_ROW_HEIGHT 58
 #define ROW_HEIGHT 40
@@ -147,7 +150,7 @@ static void body_update_proc(Layer *layer, GContext *ctx) {
   // row) below the rows above.
   int top = onboard ? ONBOARD_ROW_HEIGHT : 0;
   int content = 194 + CARD_ROW_HEIGHT + top + (summary ? SUMMARY_ROW_HEIGHT : 0);
-  int scroll = s_cursor == ROW_DIRECTORY && content > b.size.h ? content - b.size.h : 0;
+  int scroll = s_cursor == ROW_DIRECTORY && s_scrolled && content > b.size.h ? content - b.size.h : 0;
 #if defined(PBL_ROUND)
   if (scroll) {
     // Whole rows only, so no label is cut under the top bar.
@@ -197,6 +200,11 @@ static void select_click(ClickRecognizerRef recognizer, void *context) {
 
 static void move_click(ClickRecognizerRef recognizer, void *context) {
   int step = click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP ? -1 : 1;
+  // Rows that aren't there (not on board, no summary) are skipped; the cursor
+  // may still point at one until the body is first drawn.
+  while (s_cursor < ROW_DIRECTORY && !row_available(s_cursor)) {
+    s_cursor++;
+  }
   int cursor = s_cursor + step;
   while (cursor >= ROW_ONBOARD && cursor <= ROW_DIRECTORY && !row_available(cursor)) {
     cursor += step;
@@ -204,7 +212,16 @@ static void move_click(ClickRecognizerRef recognizer, void *context) {
   if (cursor >= ROW_ONBOARD && cursor <= ROW_DIRECTORY) {
     usage_move(s_cursor, cursor);
     s_cursor = cursor;
+    s_scrolled = cursor == ROW_DIRECTORY;
     layer_mark_dirty(s_body);
+  } else if (s_cursor == ROW_DIRECTORY) {
+    // Nothing selectable beyond the directory button: Down and Up scroll the
+    // page between its top (the stateroom card) and the button.
+    bool scrolled = step > 0;
+    if (scrolled != s_scrolled) {
+      s_scrolled = scrolled;
+      layer_mark_dirty(s_body);
+    }
   }
 }
 
@@ -249,6 +266,7 @@ static void window_appear(Window *window) { usage_screen(SCREEN_INFO, 0); }
 
 void info_window_push(void) {
   s_cursor = ROW_ONBOARD;
+  s_scrolled = false;
   s_window = window_create();
   window_set_click_config_provider(s_window, click_config);
   window_set_window_handlers(s_window, (WindowHandlers){
