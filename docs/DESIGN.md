@@ -465,7 +465,7 @@ Lists and Home don't show ages or tags; details is one press away.
   instead of `Ashore`. Orders the schedule doesn't list stay booked orders,
   Ashore.
 - **Dining reservations** (a `pt_dining` order with a date and time: a specialty
-  dining package's reservations or a booking; 1.7.1): at the ship, not Ashore.
+  dining package's reservations or a booking; 1.7.0): at the ship, not Ashore.
   The title is the meal by start time (`Breakfast` before 10:30, `Lunch` before
   16:00, else `Dinner`), the venue is Royal's name for it (`Samba Grill`), and
   the deck lines, routes and "From" come from the ship map (an alias finds
