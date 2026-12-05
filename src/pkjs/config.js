@@ -2156,7 +2156,7 @@ function pageMain(S, V, CL, SH) {
       }
     });
     orders.forEach(function(o) {
-      if (o.time && !isFinished(o.date, o.time, o.minutes)) {
+      if (o.time && !isStarred(o.key) && !isFinished(o.date, o.time, o.minutes)) {
         items.push({date: o.date, at: atMinutes(o.date, o.time), minutes: o.minutes || 0});
       }
     });
@@ -2384,7 +2384,9 @@ function pageMain(S, V, CL, SH) {
   // view, under Starred and in search results.
   var orders = S.orders || [];
 
+  // An order's automatic star is off while its off mark (slice.js orderKey) is on.
   function orderRow(o, withDate) {
+    var off = isStarred(o.key);
     var start = dayMinutes(o.time);
     var line = [withDate ? dayLabel(o.date) : '',
                 o.meetBefore ? 'Meet ' + shortClock(hhmm((start - o.meetBefore + 1440) % 1440)) : '',
@@ -2394,7 +2396,11 @@ function pageMain(S, V, CL, SH) {
       esc(o.title) + '</b>' + (line.some(Boolean) ? '<span class="muted">' +
       line.filter(Boolean).map(esc).join(' &middot; ') + '</span>' : '') +
       '<span class="muted">' + (o.venue ? esc(o.venue) : 'Ashore &middot; ' + esc(o.port)) + '</span>' +
-      '<span class="bchip">' + CHECK_SVG + 'Booked &middot; &starf; on the watch</span></span></div>';
+      '<span class="bchip">' + CHECK_SVG + 'In your booking at last sync' +
+      (o.seen ? ' (' + esc(dayLabel(o.seen.slice(0, 10))) + ')' : '') + '</span>' +
+      (off ? '<span class="muted">Not starred. Not on the watch.</span>' : '<span class="muted">Starred on the watch</span>') +
+      '<button class="textbtn" data-act="ostar" data-key="' + esc(o.key) + '" aria-pressed="' + String(!off) + '">' +
+      (off ? 'Star it again' : 'Unstar') + '</button></span></div>';
   }
 
   // While searching, orders are in the results under their day (§12.5).
@@ -2409,8 +2415,22 @@ function pageMain(S, V, CL, SH) {
     var withDate = evDates.indexOf(evDay) === -1;
     $('evOrders').innerHTML = '<div class="fyb"><div class="mine-head"><small>FROM YOUR BOOKING</small></div>' +
       list.map(function(o) { return orderRow(o, withDate); }).join('') +
-      '<p class="note">From the sync tool with login. Change it in the Royal app.</p></div>';
+      '<p class="note">Starred automatically from your booking. Unstarring keeps it off after later downloads. ' +
+      'Change the booking itself in the Royal app.</p></div>';
   }
+
+  $('evOrders').addEventListener('click', function(ev) {
+    var b = ev.target.closest('[data-act=ostar]');
+    if (!b) {
+      return;
+    }
+    var key = b.getAttribute('data-key');
+    setMark(key, !isStarred(key));
+    renderOrders();
+    countToReserve();
+    updateClashes();
+    renderEvDays();
+  });
 
   // ---- Booked activities and excursions: paid classes and experiences (escape room,
   // FlowRider lessons, tastings) come as many sessions each. Only the ones
@@ -3753,7 +3773,7 @@ function pageMain(S, V, CL, SH) {
   function myPlan() {
     var stars = {};
     Object.keys(savedStars).concat(Object.keys(starChanges)).forEach(function(k) {
-      if (isStarred(k)) {
+      if (isStarred(k) && k.slice(0, 2) !== 'U|') {
         stars[k] = true;
       }
     });

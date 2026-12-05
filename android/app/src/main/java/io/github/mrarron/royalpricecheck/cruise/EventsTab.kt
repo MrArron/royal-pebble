@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -116,14 +117,24 @@ fun EventsTab(vm: CruiseViewModel) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("FROM YOUR BOOKING", style = MaterialTheme.typography.labelMedium)
                         res.forEach { r ->
+                            val off = r.offKey?.let { stars[it] == true } == true
                             Text(r.title, style = MaterialTheme.typography.titleSmall)
                             Text(listOfNotNull(
                                 r.meet?.let { "Meet ${shortClock(it)}" } ?: r.time?.let { shortClock(it) },
                                 r.end?.let { "ends ${shortClock(it)}" },
                                 "${r.guests} ${if (r.guests == 1) "guest" else "guests"}",
                             ).joinToString(" · "))
+                            Text("In your booking at last sync" + (r.seenAt?.take(10)?.takeIf { it.length == 10 }?.let { " ($it)" } ?: ""))
+                            r.offKey?.let { k ->
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(if (off) "Not starred. Not on the watch." else "★ Starred on the watch", Modifier.weight(1f))
+                                    TextButton({ vm.edit(if (off) "booked star turned back on" else "booked star turned off") { setStar(k, !off) } }) {
+                                        Text(if (off) "Star it again" else "Unstar")
+                                    }
+                                }
+                            }
                         }
-                        Note("From your booking. Change it in the Royal app.")
+                        Note("Starred automatically from your booking. Unstarring keeps it off after later downloads. Change the booking itself in the Royal app.")
                     }
                 }
             }

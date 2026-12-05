@@ -449,7 +449,14 @@ Lists and Home don't show ages or tags; details is one press away.
   `Meet 8:45a · 2 guests` and `✓ Booked` (sea accent). The star is locked:
   Hold Select and Select do nothing and the hint reads `From your booking`.
   They count as starred in summaries and clashes, but never in "to reserve",
-  and get no tags.
+  and get no tags. Since 1.7.2 the star is only locked on the watch: on the
+  phone (the settings page's or the app's FROM YOUR BOOKING card) the owner
+  can **Unstar** a booked item. That is kept as an off mark in the stars
+  (`U|title|date|time|`, `slice.js orderKey`), so later downloads leave it off
+  while the booking is still listed; **Star it again** clears it. An unstarred
+  booked show or class is an ordinary schedule event again (filters apply, it
+  can be starred on the watch); an unstarred excursion or dining reservation
+  isn't sent to the watch.
 - **Picked excursions** (chosen on the settings page, §12.5): an ordinary
   starred, reserved event at the day's port, Ashore, with `Meet 9:00a`; the
   user can unstar it. Sea-day "excursions" (ship tours, venue "Cruising")
@@ -1140,7 +1147,11 @@ period is 60 minutes today. Make it longer if you like.`
   get reminders like starred events.
 - **FROM YOUR BOOKING:** read-only card of booked orders at the top of their
   day (`Meet 8:45a · ends 11:30a · 2 guests`, `✓ Booked · ★ on the watch`;
-  `From your booking. Change it in the Royal app.`).
+  `From your booking. Change it in the Royal app.`). Since 1.7.2 each item says
+  `In your booking at last sync (date)` (the time of the last download with
+  login, `mine.seenAt`, written when a bundle with `mine` is saved), shows
+  `Starred on the watch` or `Not starred. Not on the watch.`, and has
+  **Unstar** / **Star it again**.
 - **Booked activities and excursions:** paid classes and shore excursions,
   one card per day and kind (`DAY 4 · NASSAU · SHORE EXCURSIONS`, `DAY 3 · SEA
   DAY · TOURS`). Each session has **Pick** (`✓ Picked`), which stars it and

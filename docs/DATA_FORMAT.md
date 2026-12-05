@@ -159,6 +159,10 @@ text. One compact JSON object, ASCII only.
   unverified, is in `docs/ROYAL_LOGIN_DATA.md`. A new bundle for the same ship
   and sail date without `mine` (a phone download) keeps the saved bundle's
   `mine`; one with its own `mine` replaces it.
+  - `seenAt` (since 1.7.2): not written by the producers. The phone companion
+    and the Android app add it when they save a bundle that has its own `mine`
+    (its `generated` time), so a booked item can say when it was last in the
+    booking; login data kept from an earlier download keeps its own `seenAt`.
   - `stateroom` is `null` until a cabin is assigned (Royal lists guarantee
     bookings as "GTY"); consumers also treat a value without digits as unassigned.
   - `deck`, `muster`: the booking's deck number and muster station as Royal

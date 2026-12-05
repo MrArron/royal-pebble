@@ -737,7 +737,7 @@ function pageState(ships) {
     testAlerts: testAlertsOn(),
     personal: settings.personal || [],
     // Booked excursions and other timed orders from login data (read-only).
-    orders: bundle ? slice.bookedList(bundle, settings) : [],
+    orders: bundle ? slice.bookedList(bundle, settings, load(STORE_STARS, {})) : [],
     // For Cruise > Ship venues: the built-in table and the owner's edits for
     // this ship (kept per ship code, so they survive re-downloads).
     venues: bundle && bundle.ship && bundle.ship.code ? {
@@ -863,6 +863,8 @@ function useBundle(bundle, how) {
   var old = load(STORE_BUNDLE, null);
   var sameSailing = bundleLib.sameSailing(old, bundle);
   // A phone download has no login data; keep the old bundle's for the same sailing.
+  // Login data from this download notes when it came ("In your booking at last sync").
+  slice.stampMine(bundle);
   var keptMine = bundleLib.keepMine(old, bundle);
   var settings = load(STORE_SETTINGS, {});
   var r = slice.reconcileStars(old, bundle, load(STORE_STARS, {}), settings, new Date(),
@@ -899,8 +901,9 @@ function useBundle(bundle, how) {
             Math.round(text.length / 1024) + ' KB, ' + r.changes.length + ' starred events moved or cancelled' +
             (keptMine ? ', login data kept' : ''));
   if (bundle.mine) {
-    var bk = slice.bookedSummary(bundle, settings);
+    var bk = slice.bookedSummary(bundle, settings, load(STORE_STARS, {}));
     usage.add('booked', bk.orders + ' timed bookings, ' + bk.matched + ' matched schedule events (starred, booked), ' +
+              bk.unstarred + ' unstarred by you (stay off after a download), ' +
               bk.own + ' shown as bookings (' + bk.dining + ' dining reservations at their venues)' + (bk.unmatched.length ? '; shows and classes not in the schedule: ' +
               bk.unmatched.join(', ') : ''));
   }
@@ -981,6 +984,11 @@ function settingsClosed(text) {
   // stay; if the watch changed the same star after the page did, the watch wins.
   if (r.stars && load(STORE_BUNDLE, null)) {
     Object.keys(r.stars).forEach(function(key) {
+      if (slice.isUnstarKey(key)) {
+        // A booked item's automatic star, off (r.stars true) or back on. Count only, no title.
+        usage.add('star', 'booked item\'s star ' + (r.stars[key] ? 'turned off' : 'turned back on') + ' on the phone');
+        return;
+      }
       usage.add('star', (slice.isReservedKey(key) ? (r.stars[key] ? 'marked' : 'unmarked') :
                          (r.stars[key] ? 'starred' : 'unstarred')) + ' on the phone: ' + starText(key));
     });

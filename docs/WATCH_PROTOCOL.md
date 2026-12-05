@@ -264,7 +264,7 @@ itself in an embedded QuickJS (Zipline), so the two can't drift.
   lines also have `schedule` (the background schedule refresh: done with the
   download summary, skipped with the reason, or FAILED), and after any app
   download `stars` and `booked` (`N timed bookings, M matched schedule events
-  (starred, booked), K shown as bookings (D dining reservations at their
+  (starred, booked), U unstarred by you (since 1.7.2), K shown as bookings (D dining reservations at their
   venues)`, plus the titles of shows and
   classes not in the schedule); `index.js useBundle` writes the same
   `booked` line to the usage log after a login download. The app passes
