@@ -10,7 +10,7 @@ import java.text.Normalizer
 /**
  * The pure parts of src/pkjs/royal.js: turning Royal's replies into the cruise
  * data bundle (docs/DATA_FORMAT.md, v1). Function for function the same as the
- * JS (and tools/cruise-sync/cruise_sync.py); where the two references differ,
+ * JS (and tools/dev/cruise_sync.py); where the two references differ,
  * this follows the JS, because the JS is what it replaces on the phone.
  * Keep all three in step: the shared fixtures in test/fixtures/ check them.
  */

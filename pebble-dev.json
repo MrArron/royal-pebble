@@ -19,7 +19,7 @@
   },
   "emulatorTZ": "Etc/GMT+4",
   "jsTests": "test/pkjs/*.test.js",
-  "otherTests": ["python3 tools/cruise-sync/test_cruise_sync.py"],
+  "otherTests": ["python3 tools/dev/test_cruise_sync.py"],
   "version": {
     "scheme": "1.X.Y: X = v1.1 phase in progress, Y counts app-changing PRs within it; a new phase sets X and resets Y to 0; docs-only PRs leave it alone.",
     "files": [

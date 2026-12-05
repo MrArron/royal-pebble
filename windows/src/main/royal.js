@@ -298,6 +298,7 @@ const PRODUCTS_QUERY = `query WebProductsByCategory($category: String!, $passeng
 function createClient({http, gapMs = 1200, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = () => {}}) {
   let last = 0;
   let chain = Promise.resolve();
+  let cruiseBusy = false;
 
   // Requests run strictly one after another, at least `gapMs` apart.
   function request(url, opts) {
@@ -419,6 +420,54 @@ function createClient({http, gapMs = 1200, sleep = (ms) => new Promise((r) => se
       return parseCabinPrices(text);
     },
 
+    // The cruise data bundle for the watch and the phone apps (docs/DATA_FORMAT.md):
+    // itinerary and activity schedule, plus, with `auth` (a sign-in from
+    // signIn), the signed-in booking (`mine`). It is the shared client's own
+    // download (src/pkjs/royal.js), the same one the phone's Download runs, so
+    // the bundle is the one the old sync tool (tools/cruise-sync) wrote.
+    // Resolves {bundle, summary, mineError, mineSummary}; `mineError` is set
+    // when the sailing downloaded but the booking details did not.
+    cruiseData(ship, sailDate, auth) {
+      if (cruiseBusy) {
+        return Promise.reject(new RoyalError('A cruise data download is already running.'));
+      }
+      cruiseBusy = true;
+      const before = global.XMLHttpRequest;
+      global.XMLHttpRequest = Xhr;  // the shared client's later pages need it too
+      const done = () => {
+        global.XMLHttpRequest = before;
+        cruiseBusy = false;
+      };
+      const noTool = (text) => String(text).replace(/ ?(Try the backup tool|Use the Windows sync tool instead)\./, '.');
+      return new Promise((resolve, reject) => {
+        pk.download({code: ship.code, name: ship.name}, sailDate, (err, bundle) => {
+          if (err) {
+            done();
+            reject(new RoyalError(noTool(err)));
+            return;
+          }
+          const result = (mineError, mine) => {
+            done();
+            if (mine) {
+              bundle.mine = mine;
+            }
+            resolve({
+              bundle,
+              summary: pk.scheduleSummary(bundle.schedule),
+              mineError: mineError ? noTool(mineError) : '',
+              mineSummary: mine ? pk.mineSummary(mine) : ''
+            });
+          };
+          if (!auth) {
+            result('', null);
+            return;
+          }
+          pk.fetchMine(auth.headers, ship.code, date8Of(sailDate), bundle.schedule,
+            (err2, mine) => (err2 ? result(String(err2), null) : result('', mine)));
+        });
+      });
+    },
+
     // Signs in with the shared client (src/pkjs/royal.js login): one request,
     // never retried. Resolves {headers, accountId, expiresAtMs}.
     signIn(email, password) {
@@ -508,7 +557,20 @@ function createClient({http, gapMs = 1200, sleep = (ms) => new Promise((r) => se
   };
 }
 
+// The bundle as text for a file or the clipboard: compact and ASCII-only, as
+// cruise_sync.py wrote it (json.dumps with separators and ensure_ascii).
+function bundleText(bundle) {
+  return JSON.stringify(bundle).replace(/[\u007f-\uffff]/g,
+    (c) => '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4));
+}
+
+// 'cruise-watch-HM-20270306.json', the sync tool's file name.
+function bundleFileName(shipCode, sailDate) {
+  return `cruise-watch-${shipCode}-${date8Of(sailDate)}.json`;
+}
+
 module.exports = {
+  bundleText, bundleFileName,
   API, WEB, APPKEY, CATEGORIES, RoyalError, ERR_NO_BOOKING, categoryOfType,
   clean, titleCase, isoDate, date8Of, parseMoney, extractJsonArray, expiresAtMs,
   parseShips, parseSailings, parsePorts, parseCabinPrices, parsePage, pickBooking,

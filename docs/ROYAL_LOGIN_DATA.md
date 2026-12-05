@@ -1,6 +1,6 @@
 # What a Royal Caribbean login can see
 
-Findings from running `tools/cruise-sync/explore_account.py` against the owner's
+Findings from running `tools/dev/explore_account.py` against the owner's
 account in September 2026 (one upcoming Harmony sailing, three
 purchases: a beverage package, an arcade credit and a shore excursion). The
 explorer calls each endpoint below once and writes a values-free shape report.

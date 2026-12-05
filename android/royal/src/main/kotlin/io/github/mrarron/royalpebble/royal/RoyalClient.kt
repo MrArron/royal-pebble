@@ -57,7 +57,7 @@ data class CatalogResult(
 
 /**
  * Royal Caribbean's web endpoints, ported from the network parts of
- * src/pkjs/royal.js. tools/cruise-sync/cruise_sync.py is the reference for the
+ * src/pkjs/royal.js. tools/dev/cruise_sync.py is the reference for the
  * headers and every request. These are unofficial endpoints: requests are
  * sequential and minimal (one itinerary call and a few schedule pages per
  * download, plus a sign-in and the booking calls with login), never polled.

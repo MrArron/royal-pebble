@@ -1,6 +1,6 @@
 """Offline tests for cruise_sync.py (no network).
 
-Run: py tools/cruise-sync/test_cruise_sync.py   (or python3 on Linux/WSL)
+Run: py tools/dev/test_cruise_sync.py   (or python3 on Linux/WSL)
 
 Logged-in replies (test/fixtures/login-HM-sample.json) are trimmed copies of
 the shapes Royal returned in September 2026 (docs/ROYAL_LOGIN_DATA.md), with

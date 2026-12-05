@@ -61,9 +61,11 @@ detail lives in the files this one points to; when they disagree, they win.
 - **Windows price watch** (`windows/`, `windows/README.md`): an Electron app
   for cabin fare and Cruise Planner price watches. It loads `src/pkjs/royal.js`
   (a copy goes into the packaged app at build), so a change there reaches it
-  too.
-- **Windows sync tool** (`tools/cruise-sync/`): the reference for every Royal
-  request and the backup path. Three producers make the same bundle
+  too. Its **Cruise data** tab downloads the bundle (itinerary, schedule and,
+  signed in, the booking) with that same code: it replaces the sync tool below.
+- **Windows sync tool** (`tools/cruise-sync/`, being retired: the Windows app's
+  Cruise data tab does its job; it goes once that is confirmed on a real
+  sailing): the reference for every Royal request and the backup path. Three producers make the same bundle
   (`royal.js`, `cruise_sync.py`, `android/royal/`); `test/fixtures/` keeps
   them equal (`DATA_FORMAT.md`).
 
@@ -113,7 +115,7 @@ build: `STORE_READINESS.md` §7.
 | Suite | Runs where | Command |
 |---|---|---|
 | Phone companion (Node) | Anywhere with Node, also a cloud session; not in CI | `for t in test/pkjs/*.test.js; do node $t; done` |
-| Sync tool | Anywhere with Python; not in CI | `python3 tools/cruise-sync/test_cruise_sync.py` |
+| Sync tool | Anywhere with Python; not in CI | `python3 tools/dev/test_cruise_sync.py` |
 | Windows price watch (Node) | Anywhere with Node; CI (Windows app workflow) | `cd windows && npm ci && npm test` |
 | Android bridge (Python) | CI (Android app workflow) | `cd android && python -m pytest tests` |
 | Android Kotlin | CI; `:royal`/`:watch` also locally (Java 21) | `./gradlew :royal:test :watch:test testDebugUnitTest` |

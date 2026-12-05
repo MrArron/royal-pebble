@@ -5,7 +5,7 @@ cruise-watch-*.json
 royal-pebble-log-*.txt
 royal-pebble-map-notes-*
 
-# Account explorer output (tools/cruise-sync/explore_account.py): personal data
+# Account explorer output (tools/dev/explore_account.py): personal data
 royal-pebble-explore-*/
 
 # Royal login for probes lives outside the repo (docs/PROBE_CREDENTIALS.md); belt and braces

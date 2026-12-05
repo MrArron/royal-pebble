@@ -41,7 +41,7 @@ reports. Claude never opens the file and never needs to see the values.
 4. Check it, without showing anything secret:
 
    ```powershell
-   py tools\cruise-sync\royal_creds.py --check
+   py tools\dev\royal_creds.py --check
    ```
 
    It prints `READY` or says what is wrong. It never prints the values.
@@ -72,7 +72,7 @@ refused.
 ## In a new probe script
 
 ```python
-sys.path.insert(0, r"<repo>\tools\cruise-sync")
+sys.path.insert(0, r"<repo>\tools\dev")
 import royal_creds as rc
 login = rc.load_login()   # raises CredsError with no values in the message
 rc.guard()                # mask stdout/stderr, fail loudly on a leak
@@ -83,4 +83,4 @@ rc.require_clean([out_dir])   # before finishing
 If the password is ever exposed (shared output, a commit), change it on
 royalcaribbean.com and update the file.
 
-Tests: `py tools/cruise-sync/test_royal_creds.py` (made-up values only).
+Tests: `py tools/dev/test_royal_creds.py` (made-up values only).

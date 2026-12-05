@@ -62,7 +62,7 @@ the window's bundled licenses to `app.js.LEGAL.txt` inside the app.
 
 | Item | Use | License |
 |---|---|---|
-| `tools/cruise-sync/` | Python standard library only; endpoints from CheckRoyalCaribbeanPrice | MIT (jdeath notice in `LICENSE`) |
+| `tools/dev/`, `tools/cruise-sync/` | Python standard library only; endpoints from CheckRoyalCaribbeanPrice | MIT (jdeath notice in `LICENSE`) |
 | `tools/quickjs-probe/`: `quickjs-emscripten`, `@jitl/quickjs-ng-wasmfile-release-sync` | Phase 0 check | MIT |
 | `tools/shipmap/`, `tools/mockups/`, `tools/store/`: Playwright (Chromium), Pillow | Rendering deck plans, mockups and store art | Apache-2.0; MIT-CMU (HPND) |
 | DejaVu Sans (system font, used by `tools/store/icon_c.js` to draw the banner text) | Text in `store/art/banner-720x320.png` | Bitstream Vera / DejaVu license (free to use, embed and modify) |

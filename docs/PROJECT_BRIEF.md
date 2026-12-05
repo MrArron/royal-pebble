@@ -76,8 +76,11 @@ direction.
   notifications, on the shared `src/pkjs/royal.js`, the Android app's Cruise
   Planner query and price watch rules, and an optional Royal login kept like
   the Android app's (memory, or encrypted with Windows DPAPI when remembered).
-  Its installer comes from the Windows app workflow.
-- **Windows sync tool** (`tools/cruise-sync/`, Python): the reference
+  Its installer comes from the Windows app workflow. Its **Cruise data** tab
+  downloads the cruise data bundle (with the booking when signed in; copy or
+  save) with the shared `royal.js`, which replaces the sync tool below.
+- **Windows sync tool** (`tools/cruise-sync/`, Python, being retired once the
+  Windows app's Cruise data tab is confirmed on a real sailing): the reference
   implementation of every Royal request and the backup data path. Its output
   is pasted into the settings page (or the app's Trip screen).
 - **Build tools** (PC only): `tools/shipmap/` (ship map data), `tools/voice/`
@@ -521,7 +524,7 @@ Git history has the detail; one line per stretch:
 ## Testing
 
 Schedules exist only for sailings about two weeks out, so develop against any
-Harmony sailing in that window (`py tools/cruise-sync/cruise_sync.py --ship HM`,
+Harmony sailing in that window (`py tools/dev/cruise_sync.py --ship HM`,
 pick the nearest date) or the built-in demo data. Re-test with the owner's
 sailing once its schedule appears (the freeze, `PLAN.md`). Commands, emulator
 tips and test files: `CLAUDE.md`.
