@@ -1,6 +1,6 @@
 # Cruise data bundle — format v1
 
-Produced by the phone companion's Download, by `tools/cruise-sync/cruise_sync.py`
+Produced by the phone companion's Download, by `tools/dev/cruise_sync.py`
 (the reference implementation) and by the Android app's Trip screen
 (`android/royal/`, a Kotlin port of `royal.js` checked against the same fixtures in
 `test/fixtures/`). The settings page's paste-in backup, and the app's, accept the same

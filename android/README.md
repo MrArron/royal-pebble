@@ -210,7 +210,7 @@ Plain Kotlin, no Android, so `./gradlew :royal:test` runs offline on any JVM.
 
 - `RoyalParse` / `RoyalClient`: the parsing and every request of `src/pkjs/royal.js` (ships,
   sail dates, itinerary, schedule pages, sign-in, booking, voyage, order history, catalog
-  times). `tools/cruise-sync/cruise_sync.py` is the reference for headers and retries: browser
+  times). `tools/dev/cruise_sync.py` is the reference for headers and retries: browser
   user agent on every call, up to 3 tries with 2 s and 4 s pauses for network trouble and 5xx
   on GETs, never for 4xx or the sign-in. Error texts are the JS's fixed wording.
 - `CruiseStore`: the sailing (bundle, with the booking's `mine`), stars and reserved marks,

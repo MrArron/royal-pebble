@@ -115,7 +115,7 @@ build: `STORE_READINESS.md` §7.
 | Suite | Runs where | Command |
 |---|---|---|
 | Phone companion (Node) | Anywhere with Node, also a cloud session; not in CI | `for t in test/pkjs/*.test.js; do node $t; done` |
-| Sync tool | Anywhere with Python; not in CI | `python3 tools/cruise-sync/test_cruise_sync.py` |
+| Sync tool | Anywhere with Python; not in CI | `python3 tools/dev/test_cruise_sync.py` |
 | Windows price watch (Node) | Anywhere with Node; CI (Windows app workflow) | `cd windows && npm ci && npm test` |
 | Android bridge (Python) | CI (Android app workflow) | `cd android && python -m pytest tests` |
 | Android Kotlin | CI; `:royal`/`:watch` also locally (Java 21) | `./gradlew :royal:test :watch:test testDebugUnitTest` |

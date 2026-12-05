@@ -264,7 +264,7 @@ with `From Royal` (default when the bundle has dining data), `8:00p` to
 skip 18-C.**
 
 **Gate G1** (before P3): re-pull a Harmony sailing about two weeks out with
-`py tools/cruise-sync/cruise_sync.py --ship HM --dump-products`, once when its
+`py tools/dev/cruise_sync.py --ship HM --dump-products`, once when its
 schedule first appears and once the day before it sails. Check: do early My
 Time Dining slots appear well before sailing; is the last slot the same every
 night and in both pulls; is there a dining row on embark and debark days; does
@@ -317,7 +317,7 @@ Bug fixes only; no new features.
 - **Re-sync with the published schedule** of the owner's sailing (phone
   Download, and the Advanced download for the booking); fills the real dining
   slots if Phase 6 P3 is in.
-- **Main dining room:** re-run `tools/cruise-sync/explore_account.py` once the
+- **Main dining room:** re-run `tools/dev/explore_account.py` once the
   booking shows a dining assignment and look for it in `profileBookings` and
   the voyage data (`ROYAL_LOGIN_DATA.md`). If it's there, add it to `mine` in
   both producers and let the Advanced download fill the Me tab (`From

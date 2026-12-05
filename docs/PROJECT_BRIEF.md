@@ -524,7 +524,7 @@ Git history has the detail; one line per stretch:
 ## Testing
 
 Schedules exist only for sailings about two weeks out, so develop against any
-Harmony sailing in that window (`py tools/cruise-sync/cruise_sync.py --ship HM`,
+Harmony sailing in that window (`py tools/dev/cruise_sync.py --ship HM`,
 pick the nearest date) or the built-in demo data. Re-test with the owner's
 sailing once its schedule appears (the freeze, `PLAN.md`). Commands, emulator
 tips and test files: `CLAUDE.md`.

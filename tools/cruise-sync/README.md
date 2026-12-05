@@ -4,8 +4,7 @@
 > (pick the sailing, **Cruise data** tab: download, include your booking,
 > copy or save), with no Python to install. See [windows/README.md](../../windows/README.md).
 > This tool stays until the Windows app's download is confirmed on a real
-> sailing, then it goes. Developer scripts (`--dump-products`,
-> `explore_account.py`) are not part of the Windows app.
+> sailing, then it goes. The developer probes now live in [tools/dev](../dev/README.md).
 
 A small backup tool for the Royal Pebble watch app. It downloads your sailing's
 itinerary and activity schedule from Royal Caribbean and saves them as one block of
@@ -76,43 +75,10 @@ don't store your password in any file you share.
 
 For repeat runs (and for probes run by Claude) keep the login in one private file outside the repo and pass `--creds FILE`, or just create `%USERPROFILE%\.royal-pebble\creds.json`. The tools read it without printing it, mask it in output and stop with an error if it ever shows up. Setup: [docs/PROBE_CREDENTIALS.md](../../docs/PROBE_CREDENTIALS.md).
 
-### Explore what a login can see (test tool)
-
-Double-click **`explore-account.bat`** (or run `py explore_account.py --ship HM
---date YYYY-MM-DD`). Copy this folder somewhere outside the git repository first,
-since the output holds personal data. It logs in the same way, then calls each
-known Royal Caribbean account endpoint once (profile, loyalty, bookings, sailing
-details, onboard credit, promotions, order history and each order's details, and
-the product page of each thing you bought) and saves a
-`royal-pebble-explore-<time>` folder:
-
-- `report.txt` lists each endpoint's status and the *shape* of its reply: field
-  names, types, list sizes and date/time formats with digits shown as `9`, plus a
-  summary of every date/time field found. It holds no names, numbers or IDs, so
-  it's safe to share when working on the app.
-- `raw\` holds the full replies. They include your name, booking, loyalty number
-  and more: keep them private and never commit them.
-
-It only reads (no bookings or changes), one request at a time with a short pause.
-`py explore_account.py --report-only <folder>` rebuilds `report.txt` from `raw\`.
-
 ### Command line
 
-```
-py cruise_sync.py --ship harmony --date YYYY-MM-DD
-py cruise_sync.py --ship HM --date YYYY-MM-DD --login [--email you@example.com]
-py cruise_sync.py --ship HM --date YYYY-MM-DD --out-dir <folder> --no-clipboard
-py cruise_sync.py --ship HM --date YYYY-MM-DD --dump-products
-py cruise_sync.py --help
-py test_cruise_sync.py          (offline tests, no login needed)
-```
-
-`--dump-products` (a test option for working on the app) also saves Royal's raw
-products listing and a `.txt` report on it as `royal-pebble-products-<ship>-<date>-pulled-<time>`:
-product types, every venue code with its titles, the product id of each schedule
-title, and which fields Royal sent. If `--out-dir` already holds a dump of the same
-sailing, the report compares product ids by title with the newest one. The
-listing is public (no login), but keep the files out of the repository.
+The script is `tools/dev/cruise_sync.py` (kept as a developer tool; see
+[tools/dev/README.md](../dev/README.md)): `py ..\dev\cruise_sync.py --help`.
 
 ## Troubleshooting
 

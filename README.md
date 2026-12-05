@@ -136,13 +136,13 @@ builds are made and tested is in
 
 - `src/c/`: the watch app (C). `src/pkjs/`: the phone companion (PebbleKit JS),
   including the settings page and generated map and voice data.
-- `tools/cruise-sync/`: Windows sync tool, the reference for every Royal
+- `tools/dev/`: developer scripts, the reference for every Royal
   request. `tools/shipmap/`: ship map data. `tools/voice/`: voice lexicon.
   `tools/mockups/`: design mockup scripts. `tools/watch_size.py`: watch size
   check for both watches. `tools/screens.sh`: emulator screenshot walk.
 - `android/`: the optional Android app (`app/`, `royal/`, `watch/`).
 - Tests: `node test/pkjs/<name>.test.js` for each file in `test/pkjs/`;
-  `python tools/cruise-sync/test_cruise_sync.py`; the Android app's
+  `python tools/dev/test_cruise_sync.py`; the Android app's
   `./gradlew :royal:test :watch:test testDebugUnitTest` (in CI).
 
 ## Docs

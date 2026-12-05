@@ -1,5 +1,5 @@
 {
- "_note": "Made-up logged-in replies (shapes from September 2026, docs/ROYAL_LOGIN_DATA.md), by path. Paths drop the API host, /en/royal/web and /en/royal/web/commerce-api. Used by tools/cruise-sync/test_cruise_sync.py and test/pkjs/royal.test.js.",
+ "_note": "Made-up logged-in replies (shapes from September 2026, docs/ROYAL_LOGIN_DATA.md), by path. Paths drop the API host, /en/royal/web and /en/royal/web/commerce-api. Used by tools/dev/test_cruise_sync.py and test/pkjs/royal.test.js.",
  "account": "ACC1",
  "ship": "HM",
  "date8": "20270306",
