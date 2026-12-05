@@ -34,8 +34,7 @@ Read before making changes:
 - `tools/dev/` — developer scripts (Python): `cruise_sync.py`, the reference
   implementation of every Royal request, plus the account explorer and credential
   loader. `tools/cruise-sync/` — the old end-user sync tool (batch files and
-  README, being retired for the Windows app's Cruise data tab). Reference
-  implementation of every Royal Caribbean request.
+  README, being retired for the Windows app's Cruise data tab).
 - `tools/shipmap/` — builds the Ship GPS map data (`src/pkjs/data/*-HM.js`:
   cabins, places, walkways) from Royal's deck-plan SVGs. See its README; the
   data files are generated, never edited by hand.
