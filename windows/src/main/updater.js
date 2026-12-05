@@ -1,15 +1,19 @@
 'use strict';
 // App updates. The installed app (the Setup exe) uses electron-updater: it
-// reads latest.yml from the `windows-latest` release on GitHub (public, no
-// sign-in), downloads a newer installer by itself and installs it when you
+// reads latest.yml from the newest full release on GitHub that carries one
+// (public, no sign-in), downloads a newer installer by itself and installs it when you
 // restart the app (or the next time it quits). The portable exe can't replace
 // itself, so it only says that a newer version is out and opens the release.
 //
-// The `windows-latest` release is kept up to date by the Windows app workflow
-// whenever a `windows-v<version>` tag is made (.github/workflows/windows.yml).
+// The Windows files ride along with the main release (v1.x), attached by the
+// Windows app workflow (.github/workflows/windows.yml). A release without a
+// latest.yml (a watch-only release) is skipped, so the app keeps finding the
+// newest Windows build. The Windows app's own version (0.1.x) is separate from
+// the release's: only the version inside latest.yml is compared.
 
-const FEED = 'https://github.com/MrArron/royal-pebble/releases/download/windows-latest';
-const RELEASE_PAGE = 'https://github.com/MrArron/royal-pebble/releases/tag/windows-latest';
+const REPO = 'MrArron/royal-pebble';
+const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
+const RELEASE_PAGE = `https://github.com/${REPO}/releases/latest`;
 const DAY_MS = 24 * 3600 * 1000;
 
 // "1.2.10" > "1.2.9"; anything after a "-" is ignored.
@@ -22,6 +26,24 @@ function newer(a, b) {
     }
   }
   return false;
+}
+
+// The newest full release (not a draft or pre-release) that has a latest.yml, from
+// GitHub's releases list (newest first). Returns {tag, base, page} or null.
+function pickFeed(releases) {
+  for (const r of Array.isArray(releases) ? releases : []) {
+    if (!r || r.draft || r.prerelease || !/^[\w.\-]+$/.test(String(r.tag_name || ''))) {
+      continue;
+    }
+    if ((r.assets || []).some((a) => a && a.name === 'latest.yml')) {
+      return {
+        tag: r.tag_name,
+        base: `https://github.com/${REPO}/releases/download/${r.tag_name}`,
+        page: `https://github.com/${REPO}/releases/tag/${r.tag_name}`
+      };
+    }
+  }
+  return null;
 }
 
 // The version in a latest.yml.
@@ -46,7 +68,6 @@ function createUpdater({app, fetchText, log, onChange, notify, portable}) {
   if (installed) {
     // Loaded only in the installed app: electron-updater does nothing useful elsewhere.
     autoUpdater = require('electron-updater').autoUpdater;
-    autoUpdater.setFeedURL({provider: 'generic', url: FEED});
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.logger = {
@@ -73,11 +94,35 @@ function createUpdater({app, fetchText, log, onChange, notify, portable}) {
     });
   }
 
+  // Where the newest Windows build is, or null when no release has one yet.
+  async function findFeed() {
+    const res = await fetchText(RELEASES_API);
+    if (res.status >= 400) {
+      throw new Error(`GitHub answered ${res.status}`);
+    }
+    let list;
+    try {
+      list = JSON.parse(res.text);
+    } catch (e) {
+      throw new Error('GitHub sent a list I could not read');
+    }
+    return pickFeed(list);
+  }
+
   async function check(why) {
     lastCheck = Date.now();
     log(`update  check (${why}), this is ${app.getVersion()}`);
     if (installed) {
       try {
+        set({state: 'checking', message: ''});
+        const feed = await findFeed();
+        if (!feed) {
+          log('update  no release has a Windows build yet');
+          set({state: 'none', message: '', checkedAt: new Date().toISOString()});
+          return status;
+        }
+        log(`update  looking at release ${feed.tag}`);
+        autoUpdater.setFeedURL({provider: 'generic', url: feed.base});
         await autoUpdater.checkForUpdates();
       } catch (e) {
         set({state: 'error', message: (e && e.message ? e.message : String(e)).split('\n')[0].slice(0, 200)});
@@ -91,7 +136,13 @@ function createUpdater({app, fetchText, log, onChange, notify, portable}) {
     // Portable: look, and point to the download.
     set({state: 'checking', message: ''});
     try {
-      const res = await fetchText(`${FEED}/latest.yml`);
+      const feed = await findFeed();
+      if (!feed) {
+        log('update  no release has a Windows build yet');
+        set({state: 'none', checkedAt: new Date().toISOString()});
+        return status;
+      }
+      const res = await fetchText(`${feed.base}/latest.yml`);
       if (res.status >= 400) {
         throw new Error(`GitHub answered ${res.status}`);
       }
@@ -134,4 +185,4 @@ function createUpdater({app, fetchText, log, onChange, notify, portable}) {
   };
 }
 
-module.exports = {createUpdater, newer, versionOfYml, FEED, RELEASE_PAGE};
+module.exports = {createUpdater, newer, versionOfYml, pickFeed, RELEASES_API, RELEASE_PAGE};

@@ -86,10 +86,12 @@ runs (Settings > App updates > Check now looks at once), downloads it by itself
 and installs it when you press **Restart and update**, or the next time it
 quits. Turn the switch off to stop looking. The portable exe can't replace
 itself: it says when a newer version is out and opens the download. Version
-0.1.0 had no updates, so install 0.1.1 by hand once.
+0.1.0 and 0.1.1 had no working updates, so install 0.1.2 by hand once.
 
-Updates come from the `windows-latest` release on GitHub, a public page: no
-sign-in or token is involved.
+Updates come from GitHub's releases, a public page: no sign-in or token is
+involved. The app looks at the newest full release (not a pre-release) that has
+a `latest.yml` attached, so a watch-only release is skipped. It compares the
+version inside `latest.yml` (0.1.x), not the release's own number (1.x).
 
 ### When a check fails: the check log
 
@@ -142,7 +144,7 @@ app's own; that endpoint knowledge comes from
 - `src/main/royal.js`: Royal Caribbean requests and parsers (no Electron code).
 - `src/main/checker.js`: runs checks for a set of watches and decides when to alert.
 - `src/main/account.js`: the optional login (memory, or encrypted) and the shared sign-in.
-- `src/main/log.js`: the check log. `src/main/updater.js`: app updates (electron-updater, generic feed).
+- `src/main/log.js`: the check log. `src/main/updater.js`: app updates (electron-updater, generic feed from the newest release that has a `latest.yml`).
 - `src/main/store.js`: the JSON data file.
 - `src/main/main.js`: window, tray, schedule, notifications, IPC.
 - `src/main/preload.js`: the small API the window gets.
@@ -169,14 +171,13 @@ installer and portable exe on Windows for pull requests that touch this folder,
 `src/pkjs/royal.js` or the icon art; download them from the workflow run's
 artifacts.
 
-**Releasing a version:** on GitHub's Releases page, draft a new release with a
-new tag `windows-v<version>` (higher than the last, for example
-`windows-v0.1.2`) on the branch to ship, tick **Set as a pre-release**, and
-publish. The workflow builds that version, attaches both exes to it, and
-refreshes the `windows-latest` pre-release (`latest.yml`, the installer and its
-blockmap, the portable exe) that installed copies update from. Windows releases
-always stay pre-releases, so the repository's latest release stays the watch
-app's, which the Android app checks.
+**Releasing a version:** raise `version` in `windows/package.json` (and
+`package-lock.json`), merge, and publish the release the Windows files should
+ride along with (for example `v1.7.1`, which also carries the watch app and the
+APK). Then run Actions > **Windows app** > Run workflow with `release_tag` set to
+that tag. The workflow builds on Windows and attaches both exes, `latest.yml`
+and the installer's blockmap to that release; its pre-release and Latest flags
+are left as they are. Installed copies pick it up on their next check.
 
 ### Where the data comes from
 
