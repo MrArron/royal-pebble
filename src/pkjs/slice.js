@@ -140,6 +140,27 @@ function isReservedKey(key) {
   return key.slice(0, RESERVED_PREFIX.length) === RESERVED_PREFIX;
 }
 
+// Booked orders (docs/DESIGN.md §7.7) are starred automatically. The owner can
+// unstar one: that is kept as an "off" mark in the stars' storage, under this
+// prefix and the order's key (title, date, time), so it survives every later
+// download (the booking is still in Royal's list) and travels with the other
+// star changes. Starring it again clears the mark. The key doesn't depend on
+// the schedule event or the port, so it holds for shows, excursions and dining.
+var UNSTAR_PREFIX = 'U|';
+
+function orderKey(o) {
+  return UNSTAR_PREFIX + starKey(o.title, o.date, o.time, '');
+}
+
+function isUnstarKey(key) {
+  return key.slice(0, UNSTAR_PREFIX.length) === UNSTAR_PREFIX;
+}
+
+// Whether the owner turned this booked order's automatic star off.
+function orderOff(stars, o) {
+  return !!(stars && stars[orderKey(o)]);
+}
+
 function eventSort(a, b) {
   var at = a.start === NO_TIME ? -Infinity : a.start;
   var bt = b.start === NO_TIME ? -Infinity : b.start;
@@ -743,6 +764,7 @@ function bookedAt(orders, title, date, time) {
 // countOnly (for dayLoad): hide nothing, don't trim to MAX_EVENTS, and give each
 // event a filter could hide its `cat` and `ages` (ageMask).
 function buildEvents(bundle, settings, stars, dayIndex, sailDays, countOnly) {
+  stars = stars || {};
   var from = dayIndex * MINUTES_PER_DAY + DAY_START;
   var to = from + MINUTES_PER_DAY;
   var today = isoFromDays(sailDays + dayIndex);
@@ -825,7 +847,7 @@ function buildEvents(bundle, settings, stars, dayIndex, sailDays, countOnly) {
       // Shore excursions (docs/DESIGN.md §7.7): picked ones are booked,
       // so they take a reserved mark. One also in login data goes only as
       // the booked order below.
-      if (inOrders(orders, row[f.title], row[f.date], row[f.time])) {
+      if (inOrders(orders.filter(function(o) { return !orderOff(stars, o); }), row[f.title], row[f.date], row[f.time])) {
         return;
       }
       flags |= FLAG_RESERVATION;
@@ -834,6 +856,9 @@ function buildEvents(bundle, settings, stars, dayIndex, sailDays, countOnly) {
     // A booked show or class: starred and booked at its venue, with
     // directions; booked stands in for reserved (§7.7).
     var order = port === undefined ? bookedAt(orders, row[f.title], row[f.date], row[f.time]) : null;
+    if (order && orderOff(stars, order)) {
+      order = null;  // unstarred by the owner: an ordinary schedule event
+    }
     if (order) {
       atVenue.push(order);
       flags = (flags & ~FLAG_RESERVATION) | FLAG_STARRED | FLAG_BOOKED;
@@ -854,7 +879,7 @@ function buildEvents(bundle, settings, stars, dayIndex, sailDays, countOnly) {
   // the day's port, Ashore. Never filtered out.
   orders.forEach(function(o) {
     var start = eventStart(sailDays, o.date, o.time);
-    if (start < from || start >= to || atVenue.indexOf(o) !== -1) {
+    if (start < from || start >= to || atVenue.indexOf(o) !== -1 || orderOff(stars, o)) {
       return;
     }
     if (o.dining) {
@@ -1038,14 +1063,21 @@ function diningList(bundle, settings, now) {
 // bookedOrders with `port`, the day's location as the watch shows it (Settings
 // > Days edits included), for the settings page's FROM YOUR BOOKING card. A
 // booked show or class in the schedule (bookedAt) adds `venue`, its venue.
-function bookedList(bundle, settings) {
+function bookedList(bundle, settings, stars) {
   var sailDays = daysFromIso(bundle.sailDate);
   var sched = bundle.schedule || {};
   var f = {};
   (sched.fields || []).forEach(function(name, i) { f[name] = i; });
   var vnames = venues.scheduleVenues(bundle).names;
   var finder = venues.bundleFinder(bundle, settings);
+  // Each order also carries `key` (its off mark, orderKey), `starred` (false
+  // once the owner unstarred it) and `seen`, when the login data was last
+  // downloaded (ISO time, or '' for data saved before that was kept).
+  var seen = bundle.mine && typeof bundle.mine.seenAt === 'string' ? bundle.mine.seenAt : '';
   return bookedOrders(bundle).map(function(o) {
+    o.key = orderKey(o);
+    o.starred = !orderOff(stars, o);
+    o.seen = seen;
     o.port = dayPort(bundle, settings, sailDays, o.date);
     if (o.dining) {
       o.venue = o.title;
@@ -1105,13 +1137,25 @@ function sameTitle(a, b) {
 // a schedule event (they go to the watch as that event, starred and booked),
 // how many go as bookings on their own, and the titles of shows and classes
 // that didn't match (Royal's public titles, never personal data).
-function bookedSummary(bundle, settings) {
-  var list = bundle && bundle.sailDate ? bookedList(bundle, settings || {}) : [];
+function bookedSummary(bundle, settings, stars) {
+  var list = bundle && bundle.sailDate ? bookedList(bundle, settings || {}, stars) : [];
   var matched = list.filter(function(o) { return o.venue !== undefined && !o.dining; });
   var unmatched = list.filter(function(o) { return o.venue === undefined && !o.excursion; });
   return {orders: list.length, matched: matched.length, own: list.length - matched.length,
           dining: list.filter(function(o) { return o.dining; }).length,
+          unstarred: list.filter(function(o) { return !o.starred; }).length,
           unmatched: unmatched.map(function(o) { return o.title; })};
+}
+
+// Notes when the login data was downloaded, for the note on a booked item
+// ("In your booking at last sync"): a bundle with its own `mine` gets
+// `mine.seenAt` = its `generated` time. A bundle without `mine` is left alone
+// (the saved bundle's login data, with its own time, is kept instead).
+function stampMine(bundle) {
+  if (bundle && bundle.mine && typeof bundle.mine === 'object' && typeof bundle.generated === 'string') {
+    bundle.mine.seenAt = bundle.generated;
+  }
+  return bundle;
 }
 
 // Whether a bundle's schedule carries Royal's product id (`pid`, Phase 4).
@@ -1563,6 +1607,10 @@ module.exports = {
   diningList: diningList,
   mealOf: mealOf,
   bookedList: bookedList,
+  orderKey: orderKey,
+  orderOff: orderOff,
+  isUnstarKey: isUnstarKey,
+  stampMine: stampMine,
   bookedSummary: bookedSummary,
   titleKey: titleKey,
   sameTitle: sameTitle,

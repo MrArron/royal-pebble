@@ -136,7 +136,7 @@ object ScheduleRefresh {
         } else if (outcome.saved.sameSailing && active) {
             val list = ((store.read(CruiseStore.STAR_CHANGES) as? JsonObject)?.get("list") as? JsonArray).orEmpty()
             WatchHost.logApp(app, "stars", "re-download: " + starChangeCounts(list) + ", " +
-                "${store.stars().count { it.value && !it.key.startsWith(CruiseStore.RESERVED_PREFIX) }} starred now")
+                "${store.stars().count { it.value && !it.key.startsWith(CruiseStore.RESERVED_PREFIX) && !it.key.startsWith(CruiseStore.UNSTAR_PREFIX) }} starred now")
         }
         CruiseData.bookedSummary(bundle)?.let { WatchHost.logApp(app, "booked", it.logText()) }
     }

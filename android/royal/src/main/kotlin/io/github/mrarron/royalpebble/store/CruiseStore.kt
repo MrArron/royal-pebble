@@ -42,6 +42,13 @@ class CruiseStore(
 
         /** Reserved marks live with the stars under this prefix (slice.js RESERVED_PREFIX). */
         const val RESERVED_PREFIX = "R|"
+
+        /** A booked item's automatic star turned off by the owner (slice.js UNSTAR_PREFIX): kept in the stars, so a later download leaves it off. */
+        const val UNSTAR_PREFIX = "U|"
+
+        /** slice.js orderKey: the off mark of a booked order (title, date, time). */
+        fun orderKey(title: String, date: String, time: String?): String =
+            UNSTAR_PREFIX + starKey(title, date, time, "")
         const val SHIPS_MAX_AGE_MS = 30L * 24 * 3600 * 1000
         private const val STAR_KEY_MAX = 300
         private val KEY = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
@@ -143,9 +150,10 @@ class CruiseStore(
         val toActive = slot == null || act == null || slot == activeSlot || makeActive
         val old: SailingState? = if (slot == null || slot == activeSlot) act else readSlot(slot)
         val same = old != null && sameSailing(old.bundle, bundle)
-        var saved = bundle
+        // Login data of this download notes when it came ("In your booking at last sync"), as slice.js stampMine.
+        var saved = stampMine(bundle)
         val keptMine = same && bundle["mine"] !is JsonObject && old!!.bundle["mine"] is JsonObject
-        if (keptMine) saved = JsonObject(bundle + ("mine" to old!!.bundle["mine"]!!))
+        if (keptMine) saved = JsonObject(saved + ("mine" to old!!.bundle["mine"]!!))
         val oldStars = old?.stars.orEmpty()
         val r = reconciler.reconcile(old?.bundle, saved, oldStars, settings(), nowMs, old?.times.orEmpty())
         val stars = if (r.changes.isNotEmpty()) r.stars else oldStars
@@ -170,6 +178,12 @@ class CruiseStore(
             writeSlot(slot!!, next)
         }
         return SaveResult(sameSailing = same, keptMine = keptMine, starChanges = r.changes.size)
+    }
+
+    private fun stampMine(bundle: JsonObject): JsonObject {
+        val mine = bundle["mine"] as? JsonObject ?: return bundle
+        val generated = (bundle["generated"] as? JsonPrimitive)?.takeIf { it.isString } ?: return bundle
+        return JsonObject(bundle + ("mine" to JsonObject(mine + ("seenAt" to generated))))
     }
 
     // ------------------------------------------------------------ several sailings
@@ -459,7 +473,9 @@ class CruiseStore(
 
     /** Purchased add-ons and booked sessions, in the bundle's order (by date and time, then title). */
     fun reservations(): List<Reservation> {
-        val orders = (bundle()?.get("mine") as? JsonObject)?.get("orders") as? JsonArray ?: return emptyList()
+        val mine = bundle()?.get("mine") as? JsonObject
+        val orders = mine?.get("orders") as? JsonArray ?: return emptyList()
+        val seenAt = mine.text("seenAt")
         return orders.mapNotNull { o ->
             if (o !is JsonObject) return@mapNotNull null
             Reservation(
@@ -473,6 +489,7 @@ class CruiseStore(
                 meet = o.text("meet"),
                 end = o.text("end"),
                 minutes = o.long("minutes")?.toInt(),
+                seenAt = seenAt,
             )
         }
     }
@@ -565,7 +582,12 @@ data class Reservation(
     val meet: String?,
     val end: String?,
     val minutes: Int?,
-)
+    /** When the login data was last downloaded (ISO time), null for data saved before that was kept. */
+    val seenAt: String? = null,
+) {
+    /** The off mark that keeps this booking unstarred (null for an untimed order). */
+    val offKey: String? get() = if (date != null && time != null) CruiseStore.orderKey(title, date, time) else null
+}
 
 data class SaveResult(val sameSailing: Boolean, val keptMine: Boolean, val starChanges: Int)
 

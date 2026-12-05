@@ -351,7 +351,9 @@ test('login data (mine) is kept when the same sailing comes again without it', f
   // A bundle with its own mine replaces it.
   var fresh = usableCruise();
   fresh.mine = {stateroom: '5678', arrival: null};
-  assert.deepStrictEqual(paste(c, fresh).mine, fresh.mine);
+  var replaced = paste(c, fresh).mine;
+  assert.strictEqual(replaced.stateroom, '5678');
+  assert.strictEqual(typeof replaced.seenAt, 'string', 'noted when this login data came');
 
   // Another sailing doesn't take it.
   var other = usableCruise();
@@ -359,6 +361,26 @@ test('login data (mine) is kept when the same sailing comes again without it', f
   other.itinerary[0].date = other.sailDate;
   assert.strictEqual(paste(c, other).mine, undefined);
   assert.ok(!has(c.log(), /new sailing.*login data kept/));
+});
+
+test('a booked item\'s star turned off on the page sticks through a download, log has no title', function() {
+  var old = usableCruise();
+  old.mine = {stateroom: '1234', seenAt: '2027-01-01T00:00:00Z',
+              orders: [{title: 'Beach Day', category: 'pt_shoreX', date: old.sailDate, time: '09:00', day: 1}]};
+  var c = companion({bundle: JSON.stringify(old)});
+  var key = 'U|Beach Day|' + old.sailDate + '|09:00|';
+  var stars = {};
+  stars[key] = true;
+  c.handlers.webviewclosed({response: encodeURIComponent(JSON.stringify({action: 'save', stars: stars}))});
+  assert.strictEqual(JSON.parse(c.store.stars)[key], true);
+  assert.ok(has(c.log(), /^star .*booked item's star turned off on the phone$/), c.log().join('\n'));
+  assert.ok(!has(c.log(), /Beach Day/), 'no booking title in the log');
+  // The same booking downloaded again (with its own login data) leaves the mark alone.
+  var again = usableCruise();
+  again.mine = old.mine;
+  paste(c, again);
+  assert.strictEqual(JSON.parse(c.store.stars)[key], true);
+  assert.ok(has(c.log(), /1 unstarred by you/), c.log().join('\n'));
 });
 
 test('a result the Pebble app already decoded is read as it is', function() {

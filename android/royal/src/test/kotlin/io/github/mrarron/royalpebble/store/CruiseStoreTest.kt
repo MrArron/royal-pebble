@@ -44,8 +44,8 @@ class CruiseStoreTest {
         assertEquals("America/New_York", b.embarkTimeZone)
         assertFalse(b.toString().contains("1234"))
         assertEquals(listOf(
-            Reservation("Beach Day", "pt_shoreX", 3, "2027-03-09", "09:00", 4, "PCC", "08:45", "11:30", 150),
-            Reservation("Deluxe Beverage Package", "pt_beverage", 2, null, null, null, null, null, null, null),
+            Reservation("Beach Day", "pt_shoreX", 3, "2027-03-09", "09:00", 4, "PCC", "08:45", "11:30", 150, "2026-11-13T17:00:00Z"),
+            Reservation("Deluxe Beverage Package", "pt_beverage", 2, null, null, null, null, null, null, null, "2026-11-13T17:00:00Z"),
         ), s.reservations())
         assertEquals(JsonObject(emptyMap()), s.status())
     }
@@ -57,6 +57,8 @@ class CruiseStoreTest {
         val r = s.saveDownload(bundle(), "b")
         assertEquals(SaveResult(sameSailing = true, keptMine = true, starChanges = 0), r)
         assertEquals("1234", s.booking()!!.stateroom)
+        // The kept login data keeps the time it came, not the later download's.
+        assertEquals("2026-11-13T17:00:00Z", s.reservations().first().seenAt)
         assertEquals("""{"at":"b","list":[]}""", s.read(CruiseStore.STAR_CHANGES).toString())
         // Another sailing doesn't take it, and clears the old one's changes and notices.
         s.write(CruiseStore.NOTICES, JsonArray(listOf(JsonPrimitive("old"))))
@@ -189,5 +191,20 @@ class CruiseStoreTest {
         // A second store on the same folder sees the same data (the app restarting).
         assertEquals(s.sailing(), store().sailing())
         assertFalse(File(tmp.root, "cruise").listFiles()!!.any { it.name.endsWith(".tmp") })
+    }
+
+    @Test
+    fun aBookedItemsOffMarkIsKeptWithTheStarsAndSurvivesADownload() {
+        val s = store()
+        s.saveDownload(bundle(mine = true), "a")
+        val beach = s.reservations().first()
+        assertEquals("U|Beach Day|2027-03-09|09:00|", beach.offKey)
+        assertNull(s.reservations().last().offKey)   // untimed: nothing to star
+        s.applyStarChanges(mapOf(beach.offKey!! to true))
+        assertTrue(s.isStarred(beach.offKey!!))
+        s.saveDownload(bundle(mine = true), "b")
+        assertTrue(s.isStarred(beach.offKey!!))       // the booking is still listed: it stays off
+        s.applyStarChanges(mapOf(beach.offKey!! to false))
+        assertFalse(s.isStarred(beach.offKey!!))
     }
 }

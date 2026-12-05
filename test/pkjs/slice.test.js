@@ -2246,8 +2246,8 @@ test('booked orders match schedule events loosely by title; the booked summary c
   var fine = day0.filter(function(e) { return e.title === 'The Fine Line'; })[0];
   assert.ok(fine.booked, 'matched despite case and the mark');
   assert.strictEqual(day0.filter(function(e) { return e.key.indexOf('B|') === 0; }).length, 1, 'Voices at 21:00 as its own booking');
-  assert.deepStrictEqual(slice.bookedSummary(b, {}), {orders: 3, matched: 1, own: 2, dining: 0, unmatched: ['Voices']});
-  assert.deepStrictEqual(slice.bookedSummary({}, {}), {orders: 0, matched: 0, own: 0, dining: 0, unmatched: []});
+  assert.deepStrictEqual(slice.bookedSummary(b, {}), {orders: 3, matched: 1, own: 2, dining: 0, unstarred: 0, unmatched: ['Voices']});
+  assert.deepStrictEqual(slice.bookedSummary({}, {}), {orders: 0, matched: 0, own: 0, dining: 0, unstarred: 0, unmatched: []});
 });
 
 test('demo: some events carry Phase 4 details', function() {
@@ -2314,6 +2314,47 @@ test('announcements stay featured but get no Last chance / Only show (#99)', fun
   assert.strictEqual(titles({ageFilters: ['young']}).indexOf(curfew), -1);
   var all = slice.buildTomorrow(b, {}, {}, 1, sail).featured;
   assert.strictEqual(slice.buildTomorrow(b, {ageFilters: ['young']}, {}, 1, sail).featured, all - 1);
+});
+
+// Booked items are starred automatically; the owner can unstar one and it
+// stays off (an off mark U|title|date|time in the stars), with a note on its
+// card of when the login data came.
+test('booked items: unstar sticks, shows and own bookings, note time', function() {
+  var b = makeBundle([['Voices', 0, 0, '2027-03-07', '21:00', 40, 1, 1]]);
+  b.generated = '2027-03-01T10:00:00Z';
+  b.mine = {orders: [
+    {title: 'Voices', category: 'pt_show', guests: 2, date: '2027-03-07', time: '21:00'},
+    {title: 'Kayak Adventure', category: 'pt_shoreX', guests: 2, date: '2027-03-07', time: '09:00'}]};
+  slice.stampMine(b);
+  assert.strictEqual(b.mine.seenAt, '2027-03-01T10:00:00Z');
+  var sail = slice.daysFromIso(b.sailDate);
+  var list = slice.bookedList(b, {}, {});
+  assert.deepStrictEqual(list.map(function(o) { return o.starred; }), [true, true]);
+  assert.strictEqual(list[0].seen, '2027-03-01T10:00:00Z');
+  assert.strictEqual(list[0].key, 'U|Voices|2027-03-07|21:00|');
+  var on = slice.buildEvents(b, {}, {}, 1, sail);
+  assert.strictEqual(on.filter(function(e) { return e.flags & slice.FLAG_BOOKED; }).length, 2);
+  // Unstar both: the show is an ordinary, unstarred schedule event; the excursion leaves the watch.
+  var stars = {};
+  list.forEach(function(o) { stars[o.key] = true; });
+  var off = slice.buildEvents(b, {}, stars, 1, sail);
+  assert.strictEqual(off.filter(function(e) { return e.flags & (slice.FLAG_BOOKED | slice.FLAG_STARRED); }).length, 0);
+  assert.deepStrictEqual(off.map(function(e) { return e.title; }), ['Voices']);
+  assert.strictEqual(off[0].booked, undefined);
+  assert.deepStrictEqual(slice.bookedList(b, {}, stars).map(function(o) { return o.starred; }), [false, false]);
+  assert.strictEqual(slice.bookedSummary(b, {}, stars).unstarred, 2);
+  // Starring the unstarred show on the watch works as for any event.
+  stars[off[0].key] = true;
+  assert.ok(slice.buildEvents(b, {}, stars, 1, sail).some(function(e) { return e.title === 'Voices' && (e.flags & slice.FLAG_STARRED); }));
+  // A fresh download of the same booking changes nothing: the mark is in the stars, not the bundle.
+  var again = JSON.parse(JSON.stringify(b));
+  assert.strictEqual(slice.bookedSummary(again, {}, stars).unstarred, 2);
+  // Only a bundle with its own login data is stamped.
+  var plain = makeBundle([]);
+  plain.generated = '2027-03-02T00:00:00Z';
+  assert.strictEqual(slice.stampMine(plain).mine, undefined);
+  // Marks are not events: pruning keeps them only while on.
+  assert.ok(slice.isUnstarKey(list[0].key) && !slice.isReservedKey(list[0].key));
 });
 
 var failed = 0;
