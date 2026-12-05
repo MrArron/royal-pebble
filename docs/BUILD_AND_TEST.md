@@ -61,9 +61,11 @@ detail lives in the files this one points to; when they disagree, they win.
 - **Windows price watch** (`windows/`, `windows/README.md`): an Electron app
   for cabin fare and Cruise Planner price watches. It loads `src/pkjs/royal.js`
   (a copy goes into the packaged app at build), so a change there reaches it
-  too.
-- **Windows sync tool** (`tools/cruise-sync/`): the reference for every Royal
-  request and the backup path. Three producers make the same bundle
+  too. Its **Cruise data** tab downloads the bundle (itinerary, schedule and,
+  signed in, the booking) with that same code: it replaces the sync tool below.
+- **Windows sync tool** (`tools/cruise-sync/`, being retired: the Windows app's
+  Cruise data tab does its job; it goes once that is confirmed on a real
+  sailing): the reference for every Royal request and the backup path. Three producers make the same bundle
   (`royal.js`, `cruise_sync.py`, `android/royal/`); `test/fixtures/` keeps
   them equal (`DATA_FORMAT.md`).
 

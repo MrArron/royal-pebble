@@ -1,5 +1,12 @@
 # Royal Pebble sync tool (Windows)
 
+> **Being retired.** The Royal Pebble Price Watch Windows app now does this job
+> (pick the sailing, **Cruise data** tab: download, include your booking,
+> copy or save), with no Python to install. See [windows/README.md](../../windows/README.md).
+> This tool stays until the Windows app's download is confirmed on a real
+> sailing, then it goes. Developer scripts (`--dump-products`,
+> `explore_account.py`) are not part of the Windows app.
+
 A small backup tool for the Royal Pebble watch app. It downloads your sailing's
 itinerary and activity schedule from Royal Caribbean and saves them as one block of
 text you paste into the app's phone settings. Use it when the settings page's

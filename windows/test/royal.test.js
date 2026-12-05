@@ -197,3 +197,83 @@ test('links stay on royalcaribbean.com and use the Cruise Planner type id', () =
   const item = royal.plannerUrl({category: 'shorex', prefix: 'pt_shoreX', productId: 'STT1', shipCode: 'HM', sailDate: '2027-03-06'});
   assert.equal(item, 'https://www.royalcaribbean.com/account/cruise-planner/category/pt_shoreX/product/STT1?shipCode=HM&sailDate=20270306');
 });
+
+// ---- cruise data (the old tools/cruise-sync, now in the app)
+
+const fs = require('fs');
+const path = require('path');
+const PRODUCTS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'test', 'fixtures', 'products-HM-sample.json'), 'utf8'));
+const EXPECTED_SCHEDULE = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'test', 'fixtures', 'expected-schedule.json'), 'utf8'));
+
+// Royal's replies for a download: the shared products fixture, one page, and
+// for a signed-in run the shared made-up booking replies.
+function cruiseHttp(log) {
+  const base = fx.fakeHttp(log);
+  return async (url, opts) => {
+    if (/\/v3\/products\?/.test(url)) {
+      log.push({url, opts});
+      return {status: 200, text: JSON.stringify({payload: {products: PRODUCTS}})};
+    }
+    const rest = url.replace(royal.API + '/en/royal/web/commerce-api', '').replace(royal.API + '/en/royal/web', '').split('?')[0];
+    if (!/profileBookings/.test(url) && fx.LOGIN.replies[rest]) {
+      log.push({url, opts});
+      return {status: 200, text: JSON.stringify(fx.LOGIN.replies[rest])};
+    }
+    return base(url, opts);
+  };
+}
+
+test('cruise data: public download gives the shared fixture\'s schedule, as the sync tool wrote it', async () => {
+  const log = [];
+  const client = royal.createClient({http: cruiseHttp(log), gapMs: 0, sleep: noSleep});
+  const before = global.XMLHttpRequest;
+  const r = await client.cruiseData({code: 'HM', name: 'Harmony of the Seas'}, '2027-03-06', null);
+  assert.equal(global.XMLHttpRequest, before, 'the global XMLHttpRequest is put back');
+  assert.equal(r.bundle.format, 'cruise-watch');
+  assert.equal(r.bundle.v, 1);
+  assert.equal(r.bundle.sailDate, '2027-03-06');
+  assert.deepEqual(r.bundle.ship, {code: 'HM', name: 'Harmony of the Seas'});
+  assert.equal(r.bundle.mine, undefined);
+  assert.deepEqual(r.bundle.schedule, EXPECTED_SCHEDULE);
+  assert.match(r.summary, /^\d+ events \(\d+ shore excursion sessions\)/);
+  assert.ok(log.every((c) => !(c.opts.headers || {})['Access-Token']), 'no login sent');
+});
+
+test('cruise data: signed in adds mine, with the booking summary', async () => {
+  const log = [];
+  const client = royal.createClient({http: cruiseHttp(log), gapMs: 0, sleep: noSleep});
+  const auth = await client.signIn('me@example.com', 'pw');
+  const r = await client.cruiseData({code: 'HM', name: 'Harmony of the Seas'}, '2027-03-06', auth);
+  assert.equal(r.mineError, '');
+  assert.ok(r.bundle.mine && r.bundle.mine.stateroom);
+  assert.match(r.mineSummary, /^booking found: /);
+  const text = royal.bundleText(r.bundle);
+  assert.ok(!text.includes('me@example.com') && !text.includes('"pw"'), 'the login is not in the file');
+  assert.ok(!text.includes(auth.headers['Access-Token']), 'the token is not in the file');
+});
+
+test('cruise data: a failed booking lookup keeps the sailing and says so', async () => {
+  const log = [];
+  const http = cruiseHttp(log);
+  const client = royal.createClient({gapMs: 0, sleep: noSleep, http: async (url, opts) =>
+    /profileBookings/.test(url) ? {status: 404, text: ''} : http(url, opts)});
+  const auth = await client.signIn('me@example.com', 'pw');
+  const r = await client.cruiseData({code: 'HM', name: 'Harmony'}, '2027-03-06', auth);
+  assert.equal(r.bundle.mine, undefined);
+  assert.ok(r.mineError);
+  assert.ok(r.bundle.schedule.events.length);
+});
+
+test('cruise data: errors say no "sync tool", and the XMLHttpRequest comes back', async () => {
+  const client = royal.createClient({gapMs: 0, sleep: noSleep, http: async () => ({status: 403, text: ''})});
+  const before = global.XMLHttpRequest;
+  await assert.rejects(client.cruiseData({code: 'HM', name: 'Harmony'}, '2027-03-06', null),
+    (e) => /refused the request \(403\)/.test(e.message) && !/tool/.test(e.message));
+  assert.equal(global.XMLHttpRequest, before);
+});
+
+test('cruise data: file name and text match the sync tool\'s', () => {
+  assert.equal(royal.bundleFileName('HM', '2027-03-06'), 'cruise-watch-HM-20270306.json');
+  const text = royal.bundleText({a: 'café', b: [1]});
+  assert.equal(text, '{"a":"caf\\u00e9","b":[1]}');
+});

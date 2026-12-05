@@ -3,8 +3,9 @@
 // access, storage, the schedule, the tray icon and Windows notifications; the
 // window only shows things and asks for them over a small, fixed IPC surface.
 
+const fs = require('fs');
 const path = require('path');
-const {app, BrowserWindow, clipboard, ipcMain, Menu, Notification, Tray, nativeImage, net, safeStorage, session, shell} = require('electron');
+const {app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, Tray, nativeImage, net, safeStorage, session, shell} = require('electron');
 const royal = require('./royal');
 const {lookUp, applyResult} = require('./checker');
 const {createStore} = require('./store');
@@ -41,6 +42,9 @@ let checking = false;
 let toldAboutTray = false;
 let shipsCache = null;
 let account = null;
+// The newest cruise data download, kept in memory only (it can hold a
+// stateroom number) until it is saved, copied or the app quits.
+let cruise = null;
 let log = {write() {}, tail: () => '', file: ''};
 let updater = null;
 const signIns = createSignInCache();
@@ -355,6 +359,60 @@ function registerIpc() {
     const items = await client.products(code, date, String(category),
       {currency: store.get().settings.currency, dayNumber: dayNumber ? Number(dayNumber) : null, guest});
     return {items, account: !!guest, note};
+  });
+  // Cruise data for the watch and the phone apps (replaces tools/cruise-sync).
+  // The bundle stays here; the window gets counts and file names only.
+  handle('cruiseData', async (shipCode, sailDate, withLogin) => {
+    const code = String(shipCode);
+    const date = String(sailDate);
+    if (!shipsCache) {
+      shipsCache = await client.ships();
+    }
+    const ship = shipsCache.find((s) => s.code === code);
+    if (!ship) {
+      throw new Error('That ship isn\'t on Royal Caribbean\'s list.');
+    }
+    cruise = null;
+    const auth = withLogin ? await signedIn() : null;
+    log.write(`cruise  download ${code} ${date}${auth ? ' with login' : ''}`);
+    let r;
+    try {
+      r = await client.cruiseData(ship, date, auth);
+    } catch (e) {
+      if (e && e.signInExpired) {
+        signIns.forget();
+      }
+      log.write(`cruise  failed: ${e.message}`);
+      throw e;
+    }
+    const text = royal.bundleText(r.bundle);
+    cruise = {text, file: royal.bundleFileName(code, date)};
+    log.write(`cruise  ${r.summary}${r.mineSummary ? `; ${r.mineSummary}` : ''}${r.mineError ? `; booking details skipped (${r.mineError})` : ''}`);
+    return {file: cruise.file, summary: r.summary, kb: Math.round(text.length / 1024),
+      withMine: !!r.bundle.mine, mineSummary: r.mineSummary, mineError: r.mineError};
+  });
+  handle('saveCruiseData', async () => {
+    if (!cruise) {
+      throw new Error('Download the cruise data first.');
+    }
+    const pick = await dialog.showSaveDialog(win, {
+      defaultPath: path.join(app.getPath('documents'), cruise.file),
+      filters: [{name: 'Cruise data', extensions: ['json']}]
+    });
+    if (pick.canceled || !pick.filePath) {
+      return '';
+    }
+    fs.writeFileSync(pick.filePath, cruise.text, 'utf8');
+    log.write(`cruise  saved ${path.basename(pick.filePath)}`);
+    return pick.filePath;
+  });
+  handle('copyCruiseData', () => {
+    if (!cruise) {
+      throw new Error('Download the cruise data first.');
+    }
+    clipboard.writeText(cruise.text);
+    log.write('cruise  copied to the clipboard');
+    return true;
   });
   handle('signIn', async (email, password, remember) => {
     const e = String(email || '').trim();

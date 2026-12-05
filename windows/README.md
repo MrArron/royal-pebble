@@ -55,6 +55,25 @@ never alerts; unmuting it alerts again at its current price.
 
 Screenshots use made-up prices and a made-up login.
 
+### Cruise data for the watch and phone (replaces the Windows sync tool)
+
+Pick a ship and a sailing, then the **Cruise data** tab: **Download cruise
+data** fetches the sailing's itinerary and activity schedule from Royal
+Caribbean as one block of text for Royal Pebble's watch app and Android app.
+**Copy** it and paste it on your phone (Royal Pebble settings > Cruise >
+Backup: paste cruise data > Save), or **Save as file**
+(`cruise-watch-HM-20270306.json`). Do it while you still have internet; Royal
+publishes the schedule about two weeks before sailing, so run it again once it
+appears.
+
+Signed in (Settings), the **Include my booking** switch also adds your
+stateroom, deck, muster station, terminal arrival time, purchases (with the
+times of booked excursions) and gangway times. The file then holds personal
+details: keep it private. The password and sign-in token are never in it. The
+text is the same the old `tools/cruise-sync` tool wrote (`docs/DATA_FORMAT.md`),
+produced by the same shared code as the phone's Download. The check log gets
+one line per request and a count summary ("262 events ..."), never the data.
+
 ### Your Royal account (optional)
 
 Without signing in, the app uses Royal's public prices. Signed in, onboard
@@ -127,7 +146,7 @@ Built on Royal Pebble's own code, so the three apps agree:
 
 | Here | Reused from |
 |---|---|
-| Ships, itinerary, the sign-in and its token (`src/main/shared.js`, `src/main/royal.js`) | `src/pkjs/royal.js`, loaded as is (copied into `dist/shared` for the packaged app) |
+| Ships, itinerary, the sign-in and its token, and the cruise data download (`src/main/shared.js`, `src/main/royal.js`) | `src/pkjs/royal.js`, loaded as is (copied into `dist/shared` for the packaged app) |
 | The Cruise Planner list: query, categories, page size and cap, the booking lookup for your own prices | The Android app's `RoyalCatalog.kt` and `RoyalClient.fetchCatalog` |
 | When a watch alerts: Any drop, % below, Below my price, Mute | The Android app's `PriceWatch.kt` (the same test cases as `PriceWatchTest`) |
 | The saved login and the 15-minute sign-in | The Android app's `PasswordVault.kt` and `SignInCache.kt` |
