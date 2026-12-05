@@ -42,6 +42,19 @@ class UpdateCheckTest {
         assertEquals("## What's new\n- One\n- Two", r.release.notes)
     }
 
+    @Test fun carriesTheWatchAppAssetAndLatestIgnoresInstalledVersion() {
+        val r = UpdateCheck.latestRelease(transport(200, release("v1.6.30"))) as UpdateCheck.Result.Available
+        assertEquals("royal-pebble-v1.6.30.pbw", r.release.pbwName)
+        assertEquals("https://github.com/x/y/releases/download/v1.6.30/a.pbw", r.release.pbwUrl)
+        assertEquals(10L, r.release.pbwSize)
+    }
+
+    @Test fun noPbwAssetMeansNullFields() {
+        val json = """{"tag_name":"v1.7.0","assets":[{"name":"royal-pebble-android-0.1.0-a.apk","browser_download_url":"https://x/a.apk","size":1}]}"""
+        val r = UpdateCheck.latestRelease(transport(200, json)) as UpdateCheck.Result.Available
+        assertNull(r.release.pbwUrl)
+    }
+
     @Test fun upToDateWhenSameOrOlder() {
         assertEquals(UpdateCheck.Result.UpToDate("1.6.30"), UpdateCheck.check(transport(200, release("v1.6.30")), "1.6.30"))
         assertEquals(UpdateCheck.Result.UpToDate("1.6.29"), UpdateCheck.check(transport(200, release("v1.6.29")), "1.6.30"))

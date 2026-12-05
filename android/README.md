@@ -64,6 +64,11 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
 - **Shared log, personal details hidden** (`watch/.../LogRedact.kt`, secrets from `LogSecrets.kt`; Settings >
   Watch and logs > Hide personal details, on by default): emails, guest names and loyalty, booking and
   stateroom numbers in the exported file become `[email]`, `[name]`, `[number]`.
+- **Install latest watch app** (Settings > About > Watch app; `WatchAppInstall.kt`): asks `releases/latest`
+  for the `.pbw`, downloads it into `cache/logs/pbw` (the log FileProvider's folder) and opens it with
+  ACTION_VIEW so the Pebble app can install it on the watch. If the download fails or no app takes the file,
+  the release's `.pbw` link opens in the browser instead. No install permission. Log lines (`watchapp  ...`):
+  `latest release`, `download`, `handed to the Pebble app`, `no app opens .pbw files`, `fallback`.
 - **App updates** (Settings > About, 1.6.31; `AppUpdate.kt`, rules in `royal/.../update/UpdateCheck.kt`): Check
   for updates asks GitHub's `releases/latest` for MrArron/royal-pebble (one anonymous request, no account or
   cruise data) and compares the release tag with the Royal Pebble version bundled in the app (the APK's own

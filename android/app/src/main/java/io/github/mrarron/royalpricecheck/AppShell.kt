@@ -172,7 +172,7 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
                         Sub.CABIN -> MeTab(cvm)
                         Sub.WATCH -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { WatchCard() }
                         Sub.PRICES -> PricesScreen(vm, dark, seg) { segName = it.name }
-                        Sub.ABOUT -> AboutPage(vm.update)
+                        Sub.ABOUT -> AboutPage(vm.update, vm.watchApp)
                     }
                 } else {
                     when (tab) {
@@ -316,7 +316,7 @@ private fun SettingsList(phase: TripPhase.Phase, update: AppUpdate.State, open: 
 }
 
 @Composable
-private fun AboutPage(update: AppUpdate) {
+private fun AboutPage(update: AppUpdate, watchApp: WatchAppInstall) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Royal Pebble for Android", style = MaterialTheme.typography.titleMedium)
         Text("App ${WatchHost.buildText()}")
@@ -328,7 +328,26 @@ private fun AboutPage(update: AppUpdate) {
             style = MaterialTheme.typography.bodySmall,
         )
         UpdateSection(update)
+        WatchAppSection(watchApp)
     }
+}
+
+/** Install latest watch app: downloads the newest release's .pbw and hands it to the Pebble app. */
+@Composable
+private fun WatchAppSection(w: WatchAppInstall) {
+    val st = w.state
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+    Text("Watch app", style = MaterialTheme.typography.titleMedium)
+    Text(
+        when (st) {
+            WatchAppInstall.State.Idle -> "Gets the newest Royal Pebble watch app from GitHub and sends it to the Pebble app to install on your watch. Needs internet."
+            is WatchAppInstall.State.Working -> st.what
+            is WatchAppInstall.State.Done -> st.message
+            is WatchAppInstall.State.Failed -> st.reason
+        },
+        color = if (st is WatchAppInstall.State.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+    )
+    Button(onClick = w::install, enabled = st !is WatchAppInstall.State.Working) { Text("Install latest watch app") }
 }
 
 /** App updates: Check now, and when a newer release exists, its notes and Download then Install. */
