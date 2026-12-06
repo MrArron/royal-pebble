@@ -152,9 +152,16 @@ object CruiseData {
     /** slice.js eventCat: the category Filters sees, Casino being its own. */
     fun filterCat(e: Event): Pair<String, String> = if (isCasino(e)) "Casino" to "" else e.category to e.subcategory
 
+    /**
+     * The names slice.js isFamily sees as Adventure Ocean Theater: the venue itself and the
+     * aliases and codes venues.js turns into it (slice.js looks the venue up in that table
+     * first). SettingsTest checks this list against venues.js.
+     */
+    val FAMILY_VENUES = setOf("adventure ocean theater", "adventure ocean", "adve", "kidsthter")
+
     fun isFamily(e: Event): Boolean =
         Regex("^\\s*family\\b|\\ball ages\\b", RegexOption.IGNORE_CASE).containsMatchIn(e.title) ||
-            Regex("^adventure ocean theater$", RegexOption.IGNORE_CASE).matches(e.venue)
+            e.venue.trim().lowercase() in FAMILY_VENUES
 
     /** slice.js ageMask: 1 adult only (18+), 2 teen and kid only (17 and under), 4 family; plus 8 a fee (FEE_BIT). */
     fun ageMask(e: Event): Int {

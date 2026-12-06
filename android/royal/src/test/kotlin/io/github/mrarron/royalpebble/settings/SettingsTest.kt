@@ -177,6 +177,18 @@ class SettingsTest {
         assertTrue(CruiseData.hiddenByFilters(ev("Movie", venue = "Adventure Ocean Theater"), with("family")))
         assertFalse(CruiseData.hiddenByFilters(ev("Trivia With Family Fun Crew"), with("family")))
         assertFalse(CruiseData.hiddenByFilters(ev("Trivia"), with("adult", "young", "family")))
+        // Royal's schedule says "Adventure Ocean" too; slice.js reads it as Adventure Ocean Theater (venues.js alias).
+        assertTrue(CruiseData.hiddenByFilters(ev("Adventure Ocean Open House", venue = "Adventure Ocean"), with("family")))
+        assertFalse(CruiseData.hiddenByFilters(ev("Family Coloring", venue = "AO Workshop"), with("young")))
+    }
+
+    @Test
+    fun familyVenuesMatchVenuesJs() {
+        // Every venues.js alias or code for Adventure Ocean Theater, so the phone marks what the watch hides.
+        val js = java.io.File(System.getProperty("fixtures") ?: "../../test/fixtures", "../../src/pkjs/venues.js").readText()
+        val names = Regex("""\['([^']+)', 'Adventure Ocean Theater'\]""").findAll(js).map { it.groupValues[1].lowercase() }.toSet()
+        assertTrue(names.contains("adventure ocean"))
+        assertEquals(names - "adventure ocean theater", CruiseData.FAMILY_VENUES - "adventure ocean theater")
     }
 
     @Test
