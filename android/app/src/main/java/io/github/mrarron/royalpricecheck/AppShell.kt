@@ -83,7 +83,7 @@ private val ONBOARD_TABS = listOf(Dest.TODAY, Dest.EVENTS, Dest.CABIN, Dest.SETT
 /** A page opened from Settings (or a card), with a back arrow. */
 private enum class Sub(val title: String) {
     ACCOUNT("Royal account"), CABIN("Me and my stateroom"), WATCH("Watch and logs"),
-    PRICES("Prices"), ABOUT("About"),
+    PRICES("Prices"), SHIP_TEST("Ship Wi-Fi test"), ABOUT("About"),
 }
 
 /** The sections of Prices (a tab while planning, a Settings row on board): everything price-related in one place. */
@@ -172,6 +172,7 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
                         Sub.CABIN -> MeTab(cvm)
                         Sub.WATCH -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { WatchCard() }
                         Sub.PRICES -> PricesScreen(vm, dark, seg) { segName = it.name }
+                        Sub.SHIP_TEST -> ShipWifiPage(vm.shipTest)
                         Sub.ABOUT -> AboutPage(vm.update, vm.watchApp)
                     }
                 } else {
@@ -300,6 +301,7 @@ private fun SettingsList(phase: TripPhase.Phase, update: AppUpdate.State, open: 
         if (phase == TripPhase.Phase.ONBOARD) add(Triple(Sub.PRICES, "Prices", "Summary · watches · checks · report"))
         if (phase == TripPhase.Phase.PLANNING) add(Triple(Sub.CABIN, "Me and my stateroom", "Stateroom, muster, dining, walking, theme"))
         add(Triple(Sub.WATCH, "Watch and logs", "Serve the watch · test alerts · share the log file"))
+        add(Triple(Sub.SHIP_TEST, "Ship Wi-Fi test", "Does your Royal calendar answer on board?"))
         add(Triple(Sub.ABOUT, "About", "App ${BuildConfig.VERSION_NAME}" +
             ((update as? AppUpdate.State.Available)?.let { " · update ${it.release.version} available" } ?: "")))
     }

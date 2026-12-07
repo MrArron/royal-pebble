@@ -40,6 +40,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val update = AppUpdate(app, viewModelScope)
     /** Settings > About: Install latest watch app. */
     val watchApp = WatchAppInstall(app, viewModelScope)
+    /** Settings > Ship Wi-Fi test. */
+    val shipTest = ShipWifiRun(app, viewModelScope)
 
     // Prices > Watches and the alert hours.
     var watches by mutableStateOf<List<PriceWatch>>(emptyList()); private set
