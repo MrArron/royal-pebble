@@ -117,6 +117,13 @@ object Prefs {
     fun heldUntil(c: Context) = sp(c).getLong("held_until", 0)
     fun setHeldUntil(c: Context, at: Long) = sp(c).edit().putLong("held_until", at).apply()
 
+    /** Last real check-in label per reservation (null before the first run with this feature). */
+    fun checkinLabels(c: Context): Map<String, String>? = sp(c).getString("checkin_labels", null)?.let { t ->
+        runCatching { org.json.JSONObject(t).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
+    }
+    fun setCheckinLabels(c: Context, m: Map<String, String>) =
+        sp(c).edit().putString("checkin_labels", org.json.JSONObject(m).toString()).apply()
+
     fun notifiedKeys(c: Context): Set<String> = sp(c).getStringSet("notified", emptySet()) ?: emptySet()
     fun setNotifiedKeys(c: Context, keys: Set<String>) = sp(c).edit().putStringSet("notified", keys).apply()
 

@@ -536,6 +536,8 @@ function openSailing(s) {
   f.ports = null;
   f.day = 1;
   f.products = null;
+  f.cruise = null;
+  cruiseLoad++;
   render();
   document.querySelector('.main').scrollTop = 0;
 }
@@ -629,11 +631,12 @@ function renderSailing() {
   const f = app.find;
   const ctx = sailingContext();
   const tabs = h('md-tabs', {'aria-label': 'Price type', onchange: (e) => {
-    f.tab = e.target.activeTabIndex === 1 ? 'onboard' : 'cabins';
+    f.tab = ['cabins', 'onboard', 'data'][e.target.activeTabIndex] || 'cabins';
     render();
   }},
   h('md-primary-tab', {active: f.tab === 'cabins'}, icon('bed', 'icon'), 'Cabin fares'),
-  h('md-primary-tab', {active: f.tab === 'onboard'}, icon('local_activity', 'icon'), 'Onboard packages'));
+  h('md-primary-tab', {active: f.tab === 'onboard'}, icon('local_activity', 'icon'), 'Onboard packages'),
+  h('md-primary-tab', {active: f.tab === 'data'}, icon('watch', 'icon'), 'Cruise data'));
 
   return h('div', {},
     h('div', {class: 'topbar'},
@@ -644,7 +647,7 @@ function renderSailing() {
         h('div', {class: 'sub'}, [ctx.sailDateLabel, ctx.nights ? `${ctx.nights} nights` : '', f.sailing.description]
           .filter(Boolean).join(' · ')))),
     tabs,
-    f.tab === 'cabins' ? renderCabins(ctx) : renderOnboard(ctx));
+    f.tab === 'cabins' ? renderCabins(ctx) : f.tab === 'data' ? renderCruiseData(ctx) : renderOnboard(ctx));
 }
 
 // ---- cabin fares
@@ -719,6 +722,70 @@ function renderCabins(ctx) {
       currentPrice: c.price
     }, c.price, '', `${ctx.shipName} · ${ctx.sailDateLabel} · ${partyText}`)}, icon('notifications', 'icon'), 'Watch')))));
   out.append(h('p', {class: 'note'}, 'Fares include taxes and fees as Royal shows them at checkout, for the whole party.'));
+  return out;
+}
+
+// ---- cruise data for the watch and the phone apps (the old sync tool)
+
+let cruiseLoad = 0;
+
+async function loadCruiseData(ctx, withLogin) {
+  const f = app.find;
+  const ticket = ++cruiseLoad;
+  f.cruise = 'loading';
+  render();
+  let result;
+  try {
+    result = await pw.cruiseData(ctx.shipCode, ctx.sailDate, withLogin);
+  } catch (e) {
+    result = {error: e.message};
+  }
+  if (ticket !== cruiseLoad) {
+    return;
+  }
+  f.cruise = result;
+  render();
+}
+
+function renderCruiseData(ctx) {
+  const f = app.find;
+  const signedIn = !!(app.state.account && app.state.account.signedIn);
+  const login = h('md-switch', {'aria-label': 'Include my booking', props: {selected: signedIn && f.cruiseLogin !== false, disabled: !signedIn},
+    onchange: (e) => { f.cruiseLogin = e.target.selected; }});
+  const out = h('div', {class: 'tab-panel'},
+    h('p', {class: 'hint'}, 'Download this sailing\'s itinerary and activity schedule as one block of text for Royal Pebble ' +
+      'on your watch and phone. Do it while you still have internet; Royal publishes the schedule about two weeks before sailing.'),
+    h('div', {class: 'setting'},
+      h('div', {class: 'setting-text'},
+        h('div', {class: 'setting-label'}, 'Include my booking'),
+        h('div', {class: 'setting-sub'}, signedIn
+          ? 'Stateroom, muster station and purchases from your Royal account. Used once; the password is never put in the file.'
+          : 'Sign in to your Royal account in Settings first.')),
+      login),
+    h('div', {class: 'pickers'},
+      h('md-filled-button', {onclick: () => loadCruiseData(ctx, signedIn && f.cruiseLogin !== false)},
+        icon('download', 'icon'), 'Download cruise data')));
+  if (f.cruise === 'loading') {
+    out.append(loading('Downloading from Royal Caribbean. This takes about a minute.'));
+  } else if (f.cruise && f.cruise.error) {
+    out.append(errorBox(f.cruise.error, () => loadCruiseData(ctx, signedIn && f.cruiseLogin !== false)));
+  } else if (f.cruise) {
+    const c = f.cruise;
+    out.append(h('div', {class: 'list'},
+      h('div', {class: 'row'}, h('div', {},
+        h('div', {class: 'row-title'}, c.file),
+        h('div', {class: 'row-sub'}, `${c.summary} (${c.kb} KB)`),
+        c.withMine ? h('div', {class: 'row-sub'}, `Includes your booking: ${c.mineSummary}`) : null,
+        c.mineError ? h('div', {class: 'row-sub'}, `Your booking details were skipped: ${c.mineError}`) : null)),
+      h('div', {class: 'row'},
+        h('md-filled-tonal-button', {onclick: () => pw.copyCruiseData().then(() => snack('Copied. Paste it into Royal Pebble settings > Cruise > Backup: paste cruise data.'), (e) => snack(e.message))},
+          icon('content_copy', 'icon'), 'Copy'),
+        h('md-outlined-button', {onclick: () => pw.saveCruiseData().then((p) => p && snack('Saved.'), (e) => snack(e.message))},
+          icon('save', 'icon'), 'Save as file'))));
+    out.append(h('p', {class: 'note'}, 'On your phone: Royal Pebble settings > Cruise > Backup: paste cruise data, ' +
+      'paste, then Save. ' + (c.withMine ? 'This file holds your stateroom: keep it private. ' : '') +
+      'Run it again after booking or changing anything.'));
+  }
   return out;
 }
 

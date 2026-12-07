@@ -55,6 +55,25 @@ never alerts; unmuting it alerts again at its current price.
 
 Screenshots use made-up prices and a made-up login.
 
+### Cruise data for the watch and phone (replaces the Windows sync tool)
+
+Pick a ship and a sailing, then the **Cruise data** tab: **Download cruise
+data** fetches the sailing's itinerary and activity schedule from Royal
+Caribbean as one block of text for Royal Pebble's watch app and Android app.
+**Copy** it and paste it on your phone (Royal Pebble settings > Cruise >
+Backup: paste cruise data > Save), or **Save as file**
+(`cruise-watch-HM-20270306.json`). Do it while you still have internet; Royal
+publishes the schedule about two weeks before sailing, so run it again once it
+appears.
+
+Signed in (Settings), the **Include my booking** switch also adds your
+stateroom, deck, muster station, terminal arrival time, purchases (with the
+times of booked excursions) and gangway times. The file then holds personal
+details: keep it private. The password and sign-in token are never in it. The
+text is the same the old `tools/cruise-sync` tool wrote (`docs/DATA_FORMAT.md`),
+produced by the same shared code as the phone's Download. The check log gets
+one line per request and a count summary ("262 events ..."), never the data.
+
 ### Your Royal account (optional)
 
 Without signing in, the app uses Royal's public prices. Signed in, onboard
@@ -86,10 +105,12 @@ runs (Settings > App updates > Check now looks at once), downloads it by itself
 and installs it when you press **Restart and update**, or the next time it
 quits. Turn the switch off to stop looking. The portable exe can't replace
 itself: it says when a newer version is out and opens the download. Version
-0.1.0 had no updates, so install 0.1.1 by hand once.
+0.1.0 and 0.1.1 had no working updates, so install 0.1.2 by hand once.
 
-Updates come from the `windows-latest` release on GitHub, a public page: no
-sign-in or token is involved.
+Updates come from GitHub's releases, a public page: no sign-in or token is
+involved. The app looks at the newest full release (not a pre-release) that has
+a `latest.yml` attached, so a watch-only release is skipped. It compares the
+version inside `latest.yml` (0.1.x), not the release's own number (1.x).
 
 ### When a check fails: the check log
 
@@ -127,7 +148,7 @@ Built on Royal Pebble's own code, so the three apps agree:
 
 | Here | Reused from |
 |---|---|
-| Ships, itinerary, the sign-in and its token (`src/main/shared.js`, `src/main/royal.js`) | `src/pkjs/royal.js`, loaded as is (copied into `dist/shared` for the packaged app) |
+| Ships, itinerary, the sign-in and its token, and the cruise data download (`src/main/shared.js`, `src/main/royal.js`) | `src/pkjs/royal.js`, loaded as is (copied into `dist/shared` for the packaged app) |
 | The Cruise Planner list: query, categories, page size and cap, the booking lookup for your own prices | The Android app's `RoyalCatalog.kt` and `RoyalClient.fetchCatalog` |
 | When a watch alerts: Any drop, % below, Below my price, Mute | The Android app's `PriceWatch.kt` (the same test cases as `PriceWatchTest`) |
 | The saved login and the 15-minute sign-in | The Android app's `PasswordVault.kt` and `SignInCache.kt` |
@@ -142,7 +163,7 @@ app's own; that endpoint knowledge comes from
 - `src/main/royal.js`: Royal Caribbean requests and parsers (no Electron code).
 - `src/main/checker.js`: runs checks for a set of watches and decides when to alert.
 - `src/main/account.js`: the optional login (memory, or encrypted) and the shared sign-in.
-- `src/main/log.js`: the check log. `src/main/updater.js`: app updates (electron-updater, generic feed).
+- `src/main/log.js`: the check log. `src/main/updater.js`: app updates (electron-updater, generic feed from the newest release that has a `latest.yml`).
 - `src/main/store.js`: the JSON data file.
 - `src/main/main.js`: window, tray, schedule, notifications, IPC.
 - `src/main/preload.js`: the small API the window gets.
@@ -169,14 +190,13 @@ installer and portable exe on Windows for pull requests that touch this folder,
 `src/pkjs/royal.js` or the icon art; download them from the workflow run's
 artifacts.
 
-**Releasing a version:** on GitHub's Releases page, draft a new release with a
-new tag `windows-v<version>` (higher than the last, for example
-`windows-v0.1.2`) on the branch to ship, tick **Set as a pre-release**, and
-publish. The workflow builds that version, attaches both exes to it, and
-refreshes the `windows-latest` pre-release (`latest.yml`, the installer and its
-blockmap, the portable exe) that installed copies update from. Windows releases
-always stay pre-releases, so the repository's latest release stays the watch
-app's, which the Android app checks.
+**Releasing a version:** raise `version` in `windows/package.json` (and
+`package-lock.json`), merge, and publish the release the Windows files should
+ride along with (for example `v1.7.1`, which also carries the watch app and the
+APK). Then run Actions > **Windows app** > Run workflow with `release_tag` set to
+that tag. The workflow builds on Windows and attaches both exes, `latest.yml`
+and the installer's blockmap to that release; its pre-release and Latest flags
+are left as they are. Installed copies pick it up on their next check.
 
 ### Where the data comes from
 

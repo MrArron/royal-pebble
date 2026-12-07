@@ -1,6 +1,6 @@
 // Unit tests for the phone's schedule producer. Run: node test/pkjs/royal.test.js
 // test/fixtures holds public products trimmed from a live Harmony pull
-// (2026-10-01 sailing); tools/cruise-sync/test_cruise_sync.py checks the sync
+// (2026-10-01 sailing); tools/dev/test_cruise_sync.py checks the sync
 // tool against the same expected schedule, so the two producers can't drift.
 var assert = require('assert');
 var fs = require('fs');

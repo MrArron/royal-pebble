@@ -31,8 +31,10 @@ Read before making changes:
 
 ## Repository layout
 
-- `tools/cruise-sync/` — Windows backup sync tool (Python). Reference
-  implementation of every Royal Caribbean request.
+- `tools/dev/` — developer scripts (Python): `cruise_sync.py`, the reference
+  implementation of every Royal request, plus the account explorer and credential
+  loader. `tools/cruise-sync/` — the old end-user sync tool (batch files and
+  README, being retired for the Windows app's Cruise data tab).
 - `tools/shipmap/` — builds the Ship GPS map data (`src/pkjs/data/*-HM.js`:
   cabins, places, walkways) from Royal's deck-plan SVGs. See its README; the
   data files are generated, never edited by hand.
@@ -102,10 +104,10 @@ Read before making changes:
 
 ## Commands
 
-- Sync tool: `py tools/cruise-sync/cruise_sync.py --ship HM` (pick a sailing within
+- Sync tool: `py tools/dev/cruise_sync.py --ship HM` (pick a sailing within
   ~2 weeks to get a schedule). Add `--no-clipboard` in automated runs. Its
-  offline tests: `python3 tools/cruise-sync/test_cruise_sync.py` (or `py` on
-  Windows). `tools/cruise-sync/explore_account.py` dumps everything a login can
+  offline tests: `python3 tools/dev/test_cruise_sync.py` (or `py` on
+  Windows). `tools/dev/explore_account.py` dumps everything a login can
   see; run it outside the repo or keep its `royal-pebble-explore-*` output
   (personal data, git-ignored) out of commits.
 - Pebble SDK runs in WSL: distro `Ubuntu`, user `pebble`, tool at

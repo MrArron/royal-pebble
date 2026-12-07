@@ -61,9 +61,11 @@ detail lives in the files this one points to; when they disagree, they win.
 - **Windows price watch** (`windows/`, `windows/README.md`): an Electron app
   for cabin fare and Cruise Planner price watches. It loads `src/pkjs/royal.js`
   (a copy goes into the packaged app at build), so a change there reaches it
-  too.
-- **Windows sync tool** (`tools/cruise-sync/`): the reference for every Royal
-  request and the backup path. Three producers make the same bundle
+  too. Its **Cruise data** tab downloads the bundle (itinerary, schedule and,
+  signed in, the booking) with that same code: it replaces the sync tool below.
+- **Windows sync tool** (`tools/cruise-sync/`, being retired: the Windows app's
+  Cruise data tab does its job; it goes once that is confirmed on a real
+  sailing): the reference for every Royal request and the backup path. Three producers make the same bundle
   (`royal.js`, `cruise_sync.py`, `android/royal/`); `test/fixtures/` keeps
   them equal (`DATA_FORMAT.md`).
 
@@ -94,7 +96,7 @@ Measurements and limits.
 | Watch app `.pbw` | Only the owner's PC (Pebble SDK in WSL); not in CI, not in a cloud session | `pebble clean && pebble build` (WSL, `CLAUDE.md` Commands), then `python3 tools/watch_size.py`. Output `build/royal-pebble.pbw` |
 | Android `.apk` | Only GitHub Actions (a cloud container can't reach Google's Maven) | Workflow **Android app**: runs on PRs touching `android/**`, `src/pkjs/**`, `test/fixtures/**`, `package.json`. After a merge, run it by hand on `main` (Actions > Android app > Run workflow); merges haven't started it by themselves. Artifact `royal-pebble-android` holds `royal-pebble-android-0.1.0-<commit>.apk` |
 | Link test app | Its own Gradle project, `android/linktest/` | See its README (Phase 0 only) |
-| Windows price watch installer and portable `.exe` | GitHub Actions (Windows runner); a zip of the app on Linux without Wine | Workflow **Windows app**: runs on PRs touching `windows/**`, `src/pkjs/royal.js` or `tools/store/icon_c.js`, or by hand (Actions > Windows app > Run workflow). A `windows-v<version>` tag (made with a pre-release on GitHub's Releases page) builds that version, attaches both exes to its release and refreshes the `windows-latest` pre-release the installed app updates from (`windows/README.md`, Releasing a version). Artifact `royal-pebble-price-watch-windows` holds `Royal-Pebble-Price-Watch-Setup-<version>.exe` and the portable exe. Not code-signed |
+| Windows price watch installer and portable `.exe` | GitHub Actions (Windows runner); a zip of the app on Linux without Wine | Workflow **Windows app**: runs on PRs touching `windows/**`, `src/pkjs/royal.js` or `tools/store/icon_c.js`, or by hand (Actions > Windows app > Run workflow). Running it by hand with a `release_tag` (an existing release such as `v1.7.1`) attaches both exes, `latest.yml` and the blockmap to that release; the installed app updates from the newest full release that has a `latest.yml` (`windows/README.md`, Releasing a version). Artifact `royal-pebble-price-watch-windows` holds `Royal-Pebble-Price-Watch-Setup-<version>.exe` and the portable exe. Not code-signed |
 
 Install: open the `.pbw` in the Pebble app on the phone (not through
 CloudPebble, which drops the `companionApp` entry the Android app needs), and
@@ -113,7 +115,7 @@ build: `STORE_READINESS.md` §7.
 | Suite | Runs where | Command |
 |---|---|---|
 | Phone companion (Node) | Anywhere with Node, also a cloud session; not in CI | `for t in test/pkjs/*.test.js; do node $t; done` |
-| Sync tool | Anywhere with Python; not in CI | `python3 tools/cruise-sync/test_cruise_sync.py` |
+| Sync tool | Anywhere with Python; not in CI | `python3 tools/dev/test_cruise_sync.py` |
 | Windows price watch (Node) | Anywhere with Node; CI (Windows app workflow) | `cd windows && npm ci && npm test` |
 | Android bridge (Python) | CI (Android app workflow) | `cd android && python -m pytest tests` |
 | Android Kotlin | CI; `:royal`/`:watch` also locally (Java 21) | `./gradlew :royal:test :watch:test testDebugUnitTest` |

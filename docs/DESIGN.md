@@ -858,6 +858,8 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   the schedule first (when due), then check prices on the same sign-in. Log lines
   `sync  <who>: schedule ok, bookings ok|failed (...), planner list N items|..., one sign-in|reused sign-in, N ms`,
   `refresh  pull down: ...` and `prices  check used the app's sign-in (no second sign-in)`.
+- **About > Watch app**: `Install latest watch app` downloads the newest release's .pbw and hands it to the Pebble app
+  (browser download as the fallback). Android app only; no watch change.
 - **About > App updates** (1.6.31): status line, release notes, `Download 1.6.x` (opens the
   APK link in the browser; no in-app install), `Check for updates`, and a switch
   `Check once a day when the app opens`. The Settings list's About row adds

@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const royal = require('../src/main/royal');
 const {createLog, describeRequest} = require('../src/main/log');
-const {newer, versionOfYml, createUpdater} = require('../src/main/updater');
+const {newer, versionOfYml, pickFeed, createUpdater} = require('../src/main/updater');
 const {createStore, newWatch, repairCategory} = require('../src/main/store');
 const fx = require('./fixtures');
 
@@ -100,18 +100,67 @@ test('update versions: newer and latest.yml', () => {
   assert.equal(versionOfYml('nothing here'), null);
 });
 
-test('the portable copy reads latest.yml and points to the download; dev builds say updates need the installed app', async () => {
+const rel = (tag, extra) => ({tag_name: tag, draft: false, prerelease: false, assets: [{name: 'royal-pebble.pbw'}], ...extra});
+const withWin = (tag, extra) => rel(tag, {assets: [{name: 'latest.yml'}, {name: 'Royal-Pebble-Price-Watch-Setup-0.1.2.exe'}], ...extra});
+
+test('pickFeed takes the newest full release that carries a latest.yml', () => {
+  const list = [
+    rel('v1.7.2'),                                   // watch only: skipped
+    withWin('v1.7.1-test', {prerelease: true}),      // pre-release: skipped
+    withWin('v1.7.0-draft', {draft: true}),          // draft: skipped
+    withWin('v1.7.0'),
+    withWin('v1.6.0')
+  ];
+  const feed = pickFeed(list);
+  assert.equal(feed.tag, 'v1.7.0');
+  assert.equal(feed.base, 'https://github.com/MrArron/royal-pebble/releases/download/v1.7.0');
+  assert.equal(pickFeed([rel('v1.7.2')]), null);
+  assert.equal(pickFeed([]), null);
+  assert.equal(pickFeed(null), null);
+  assert.equal(pickFeed([withWin('bad tag/../x')]), null);
+  assert.equal(pickFeed([{tag_name: 'v1', assets: null}, null]), null);
+});
+
+test('the portable copy finds the newest Windows release, compares latest.yml and points to the download', async () => {
   const lines = [];
-  const app = {isPackaged: true, getVersion: () => '0.1.0'};
+  const app = {isPackaged: true, getVersion: () => '0.1.1'};
+  const urls = [];
   const portable = createUpdater({app, portable: true, log: (l) => lines.push(l), onChange: () => {}, notify: () => {},
     fetchText: async (url) => {
-      assert.equal(url, 'https://github.com/MrArron/royal-pebble/releases/download/windows-latest/latest.yml');
-      return {status: 200, text: 'version: 0.1.1\n'};
+      urls.push(url);
+      if (url.startsWith('https://api.github.com/')) {
+        return {status: 200, text: JSON.stringify([rel('v1.7.1'), withWin('v1.7.0')])};
+      }
+      return {status: 200, text: 'version: 0.1.2\n'};
     }});
   assert.equal((await portable.check()).state, 'available');
-  assert.equal(portable.status().version, '0.1.1');
+  assert.equal(portable.status().version, '0.1.2');
   assert.equal(portable.canInstall(), false);
+  assert.equal(urls[1], 'https://github.com/MrArron/royal-pebble/releases/download/v1.7.0/latest.yml');
 
+  // Same version as the release's: nothing newer, even though the release is v1.x.
+  const same = createUpdater({app: {isPackaged: true, getVersion: () => '0.1.2'}, portable: true, log: () => {},
+    onChange: () => {}, notify: () => {},
+    fetchText: async (url) => url.startsWith('https://api.github.com/')
+      ? {status: 200, text: JSON.stringify([withWin('v1.7.0')])} : {status: 200, text: 'version: 0.1.2\n'}});
+  assert.equal((await same.check()).state, 'none');
+
+  // No release has a Windows build: no error, no second request.
+  let calls = 0;
+  const none = createUpdater({app, portable: true, log: () => {}, onChange: () => {}, notify: () => {},
+    fetchText: async () => { calls++; return {status: 200, text: JSON.stringify([rel('v1.7.1')])}; }});
+  assert.equal((await none.check()).state, 'none');
+  assert.equal(calls, 1);
+
+  // GitHub trouble shows as an error message, not a crash.
+  const down = createUpdater({app, portable: true, log: () => {}, onChange: () => {}, notify: () => {},
+    fetchText: async () => ({status: 403, text: ''})});
+  const st = await down.check();
+  assert.equal(st.state, 'error');
+  assert.match(st.message, /403/);
+});
+
+test('dev builds say updates need the installed app', async () => {
   const dev = createUpdater({app: {isPackaged: false, getVersion: () => '0.1.1'}, portable: false, log: () => {},
     onChange: () => {}, notify: () => {}, fetchText: async () => { throw new Error('no requests in dev'); }});
   assert.equal((await dev.check()).state, 'unsupported');

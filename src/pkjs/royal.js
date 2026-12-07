@@ -1,5 +1,5 @@
 // Royal Caribbean downloads for the phone companion. Mirrors
-// tools/cruise-sync/cruise_sync.py (the reference implementation) and produces
+// tools/dev/cruise_sync.py (the reference implementation) and produces
 // the same bundle (docs/DATA_FORMAT.md). Requests are sequential and minimal:
 // one itinerary call and a few schedule pages per download, plus a sign-in and
 // the booking calls for a download with login.

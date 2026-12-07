@@ -64,6 +64,11 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
 - **Shared log, personal details hidden** (`watch/.../LogRedact.kt`, secrets from `LogSecrets.kt`; Settings >
   Watch and logs > Hide personal details, on by default): emails, guest names and loyalty, booking and
   stateroom numbers in the exported file become `[email]`, `[name]`, `[number]`.
+- **Install latest watch app** (Settings > About > Watch app; `WatchAppInstall.kt`): asks `releases/latest`
+  for the `.pbw`, downloads it into `cache/logs/pbw` (the log FileProvider's folder) and opens it with
+  ACTION_VIEW so the Pebble app can install it on the watch. If the download fails or no app takes the file,
+  the release's `.pbw` link opens in the browser instead. No install permission. Log lines (`watchapp  ...`):
+  `latest release`, `download`, `handed to the Pebble app`, `no app opens .pbw files`, `fallback`.
 - **App updates** (Settings > About, 1.6.31; `AppUpdate.kt`, rules in `royal/.../update/UpdateCheck.kt`): Check
   for updates asks GitHub's `releases/latest` for MrArron/royal-pebble (one anonymous request, no account or
   cruise data) and compares the release tag with the Royal Pebble version bundled in the app (the APK's own
@@ -210,7 +215,7 @@ Plain Kotlin, no Android, so `./gradlew :royal:test` runs offline on any JVM.
 
 - `RoyalParse` / `RoyalClient`: the parsing and every request of `src/pkjs/royal.js` (ships,
   sail dates, itinerary, schedule pages, sign-in, booking, voyage, order history, catalog
-  times). `tools/cruise-sync/cruise_sync.py` is the reference for headers and retries: browser
+  times). `tools/dev/cruise_sync.py` is the reference for headers and retries: browser
   user agent on every call, up to 3 tries with 2 s and 4 s pauses for network trouble and 5xx
   on GETs, never for 4xx or the sign-in. Error texts are the JS's fixed wording.
 - `CruiseStore`: the sailing (bundle, with the booking's `mine`), stars and reserved marks,
