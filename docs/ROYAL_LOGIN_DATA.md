@@ -176,3 +176,11 @@ reminders (§7.7), the excursion's end on the port-day bar (§4.2), the Me tab
 prefilled from the booking (§12.6), gangway times as the default all-aboard
 (§12.3), and the terminal arrival card on embark day (§4.3). Port coordinates
 are kept for sun reminders, a future concept in the brief.
+
+The Android app can also read the guest's own calendar (**Ship Wi-Fi mode**,
+off by default): the Royal app's `MobileAppCalendarScheduledActivities` query
+on `https://api.rccl.com/en/royal/mobile/graphql`, with the web sign-in and
+public AppKey, plus the `passengerId` and `bookingId` of the profile bookings
+list. It gives each entry's title, ship time (written with a `Z`) and venue,
+including free "add to calendar" entries that the order history doesn't have.
+Read only. The matching events are starred (`docs/DATA_FORMAT.md`).

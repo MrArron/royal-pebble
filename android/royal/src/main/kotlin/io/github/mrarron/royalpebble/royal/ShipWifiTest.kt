@@ -30,15 +30,16 @@ class ShipWifiTest(
         const val MARKER_HEADER = "environment-marker"
         const val SHIP_HEADER = "environment-ship-code"
 
-        /** The Royal app's MobileAppCalendarScheduledActivities query, cut down to what a count needs. */
+        /** The Royal app's MobileAppCalendarScheduledActivities query, cut down to title, time and venue. */
         const val QUERY = "query MobileAppCalendarScheduledActivities(\$passengerId: String!, \$reservationId: String!, " +
             "\$sailingId: SailingIdScalar!) { orders(passengerId: \$passengerId, reservationId: \$reservationId, " +
             "sailingId: \$sailingId, filter: { includeNonRevenueProducts: true }) { __typename " +
-            "... on OrderItemsResultSuccess { items { offering { id } } } } }"
+            "... on OrderItemsResultSuccess { items { product { title locationName venue { title } } " +
+            "offering { id dateTime } } } } }"
     }
 
     /** What went over the wire for one request: a status and headers, or the kind of failure. */
-    private class Sent(val status: Int, val headers: Map<String, String>, val body: String, val failure: String?) {
+    internal class Sent(val status: Int, val headers: Map<String, String>, val body: String, val failure: String?) {
         /** "HTTP 200", or the exception's class name (UnknownHostException, SSLHandshakeException, ...). */
         val label: String get() = failure ?: "HTTP $status"
     }
@@ -54,7 +55,7 @@ class ShipWifiTest(
         }
     }
 
-    private fun send(request: HttpRequest): Sent {
+    internal fun send(request: HttpRequest): Sent {
         try {
             recording.send(request)
         } catch (e: IOException) {
@@ -120,7 +121,7 @@ class ShipWifiTest(
     }
 
     /** The booking's ids for the calendar query: one bookings request (and one profile request to tell two apart). */
-    private fun lookUp(auth: RoyalAuth, ship: String?, date8: String?, today8: String): Pair<ShipSession?, String> {
+    internal fun lookUp(auth: RoyalAuth, ship: String?, date8: String?, today8: String): Pair<ShipSession?, String> {
         val headers = linkedMapOf("AppKey" to RoyalClient.APPKEY, "Accept" to "application/json",
             "User-Agent" to RoyalClient.USER_AGENT).apply { putAll(auth.headers()) }
         val account = encodeUriComponent(auth.accountId)
@@ -150,7 +151,7 @@ class ShipWifiTest(
         return ShipSession("", "", "", passenger, reservation, text(booking, "shipCode"), day(booking), 0) to "ok"
     }
 
-    private fun calendarRequest(s: ShipSession): HttpRequest {
+    internal fun calendarRequest(s: ShipSession): HttpRequest {
         val body = obj {
             str("operationName", "MobileAppCalendarScheduledActivities")
             str("query", QUERY)

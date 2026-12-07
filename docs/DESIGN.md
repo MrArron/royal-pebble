@@ -865,6 +865,11 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   or saved with its age and expiry) and whether airplane mode is on; counts and statuses only. A successful
   sign-in is kept encrypted for a later run where signing in is blocked, with `Delete the saved sign-in`.
   Log line `shipwifi-test  signin: ..., calendar: HTTP <code>, marker=..., ship=..., items=N, ...`.
+  Under it, the switch **Ship Wi-Fi mode: star my Royal calendar** (off): while on, every refresh of the
+  shown sailing also reads the Royal calendar and stars the matching events, apart from the rest of the
+  refresh, so it can work where only `api.rccl.com` answers (with a saved sign-in, about an hour). A button
+  `Bring in my calendar now` and a result line. Log lines `calendar  <who>: synced from Royal: N planned
+  items, M matched, ...` or `calendar  <who>: skipped: <reason>`.
 - **About > Watch app**: `Install latest watch app` downloads the newest release's .pbw and hands it to the Pebble app
   (browser download as the fallback). Android app only; no watch change.
 - **About > App updates** (1.6.31): status line, release notes, `Download 1.6.x` (opens the

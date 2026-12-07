@@ -4,12 +4,15 @@ import android.app.Application
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -17,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.mrarron.royalpebble.royal.ShipSession
@@ -39,9 +43,35 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
     var running by mutableStateOf(false); private set
     var result by mutableStateOf<List<String>>(emptyList()); private set
     var hasSaved by mutableStateOf(false); private set
+    var mode by mutableStateOf(false); private set
+    var calendar by mutableStateOf(""); private set
 
     fun load() {
         hasSaved = PasswordVault.shipTestSession(app) != null
+        mode = CalendarSync.enabled(app)
+    }
+
+    fun useCalendar(on: Boolean) {
+        CalendarSync.setEnabled(app, on)
+        mode = on
+        calendar = ""
+        if (on) syncCalendar()
+    }
+
+    fun syncCalendar() {
+        if (running) return
+        running = true
+        calendar = "Reading your Royal calendar\u2026"
+        scope.launch {
+            calendar = withContext(Dispatchers.IO) {
+                val account = RoyalAccount.current(app)
+                val email = account?.email ?: ShipSession.decode(PasswordVault.shipTestSession(app))?.email
+                if (email == null) "Save your Royal login first (Settings > Account)."
+                else CalendarSync.run(app, "Ship Wi-Fi page", email, account?.password, RoyalSync.signIn.peek(email), true)
+            }
+            load()
+            running = false
+        }
     }
 
     fun forget() {
@@ -96,5 +126,20 @@ internal fun ShipWifiPage(test: ShipWifiRun) {
             style = MaterialTheme.typography.bodySmall,
         )
         if (test.hasSaved) OutlinedButton(onClick = test::forget, enabled = !test.running) { Text("Delete the saved sign-in") }
+        HorizontalDivider()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Ship Wi-Fi mode: star my Royal calendar", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Switch(checked = test.mode, onCheckedChange = test::useCalendar, enabled = !test.running)
+        }
+        Text(
+            "On: every refresh also reads your Royal calendar and stars those events. It only reads. Stars you set " +
+                "yourself are never removed. Off: the app works as it did before. A sign-in lasts about an hour, so " +
+                "where signing in is blocked this stops working after that.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (test.mode) {
+            Button(onClick = test::syncCalendar, enabled = !test.running) { Text("Bring in my calendar now") }
+            if (test.calendar.isNotEmpty()) Text(test.calendar, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }

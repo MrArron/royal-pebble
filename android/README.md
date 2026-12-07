@@ -70,7 +70,11 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   package. One request per address per tap: sign-in on `www.royalcaribbean.com`, bookings on
   `aws-prd.api.rccl.com`, then the calendar with the sync's public AppKey and the headers the Royal app sends.
   The token and booking ids are kept (Keystore-encrypted, `PasswordVault`) so a run where sign-in is blocked
-  can still ask the calendar. Not part of any sync; nothing writes to the Royal account.
+  can still ask the calendar. The test itself is not part of any sync; nothing writes to the Royal account.
+- **Ship Wi-Fi mode** (the switch on that page, off; `CalendarSync.kt`, `royal/.../RoyalCalendar.kt`, matching
+  in `settings/CalendarStars.kt`): `RoyalSync.run` also reads the calendar for the shown sailing, whether the
+  download worked, failed or was skipped as fresh. One calendar request, plus one bookings request when the
+  saved ids don't fit. Stars the matching events; removes only its own untouched stars.
 - **Install latest watch app** (Settings > About > Watch app; `WatchAppInstall.kt`): asks `releases/latest`
   for the `.pbw`, downloads it into `cache/logs/pbw` (the log FileProvider's folder) and opens it with
   ACTION_VIEW so the Pebble app can install it on the watch. If the download fails or no app takes the file,
