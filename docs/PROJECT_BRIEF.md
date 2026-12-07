@@ -26,7 +26,7 @@ direction.
   code HM). It is also the app's test cruise: the usage log and map notes
   collected on board drive the next round of fixes.
 - Version `1.X.Y`: X is the v1.1 phase in progress, Y counts PRs in it
-  (`CLAUDE.md`). Current: **1.7.1**, phase 6 (`PLAN.md`). The Android app is
+  (`CLAUDE.md`). Current: **1.7.2**, phase 6 (`PLAN.md`). The Android app is
   versioned on its own (`0.1.0-<commit>`, `BUILD_AND_TEST.md`).
 
 ## Constraints
@@ -231,7 +231,7 @@ was built later for other reasons.
   overnight until the hours open.
 - **Price watch picker** (1.6.33, PRs #139 and #140): items are picked from a list instead of pasted: shore excursions from the schedule, and drinks, internet, dining, activities and spa loaded from the Cruise Planner with the saved login. No watch change; the version bump only lets the update check see the release.
 - **Harmony map corrections** (1.6.37, phone-side data only, no watch change): cabin 14146 moved about 6.4 m aft to sit between 14144 and 14148, and inside cabin 11677 (deck 11 starboard) added, both from Royal's newer plan. They live in `tools/shipmap/cabins-HM.overrides.json`, applied by `tools/shipmap/apply_cabin_overrides.js` after `extract_cabins.py`, with `likely` entries in `conflicts-HM.json`; any on-board sighting still overrides them. Routes from those two cabins change; no other route moves.
-- **Ship Wi-Fi test** (Android app only, no watch change): Settings > Ship Wi-Fi test asks the Royal app's
+- **Ship Wi-Fi test** (1.7.2; Android app only, no watch code change, the bump lets the update check see it): Settings > Ship Wi-Fi test asks the Royal app's
   calendar address once, on a tap, to learn on board whether it answers without an internet package. A
   diagnostic only; the app's cruise data does not come from it. On the same page, **Ship Wi-Fi mode** (off
   by default) stars the events in your Royal calendar on every refresh. Read only: nothing is written to the

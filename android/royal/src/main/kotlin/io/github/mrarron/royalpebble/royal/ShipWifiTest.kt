@@ -25,7 +25,7 @@ class ShipWifiTest(
 ) {
     companion object {
         const val CALENDAR_URL = "https://api.rccl.com/en/royal/mobile/graphql"
-        /** The app version the calendar query was read from; sent as the Royal app sends its own. */
+        /** The Royal app version named in the calendar request, as the app names its own. */
         const val APP_VERSION = "1.82.1"
         const val MARKER_HEADER = "environment-marker"
         const val SHIP_HEADER = "environment-ship-code"

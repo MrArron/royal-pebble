@@ -68,7 +68,7 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   a diagnostic to find out on board whether the Royal app's calendar address (`api.rccl.com`, GraphQL
   `MobileAppCalendarScheduledActivities`, cut down to count entries) answers on ship Wi-Fi without an internet
   package. One request per address per tap: sign-in on `www.royalcaribbean.com`, bookings on
-  `aws-prd.api.rccl.com`, then the calendar with the sync's public AppKey and the headers the Royal app sends.
+  `aws-prd.api.rccl.com`, then the calendar with the public web AppKey and app-style headers.
   The token and booking ids are kept (Keystore-encrypted, `PasswordVault`) so a run where sign-in is blocked
   can still ask the calendar. The test itself is not part of any sync; nothing writes to the Royal account.
 - **Ship Wi-Fi mode** (the switch on that page, off; `CalendarSync.kt`, `royal/.../RoyalCalendar.kt`, matching
