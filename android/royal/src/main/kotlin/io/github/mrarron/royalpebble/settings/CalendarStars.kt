@@ -47,6 +47,7 @@ object CalendarStars {
         // The same match as a booked show (slice.js bookedAt): title, date and start time; the venue only breaks a tie.
         val bySlot = events.groupBy { Triple(titleKey(it.title), it.date, it.time ?: "") }
         val matched = LinkedHashSet<String>()
+        val leftOver = ArrayList<PlannedItem>()
         var unmatched = 0
         for (item in items) {
             // The schedule lists an event before 04:00 under the evening's date; the calendar may give the next day.
@@ -54,12 +55,14 @@ object CalendarStars {
             val found = dates.firstNotNullOfOrNull { bySlot[Triple(titleKey(item.title), it, item.time)] }
             if (found == null) {
                 unmatched++
+                leftOver += item
                 continue
             }
             val venue = titleKey(item.venue)
             matched += (found.firstOrNull { titleKey(it.venue) == venue } ?: found.first()).key
         }
 
+        CalendarMarks.saveRead(store, matched, leftOver)
         val all = store.read(LEDGER) as? JsonObject ?: JsonObject(emptyMap())
         val slot = "${sailing.shipCode}|${sailing.sailDate}"
         val mine = LinkedHashMap<String, Long>()

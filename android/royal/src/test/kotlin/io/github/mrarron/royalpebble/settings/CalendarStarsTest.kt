@@ -154,4 +154,19 @@ class CalendarStarsTest {
         assertEquals("no booking for this sailing", got.problem)
         assertEquals(1, fake.urls.size)
     }
+
+    @Test
+    fun marksSurviveARemovedStarAndKeepUnmatchedEntries() {
+        val store = store()
+        val other = item("Not On The Schedule", "2099-01-02", "11:00", "Pretend Room")
+        CalendarStars.apply(store, listOf(quizItem, other), 1000)
+        store.applyStarChanges(mapOf(quiz to false), nowMs = 1500)
+        CalendarStars.apply(store, listOf(quizItem, other), 2000)
+        assertEquals(setOf(quiz), CalendarMarks.fromRoyal(store))
+        assertEquals(listOf("Not On The Schedule"), CalendarMarks.others(store).map { it.title })
+        CalendarMarks.setByHand(store, show, true)
+        assertEquals(setOf(show), CalendarMarks.byHand(store))
+        CalendarMarks.setByHand(store, show, false)
+        assertEquals(emptySet<String>(), CalendarMarks.byHand(store))
+    }
 }
