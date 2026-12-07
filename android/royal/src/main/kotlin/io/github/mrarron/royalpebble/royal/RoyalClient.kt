@@ -15,7 +15,8 @@ class RoyalException(message: String) : Exception(message)
 
 /**
  * Headers for logged-in requests, from [RoyalClient.login]. Kept in memory only, for a few minutes at most
- * ([SignInCache]), so one refresh signs in once. Never written to disk or the log.
+ * ([SignInCache]), so one refresh signs in once. Never written to the log, and written to disk only by the
+ * Ship Wi-Fi test ([ShipSession], which the app stores encrypted).
  */
 class RoyalAuth internal constructor(internal val token: String, val accountId: String) {
     internal fun headers(): Map<String, String> =

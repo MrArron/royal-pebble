@@ -858,6 +858,13 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   the schedule first (when due), then check prices on the same sign-in. Log lines
   `sync  <who>: schedule ok, bookings ok|failed (...), planner list N items|..., one sign-in|reused sign-in, N ms`,
   `refresh  pull down: ...` and `prices  check used the app's sign-in (no second sign-in)`.
+- **Ship Wi-Fi test** (a diagnostic, for a sailing with no internet package): one `Run test` button. It signs
+  in, reads the bookings, then asks `api.rccl.com` once for the Royal app's calendar (read only; nothing is
+  retried, saved to the cruise or sent to the watch). The result is `PASS`/`FAIL` plus a line each for the
+  sign-in, bookings and calendar addresses, the reply's ship label and ship code, which sign-in was used (new,
+  or saved with its age and expiry) and whether airplane mode is on; counts and statuses only. A successful
+  sign-in is kept encrypted for a later run where signing in is blocked, with `Delete the saved sign-in`.
+  Log line `shipwifi-test  signin: ..., calendar: HTTP <code>, marker=..., ship=..., items=N, ...`.
 - **About > Watch app**: `Install latest watch app` downloads the newest release's .pbw and hands it to the Pebble app
   (browser download as the fallback). Android app only; no watch change.
 - **About > App updates** (1.6.31): status line, release notes, `Download 1.6.x` (opens the

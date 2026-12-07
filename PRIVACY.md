@@ -6,7 +6,7 @@ where it goes and how to remove it. It covers the watch app and its settings
 page, the optional Android app, the optional Windows price watch app, and the
 Windows sync tool.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-07.
 
 ## The short version
 
@@ -25,6 +25,7 @@ Last updated: 2026-12-01.
 | You tap **Download** in the settings page | royalcaribbean.com and Royal Caribbean's API (`aws-prd.api.rccl.com`) | Public data for the sailing you pick: itinerary, daily schedule, shore excursions |
 | You use **Download with your Royal login** | the same Royal Caribbean sites | Also your booking: stateroom, deck, muster station, terminal arrival time, booked excursions and add-ons. To pick your own booking when the account lists several, the phone compares your profile's Crown & Anchor number, name and birth date with the booking's guests; those are used on the phone and not kept in the saved cruise |
 | The Android app runs a **price check** (optional, only if you turn it on) | Royal Caribbean's sites, signed in with your account | Your bookings' prices, check-in status and payment dates |
+| You tap **Run test** in the Android app's Settings > Ship Wi-Fi test | royalcaribbean.com and Royal Caribbean's API (`aws-prd.api.rccl.com`, and `api.rccl.com`, which the Royal app uses), signed in with your saved account | Your booking list, and your calendar for one sailing, of which only the number of entries is kept |
 | The Android app looks for a newer **app release** (Settings > About; **Check for updates**, and once a day while the app is open unless you turn that off) | api.github.com (this project's releases) | One anonymous request for the newest release's name and APK link; nothing about you is sent. If you press Download, your browser fetches the APK from github.com. |
 | The **Windows price watch** app looks up prices (when you open a sailing, press Check, or on its schedule while it runs) | royalcaribbean.com and Royal Caribbean's API | Ships, sailings, cabin fares and Cruise Planner prices for the sailings you pick. If you sign in, also your account's booking list (to find the booking for that sailing) and that booking's Cruise Planner prices |
 | The **Windows price watch** app looks for a newer version (once a day while it runs, unless you turn that off, and when you press Check now) | github.com (this project's releases) | One anonymous request for the list of releases and one for `latest.yml`, then, when there is a newer version, the installer; nothing about you is sent |
@@ -45,7 +46,12 @@ they may log the request like any visit to their site.
   background checks off deletes the saved copy and its key. `config.yaml`
   never holds your password. One refresh signs in to Royal once: the sign-in
   token is kept in the app's memory for 15 minutes at most and shared with the
-  bundled price check script in memory, never saved or logged.
+  bundled price check script in memory, never saved or logged. The one
+  exception is the **Ship Wi-Fi test**, only when you run it: it keeps its
+  sign-in token, your email address and your booking's ID numbers on the
+  phone, encrypted the same way, so a later run can try them where signing in
+  is blocked. **Delete the saved sign-in** on that page removes them, and so
+  does forgetting the saved Royal login.
 - **Windows price watch app:** signing in is optional. Your email and password
   go only to Royal Caribbean, and are kept in the app's memory until you quit.
   Only if you tick "Remember on this PC" are they saved, encrypted with
