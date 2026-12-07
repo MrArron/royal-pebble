@@ -91,6 +91,14 @@ object RoyalSync {
         ).joinToString("; ")
     }
 
+    /** Ship Wi-Fi mode's calendar read, for the shown sailing only ([CalendarSync]). */
+    private fun calendar(app: Application, ship: RoyalParse.Ship, sailDate: String, login: DownloadService.Login?, why: String, maySignIn: Boolean) {
+        if (login == null || !CalendarSync.enabled(app)) return
+        val shown = CruiseHome.store(app).sailing() ?: return
+        if (shown.shipCode != ship.code || shown.sailDate != sailDate) return
+        CalendarSync.run(app, why, login.email, login.password, signIn.peek(login.email), maySignIn)
+    }
+
     private fun sailingKey(ship: String, date: String) = ship.uppercase() + "_" + date.replace("-", "")
 
     /**
@@ -112,12 +120,15 @@ object RoyalSync {
                 val min = (started - lastOk) / 60_000
                 WatchHost.logApp(app, "sync", "$why: skipped, ${ship.code} $sailDate was downloaded $min min ago (kept that copy, nothing asked of Royal)")
                 if (makeActive) CruiseHome.store(app).activate(ship.code, sailDate)
+                calendar(app, ship, sailDate, login, why, maySignIn = true)
                 return DownloadOutcome.Fresh(min)
             }
             val reusedBefore = login?.let { signIn.peek(it.email) } != null
             val service = DownloadService(RoyalClient(UrlConnectionTransport()), CruiseHome.store(app))
             val outcome = service.download(ship, sailDate, login, wantCatalog, makeActive, signIn, addBooked = addBooked)
             val ms = System.currentTimeMillis() - started
+            // Before a failure forgets the sign-in; after a failed download, no second sign-in attempt.
+            calendar(app, ship, sailDate, login, why, maySignIn = outcome !is DownloadOutcome.Failed)
             val signInText = if (login == null) "no sign-in" else if (reusedBefore) "reused sign-in" else "one sign-in"
             when (outcome) {
                 is DownloadOutcome.Done -> {

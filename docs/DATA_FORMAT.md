@@ -227,6 +227,15 @@ text. One compact JSON object, ASCII only.
   stars, under the same key with `R|` in front; it moves or is dropped with its
   star.
 
+  The Android app's **Ship Wi-Fi mode** (off by default) stars the events that
+  are in the guest's Royal calendar: same title (ignoring case, punctuation and
+  ® ™ ©), date and start time, with the venue only breaking a tie; an entry
+  before 04:00 also matches the evening before. Shore excursions are left to
+  the booking. It keeps what it added in its own store key, `calendarStars`
+  (per sailing, star key to the time it was set), outside the bundle and the
+  shared plan, and removes only those stars, only while untouched, when the
+  entry leaves the calendar. A star it added and the user removed stays off.
+
   Tell the user about every moved or dropped star. Skip the check for a
   different sailing (ship or sail date) and when the new schedule is empty (not
   published, or a failed fetch), so stars are never dropped for that. Per-day settings are keyed by date; an itinerary edit
