@@ -158,6 +158,23 @@ for the owner's sailing; run once through `catalog_probe2.py` and used by the An
 - Also in Royal's public `endpoints.min.json`: `GET catalog/v2/{ship}/home` and `categories` (need
   `startDate=YYYYMMDD`, `passengerId`, `reservationId`, `currencyIso`, `regionCode`) and `catalog-unauth` variants.
 
+### Items planned with "Add to Calendar" in the Royal app (probe, 2026-12-07)
+
+The Royal app's daily planner shows events with a **Scheduled** label and an **Add/Remove from Calendar**
+button ("This is not a reservation"). Those items are **not reachable by anything the app uses**:
+
+- Order history (endpoints 8 and 9, also asked with `includeAll` / `includeScheduled`) held only the account's
+  orders (statuses `BOOKED`, `AMENDED`), no calendar items and no other payload keys.
+- Fourteen guessed GETs under `commerce-api/calendar/v1/{ship}/` (`events`, `items`, `planner`, `myPlan`,
+  `favorites`, ...) and `cart/v1/wishlist` all answered `303` with an empty body (no such route).
+- The Royal website has no event calendar, and the button does not write to the phone's Google Calendar;
+  the items live in the Royal app's own calendar.
+- Capturing the Android app's traffic would need a rooted phone or a patched app (user certificates are not
+  trusted by apps, and pinning is likely). Not attempted, and not wanted on the owner's phone.
+
+So Royal Pebble can't auto-star them; star them by hand. Revisit if the Royal app's endpoint is ever
+documented publicly. The probe script (a one-off, not committed) reused the account explorer's login.
+
 ### Other data
 
 - Onboard credit amount (endpoint 6): a starting balance for the Later
