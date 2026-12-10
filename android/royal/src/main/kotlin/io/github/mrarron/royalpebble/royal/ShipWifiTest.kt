@@ -125,8 +125,12 @@ class ShipWifiTest(
         val headers = linkedMapOf("AppKey" to RoyalClient.APPKEY, "Accept" to "application/json",
             "User-Agent" to RoyalClient.USER_AGENT).apply { putAll(auth.headers()) }
         val account = encodeUriComponent(auth.accountId)
-        val reply = send(HttpRequest("GET",
+        var reply = send(HttpRequest("GET",
             "${RoyalClient.API}/v1/profileBookings/enriched/$account?brand=R&includeCheckin=true", headers))
+        // The enriched list is turned away (403) since 2026-12-10; the plain list still has the ids.
+        if (reply.failure == null && reply.status == 403) {
+            reply = send(HttpRequest("GET", "${RoyalClient.API}/v1/profileBookings/$account?brand=R", headers))
+        }
         if (reply.failure != null || reply.status >= 400) return null to "failed (${reply.label})"
         val list = json(reply)?.get("payload").objOrEmpty()["profileBookings"].arrOrEmpty()
         fun text(b: JsonElement, key: String) = if (b[key].truthy()) b[key].jsString() else ""

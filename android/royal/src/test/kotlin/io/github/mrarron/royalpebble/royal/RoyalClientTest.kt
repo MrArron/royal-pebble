@@ -262,6 +262,18 @@ class RoyalClientTest {
     }
 
     @Test
+    fun aRefusedEnrichedBookingListFallsBackToThePlainListAndKeepsTheOrders() {
+        val plain = """{"payload":{"profileBookings":[{"shipCode":"HM","sailDate":"20270306","bookingId":"R1","passengerId":"P1"}]}}"""
+        val fake = FakeRoyal(script = mapOf(1 to 403, 2 to plain))
+        val mine = client(fake).fetchMine(auth, "HM", "20270306", null)
+        assertEquals("/v1/profileBookings/ACC1", fake.calls[1].path)
+        assertNull(fake.calls[1].query.takeIf { "enriched" in it })
+        assertNull((mine["stateroom"] as? JsonPrimitive)?.takeIf { it.isString })
+        assertNull(mine["ordersError"])
+        assertTrue(fake.calls.any { it.path == "/calendar/v1/HM/orderHistory" })
+    }
+
+    @Test
     fun shipsAndSailDates() {
         val fake = FakeRoyal(script = mapOf(
             1 to """{"payload":{"ships":[{"brand":"R","shipCode":"WN","name":"WONDER OF THE SEAS"},{"brand":"R","shipCode":"HM","name":"Harmony of the Seas"}]}}""",

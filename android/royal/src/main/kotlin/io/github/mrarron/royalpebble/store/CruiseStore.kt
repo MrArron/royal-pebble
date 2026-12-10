@@ -146,6 +146,13 @@ class CruiseStore(
         var saved = bundle
         val keptMine = same && bundle["mine"] !is JsonObject && old!!.bundle["mine"] is JsonObject
         if (keptMine) saved = JsonObject(bundle + ("mine" to old!!.bundle["mine"]!!))
+        else if (same && bundle["mine"] is JsonObject && old!!.bundle["mine"] is JsonObject) {
+            // A booking list without the room details (Royal's enriched list is refused): keep the ones already saved.
+            val fresh = bundle["mine"] as JsonObject
+            val was = old.bundle["mine"] as JsonObject
+            val fill = listOf("stateroom", "deck", "muster", "arrival").filter { (fresh[it] == null || fresh[it] is kotlinx.serialization.json.JsonNull) && was[it] != null && was[it] !is kotlinx.serialization.json.JsonNull }
+            if (fill.isNotEmpty()) saved = JsonObject(bundle + ("mine" to JsonObject(fresh + fill.map { it to was[it]!! })))
+        }
         val oldStars = old?.stars.orEmpty()
         val r = reconciler.reconcile(old?.bundle, saved, oldStars, settings(), nowMs, old?.times.orEmpty())
         val stars = if (r.changes.isNotEmpty()) r.stars else oldStars

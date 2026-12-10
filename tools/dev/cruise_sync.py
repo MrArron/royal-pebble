@@ -720,8 +720,16 @@ def fetch_mine(sess, auth: dict, code: str, date8: str, schedule=None) -> dict:
     (`schedule`) when it has them; the logged-in catalog is asked only for what
     is still missing."""
     public = public_excursion_times(schedule)
-    res = get_json(sess, "GET", f"{API}/v1/profileBookings/enriched/{auth['account-id']}",
-                   params={"brand": "R", "includeCheckin": "true"}, headers=auth)
+    try:
+        res = get_json(sess, "GET", f"{API}/v1/profileBookings/enriched/{auth['account-id']}",
+                       params={"brand": "R", "includeCheckin": "true"}, headers=auth)
+    except SyncError as e:
+        # Royal's edge turned the enriched list away (403) on 2026-12-10; the plain list still has the ids
+        # (no stateroom, deck, muster station or arrival time).
+        if "403" not in str(e):
+            raise
+        res = get_json(sess, "GET", f"{API}/v1/profileBookings/{auth['account-id']}",
+                       params={"brand": "R"}, headers=auth)
     bookings = (res.get("payload") or {}).get("profileBookings") or []
     match = [b for b in bookings if b.get("shipCode") == code and str(b.get("sailDate", "")).replace("-", "") == date8]
     if not match:
