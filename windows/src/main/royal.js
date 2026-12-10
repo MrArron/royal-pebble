@@ -493,8 +493,17 @@ function createClient({http, gapMs = 1200, sleep = (ms) => new Promise((r) => se
     // The signed-in guest's booking on this sailing: {passengerId, reservationId},
     // or null when the account has none there.
     async booking(auth, shipCode, sailDate) {
-      const json = await getJson(`${API}/v1/profileBookings/enriched/${encodeURIComponent(auth.accountId)}` +
-        '?brand=R&includeCheckin=true', auth.headers);
+      const account = encodeURIComponent(auth.accountId);
+      let json;
+      try {
+        json = await getJson(`${API}/v1/profileBookings/enriched/${account}?brand=R&includeCheckin=true`, auth.headers);
+      } catch (e) {
+        // Royal's edge turned the enriched list away (403) on 2026-12-10; the plain list still has the ids.
+        if (!/\(403\)/.test(String(e && e.message))) {
+          throw e;
+        }
+        json = await getJson(`${API}/v1/profileBookings/${account}?brand=R`, auth.headers);
+      }
       return pickBooking(json, shipCode, date8Of(sailDate));
     },
 
