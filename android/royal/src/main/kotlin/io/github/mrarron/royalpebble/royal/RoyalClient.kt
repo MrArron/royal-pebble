@@ -216,8 +216,15 @@ class RoyalClient(
 
     /** The account's bookings (every sailing it has), as Royal lists them. One request. */
     fun profileBookings(auth: RoyalAuth): List<JsonElement> {
-        val res = getJson("$API/v1/profileBookings/enriched/${encodeUriComponent(auth.accountId)}", auth,
-            params("brand" to "R", "includeCheckin" to "true"))
+        val account = encodeUriComponent(auth.accountId)
+        val res = try {
+            getJson("$API/v1/profileBookings/enriched/$account", auth, params("brand" to "R", "includeCheckin" to "true"))
+        } catch (e: RoyalException) {
+            // Royal's edge turned the enriched list away on 2026-12-10 (403 for every client). The plain list still
+            // answers: ids, ship and date, but no stateroom, deck, muster station or arrival time.
+            if (e.message != ERR_REFUSED) throw e
+            getJson("$API/v1/profileBookings/$account", auth, params("brand" to "R"))
+        }
         return res["payload"].objOrEmpty()["profileBookings"].arrOrEmpty()
     }
 

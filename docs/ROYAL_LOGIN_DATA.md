@@ -184,3 +184,13 @@ public AppKey, plus the `passengerId` and `bookingId` of the profile bookings
 list. It gives each entry's title, ship time (written with a `Z`) and venue,
 including free "add to calendar" entries that the order history doesn't have.
 Read only. The matching events are starred (`docs/DATA_FORMAT.md`).
+
+## The enriched bookings list is refused (since 2026-12-10)
+
+`GET /v1/profileBookings/enriched/<account>` answers 403 (an edge "Access Denied" page) for every client,
+whatever the headers, host or TLS fingerprint. The plain list `GET /v1/profileBookings/<account>?brand=R`
+still answers 200 with `bookingId`, `passengerId`, `shipCode`, `sailDate`, `numberOfNights` and a few ids, but
+no stateroom, deck, muster station or arrival time. Every client (watch companion, sync tool, Windows app,
+Android app) now falls back to the plain list when the enriched one is refused: the booked items and the
+Cruise Planner list work as before, and the Android app keeps the stateroom, deck, muster station and arrival
+time it saved earlier. The room details can still be typed in Settings.

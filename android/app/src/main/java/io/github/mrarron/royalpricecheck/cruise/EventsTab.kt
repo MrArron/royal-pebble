@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.mrarron.royalpebble.settings.CalendarMarks
 import io.github.mrarron.royalpebble.settings.CruiseData
 import io.github.mrarron.royalpebble.settings.Event
 import io.github.mrarron.royalpebble.settings.SettingsRules
@@ -71,6 +72,9 @@ fun EventsTab(vm: CruiseViewModel) {
     val stars = vm.read { stars() }
     val personal = vm.read { SettingsRules.personal(settings()) }
     val reservations = vm.read { store.reservations() }
+    val onRoyal = vm.read { CalendarMarks.fromRoyal(store) }
+    val byHand = vm.read { CalendarMarks.byHand(store) }
+    val others = vm.read { CalendarMarks.others(store) }
     val today = LocalDate.now().toString()
     var day by rememberSaveable { mutableStateOf("") }
     val selected = if (days.any { it.date == day }) day else (days.firstOrNull { it.date == today } ?: days.firstOrNull())?.date ?: ""
@@ -82,12 +86,15 @@ fun EventsTab(vm: CruiseViewModel) {
     fun reserved(e: Event) = stars[CruiseStore.RESERVED_PREFIX + e.key] == true
     fun needsReserving(e: Event) = starred(e) && e.reservation && !reserved(e)
     val toReserve = events.count { needsReserving(it) }
+    fun calendar(e: Event) = if (e.key in onRoyal) 1 else if (e.key in byHand) 2 else 0
+    val onCalendar = events.count { calendar(it) > 0 }
 
     val q = query.trim()
     val shown: List<Event> = when {
         q.isNotEmpty() -> events.filter { it.title.contains(q, true) || it.venue.contains(q, true) }.take(150)
         view == "starred" -> events.filter { starred(it) }
         view == "reserve" -> events.filter { needsReserving(it) }
+        view == "cal" -> events.filter { calendar(it) > 0 }
         else -> events.filter { it.date == selected && !it.paid }
     }
     // By day leaves out what Filters keeps off the watch (as the settings page does, DESIGN.md §12.4);
@@ -106,6 +113,7 @@ fun EventsTab(vm: CruiseViewModel) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(view == "day", { view = "day" }, label = { Text("By day") })
                 FilterChip(view == "starred", { view = "starred" }, label = { Text("★ Starred") })
+                if (onCalendar > 0) FilterChip(view == "cal", { view = "cal" }, label = { Text("On my Royal calendar · $onCalendar") })
                 if (toReserve > 0) FilterChip(view == "reserve", { view = "reserve" }, label = { Text("To reserve · $toReserve") })
             }
         }
@@ -132,13 +140,27 @@ fun EventsTab(vm: CruiseViewModel) {
                     }
                 }
             }
+            val elsewhere = others.filter { it.date == selected }
+            if (elsewhere.isNotEmpty()) item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("ON YOUR ROYAL CALENDAR", style = MaterialTheme.typography.labelMedium)
+                        elsewhere.forEach { o ->
+                            Text(o.title, style = MaterialTheme.typography.titleSmall)
+                            Text(listOfNotNull(o.time.takeIf { it.isNotBlank() }?.let { shortClock(it) }, o.venue.takeIf { it.isNotBlank() }).joinToString(" · "))
+                        }
+                        Note("Not in the ship's schedule list. Read from your Royal calendar.")
+                    }
+                }
+            }
             item { PersonalCard(vm, selected, personal.filter { it.date == selected }) }
         }
         if (listed.isEmpty()) item { Note(if (q.isNotEmpty()) "No events match." else if (view == "day") "No events on this day." else "Nothing here yet.") }
         itemsIndexed(listed) { i, e ->
             if (showDays && (i == 0 || listed[i - 1].date != e.date)) Text(dayText(e.date), style = MaterialTheme.typography.labelLarge)
-            EventRow(e, starred(e), reserved(e), CruiseData.hiddenByFilters(e, settings) && !starred(e),
+            EventRow(e, starred(e), reserved(e), calendar(e), CruiseData.hiddenByFilters(e, settings) && !starred(e),
                 onStar = { vm.edit(if (it) "star added" else "star removed") { setStar(e.key, it) } },
+                onCalendar = { vm.edit(if (it) "calendar mark added" else "calendar mark removed") { CalendarMarks.setByHand(store, e.key, it) } },
                 onReserved = { vm.edit(if (it) "reserved mark added" else "reserved mark removed") { setStar(CruiseStore.RESERVED_PREFIX + e.key, it) } })
         }
         if (hiddenCount > 0) item {
@@ -167,7 +189,7 @@ fun EventsTab(vm: CruiseViewModel) {
 }
 
 @Composable
-private fun EventRow(e: Event, starred: Boolean, reserved: Boolean, hidden: Boolean, onStar: (Boolean) -> Unit, onReserved: (Boolean) -> Unit) {
+private fun EventRow(e: Event, starred: Boolean, reserved: Boolean, calendar: Int, hidden: Boolean, onStar: (Boolean) -> Unit, onCalendar: (Boolean) -> Unit, onReserved: (Boolean) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 8.dp, end = 4.dp)) {
             Row {
@@ -181,6 +203,11 @@ private fun EventRow(e: Event, starred: Boolean, reserved: Boolean, hidden: Bool
                 }
             }
             if (hidden) Note("Hidden on watch")
+            when (calendar) {
+                1 -> Note("✓ On my Royal calendar")
+                2 -> TextButton({ onCalendar(false) }) { Text("✓ On my Royal calendar · Not on it") }
+                else -> TextButton({ onCalendar(true) }) { Text("Mark on my Royal calendar") }
+            }
             if (e.reservation) {
                 if (!starred) Note("Reservation needed · star it to track")
                 else if (reserved) TextButton({ onReserved(false) }) { Text("✓ Reserved · Not reserved") }

@@ -870,6 +870,10 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   refresh, so it can work where only `api.rccl.com` answers (with a saved sign-in, about an hour). A button
   `Bring in my calendar now` and a result line. Log lines `calendar  <who>: synced from Royal: N planned
   items, M matched, ...` or `calendar  <who>: skipped: <reason>`.
+- **Royal calendar marker on event cards** (Plan > Events, 1.7.3): a line under the event: `✓ On my Royal calendar`
+  (found by the last read; not editable), `✓ On my Royal calendar · Not on it` (marked by hand), or the button `Mark on my
+  Royal calendar`. The chip `On my Royal calendar · N` lists them; each day also gets an `ON YOUR ROYAL CALENDAR` card
+  for entries that match no schedule event. Separate from stars: a star removed by hand does not hide the marker.
 - **About > Watch app**: `Install latest watch app` downloads the newest release's .pbw and hands it to the Pebble app
   (browser download as the fallback). Android app only; no watch change.
 - **About > App updates** (1.6.31): status line, release notes, `Download 1.6.x` (opens the

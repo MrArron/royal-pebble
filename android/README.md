@@ -75,6 +75,8 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   in `settings/CalendarStars.kt`): `RoyalSync.run` also reads the calendar for the shown sailing, whether the
   download worked, failed or was skipped as fresh. One calendar request, plus one bookings request when the
   saved ids don't fit. Stars the matching events; removes only its own untouched stars.
+  `settings/CalendarMarks.kt` keeps which events (and unmatched entries) the last read found, plus hand marks,
+  apart from the stars; the Events cards show them (`EventsTab.kt`).
 - **Install latest watch app** (Settings > About > Watch app; `WatchAppInstall.kt`): asks `releases/latest`
   for the `.pbw`, downloads it into `cache/logs/pbw` (the log FileProvider's folder) and opens it with
   ACTION_VIEW so the Pebble app can install it on the watch. If the download fails or no app takes the file,
