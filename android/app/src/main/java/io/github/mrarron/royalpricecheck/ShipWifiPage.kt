@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mrarron.royalpebble.royal.ShipSession
 import io.github.mrarron.royalpebble.royal.ShipWifiTest
 import io.github.mrarron.royalpebble.royal.UrlConnectionTransport
+import io.github.mrarron.royalpebble.settings.CalendarPullRules
 import io.github.mrarron.royalpricecheck.cruise.CruiseHome
 import io.github.mrarron.royalpricecheck.watch.WatchHost
 import kotlinx.coroutines.CoroutineScope
@@ -45,14 +46,22 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
     var hasSaved by mutableStateOf(false); private set
     var mode by mutableStateOf(false); private set
     var calendar by mutableStateOf(""); private set
+    var pullMin by mutableStateOf(0); private set
 
     fun load() {
         hasSaved = PasswordVault.shipTestSession(app) != null
         mode = CalendarSync.enabled(app)
+        pullMin = CalendarSync.pullMinutes(app)
+    }
+
+    fun usePull(minutes: Int) {
+        CalendarSync.setPullMinutes(app, minutes)
+        pullMin = CalendarSync.pullMinutes(app)
     }
 
     fun useCalendar(on: Boolean) {
         CalendarSync.setEnabled(app, on)
+        CalendarSync.reschedule(app)
         mode = on
         calendar = ""
         if (on) syncCalendar()
@@ -140,6 +149,20 @@ internal fun ShipWifiPage(test: ShipWifiRun) {
         if (test.mode) {
             Button(onClick = test::syncCalendar, enabled = !test.running) { Text("Bring in my calendar now") }
             if (test.calendar.isNotEmpty()) Text(test.calendar, style = MaterialTheme.typography.bodyMedium)
+            Text("Read my calendar on its own", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Catches an event you just added in the Royal app. Each pull reads only the calendar (no schedule or " +
+                    "price download). Android can't go faster than every 15 minutes, and may run it later when the phone " +
+                    "is saving battery. Needs internet or ship Wi-Fi at the time.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CalendarPullRules.CHOICES.forEach { m ->
+                    if (test.pullMin == m) Button(onClick = { test.usePull(m) }) { Text(if (m == 0) "Off" else "$m min") }
+                    else OutlinedButton(onClick = { test.usePull(m) }) { Text(if (m == 0) "Off" else "$m min") }
+                }
+            }
+            Text(CalendarPullRules.label(test.pullMin), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

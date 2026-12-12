@@ -2,11 +2,22 @@ package io.github.mrarron.royalpricecheck
 
 import android.app.Application
 import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.concurrent.TimeUnit
 import io.github.mrarron.royalpebble.royal.RoyalAuth
 import io.github.mrarron.royalpebble.royal.RoyalCalendar
 import io.github.mrarron.royalpebble.royal.RoyalClient
 import io.github.mrarron.royalpebble.royal.ShipSession
 import io.github.mrarron.royalpebble.royal.UrlConnectionTransport
+import io.github.mrarron.royalpebble.settings.CalendarPullRules
 import io.github.mrarron.royalpebble.settings.CalendarStars
 import io.github.mrarron.royalpricecheck.cruise.CruiseHome
 import io.github.mrarron.royalpricecheck.watch.WatchHost
@@ -26,12 +37,60 @@ object CalendarSync {
         WatchHost.logApp(c.applicationContext as Application, "calendar", "Ship Wi-Fi mode turned " + if (on) "on" else "off")
     }
 
+    /** Minutes between the calendar's own pulls (0 = only with refreshes). See [CalendarPullRules]. */
+    fun pullMinutes(c: Context): Int = CalendarPullRules.sanitize(sp(c).getInt("pull_min", 0))
+
+    fun setPullMinutes(c: Context, minutes: Int) {
+        val m = CalendarPullRules.sanitize(minutes)
+        sp(c).edit().putInt("pull_min", m).apply()
+        WatchHost.logApp(c.applicationContext as Application, "calendar", "pull interval set: " + CalendarPullRules.label(m))
+        reschedule(c)
+    }
+
+    /** Starts, changes or stops the periodic pull to match the switch and the interval. Safe to call any time. */
+    fun reschedule(c: Context) {
+        val wm = WorkManager.getInstance(c)
+        val m = pullMinutes(c)
+        if (!enabled(c) || m == 0) {
+            wm.cancelUniqueWork(PullWorker.NAME)
+            return
+        }
+        val req = PeriodicWorkRequestBuilder<PullWorker>(m.toLong(), TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        wm.enqueueUniquePeriodicWork(PullWorker.NAME, ExistingPeriodicWorkPolicy.UPDATE, req)
+    }
+
+    // The sign-in the pulls made, kept in memory only so a pull every 15 minutes doesn't sign in every time.
+    private var held: Triple<RoyalAuth, Long, String>? = null
+    private var lastPullAt = 0L
+
+    @Synchronized
+    private fun heldFor(email: String, now: Long): RoyalAuth? =
+        held?.takeIf { it.third == email.lowercase() && CalendarPullRules.canReuse(it.second, it.first.expiresAtMs, now) }?.first
+
+    /** One scheduled pull: calendar only (no schedule, price or booking download). Returns a screen line. */
+    fun pull(app: Application): String {
+        val now = System.currentTimeMillis()
+        val gap = CalendarPullRules.gapMinutes(lastPullAt, now)?.let { ", ${it} min since the last pull" } ?: ""
+        lastPullAt = now
+        val account = RoyalAccount.current(app)
+        val email = account?.email ?: ShipSession.decode(PasswordVault.shipTestSession(app))?.email
+        if (email == null) {
+            WatchHost.logApp(app, "calendar", "scheduled pull: skipped: no Royal login saved$gap")
+            return "Save your Royal login first."
+        }
+        val reuse = heldFor(email, now) ?: RoyalSync.signIn.peek(email)
+        val line = run(app, "scheduled pull (every ${pullMinutes(app)} min$gap)", email, account?.password, reuse, true, remember = true)
+        return line
+    }
+
     /**
      * Reads the shown sailing's calendar and stars it. [auth] is the refresh's sign-in; without one, [maySignIn]
      * makes one try, and failing that the saved sign-in is used. Blocks. Returns a line for the screen.
      */
     @Synchronized
-    fun run(app: Application, why: String, email: String, password: String?, auth: RoyalAuth?, maySignIn: Boolean): String {
+    fun run(app: Application, why: String, email: String, password: String?, auth: RoyalAuth?, maySignIn: Boolean, remember: Boolean = false): String {
         val started = System.currentTimeMillis()
         fun log(text: String) = WatchHost.logApp(app, "calendar", "$why: $text, ${System.currentTimeMillis() - started} ms")
         return try {
@@ -44,6 +103,9 @@ object CalendarSync {
             val signedIn = auth ?: if (maySignIn && password != null) {
                 runCatching { RoyalSync.signIn.get(email, password) { RoyalClient(UrlConnectionTransport(20_000)).login(email, password) }.first }.getOrNull()
             } else null
+            if (remember && signedIn != null) synchronized(this) {
+                if (held?.first !== signedIn) held = Triple(signedIn, started, email.lowercase())
+            }
             val read = RoyalCalendar(UrlConnectionTransport(20_000)).read(
                 signedIn, email, sailing.shipCode, sailing.sailDate.replace("-", ""),
                 ShipSession.decode(PasswordVault.shipTestSession(app)),
@@ -51,6 +113,7 @@ object CalendarSync {
             read.keep?.let { PasswordVault.saveShipTestSession(app, it.encode()) }
             val items = read.items
             if (items == null) {
+                synchronized(this) { held = null }   // the next pull signs in afresh
                 log("skipped: ${read.problem} (sign-in ${read.signIn})")
                 return "Your Royal calendar could not be read: ${read.problem}."
             }
@@ -65,5 +128,17 @@ object CalendarSync {
             log("skipped: ${e.javaClass.simpleName}")
             "Your Royal calendar could not be read (${e.javaClass.simpleName})."
         }
+    }
+
+    /** The periodic pull (Ship Wi-Fi page > Pull every). Calendar only; does nothing while the switch is off. */
+    class PullWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+            val app = applicationContext as Application
+            if (!enabled(app) || pullMinutes(app) == 0) return@withContext Result.success()
+            pull(app)
+            Result.success()
+        }
+
+        companion object { const val NAME = "calendar-pull" }
     }
 }
