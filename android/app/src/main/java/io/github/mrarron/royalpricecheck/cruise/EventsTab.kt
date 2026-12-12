@@ -97,6 +97,11 @@ fun EventsTab(vm: CruiseViewModel) {
         view == "cal" -> events.filter { calendar(it) > 0 }
         else -> events.filter { it.date == selected && !it.paid }
     }
+    // By day leaves out what Filters keeps off the watch (as the settings page does, DESIGN.md §12.4);
+    // search still finds those events, marked Hidden on watch. Starred ones always stay.
+    fun hiddenHere(e: Event) = q.isEmpty() && view == "day" && CruiseData.hiddenByFilters(e, settings) && !starred(e)
+    val hiddenCount = shown.count { hiddenHere(it) }
+    val listed = if (hiddenCount > 0) shown.filterNot { hiddenHere(it) } else shown
     val paidToday = if (q.isEmpty() && view == "day") events.filter { it.date == selected && it.paid } else emptyList()
     val showDays = q.isNotEmpty() || view != "day"
 
@@ -150,13 +155,16 @@ fun EventsTab(vm: CruiseViewModel) {
             }
             item { PersonalCard(vm, selected, personal.filter { it.date == selected }) }
         }
-        if (shown.isEmpty()) item { Note(if (q.isNotEmpty()) "No events match." else if (view == "day") "No events on this day." else "Nothing here yet.") }
-        itemsIndexed(shown) { i, e ->
-            if (showDays && (i == 0 || shown[i - 1].date != e.date)) Text(dayText(e.date), style = MaterialTheme.typography.labelLarge)
+        if (listed.isEmpty()) item { Note(if (q.isNotEmpty()) "No events match." else if (view == "day") "No events on this day." else "Nothing here yet.") }
+        itemsIndexed(listed) { i, e ->
+            if (showDays && (i == 0 || listed[i - 1].date != e.date)) Text(dayText(e.date), style = MaterialTheme.typography.labelLarge)
             EventRow(e, starred(e), reserved(e), calendar(e), CruiseData.hiddenByFilters(e, settings) && !starred(e),
                 onStar = { vm.edit(if (it) "star added" else "star removed") { setStar(e.key, it) } },
                 onCalendar = { vm.edit(if (it) "calendar mark added" else "calendar mark removed") { CalendarMarks.setByHand(store, e.key, it) } },
                 onReserved = { vm.edit(if (it) "reserved mark added" else "reserved mark removed") { setStar(CruiseStore.RESERVED_PREFIX + e.key, it) } })
+        }
+        if (hiddenCount > 0) item {
+            Note("$hiddenCount more hidden by your Filters. Search finds them, marked Hidden on watch.")
         }
         if (paidToday.isNotEmpty()) {
             item { Text("Booked activities and excursions", style = MaterialTheme.typography.titleMedium) }
