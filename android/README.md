@@ -91,6 +91,19 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   saved ids don't fit. Stars the matching events; removes only its own untouched stars.
   `settings/CalendarMarks.kt` keeps which events (and unmatched entries) the last read found, plus hand marks,
   apart from the stars; the Events cards show them (`EventsTab.kt`).
+- **Two-way stars** (a second switch under Ship Wi-Fi mode, off; `TwoWayStars.kt`, `settings/StarSync*.kt`,
+  `settings/RoyalReminderWriter.kt`, `royal/.../RoyalReminders.kt`): stars go to Royal's calendar as reminders
+  (the Royal app's own add and delete reminder requests; a reminder is a calendar note, never a booking) and
+  Royal's calendar and reminders come back as stars. Turning it on is three steps: the switch runs a **check**
+  (reads Royal, shows what would change, sends nothing); the button then runs a **self-test** (adds one
+  throwaway reminder, reads the calendar back and requires the right day and time, deletes it), a first full
+  sync, and a read back that must find the plan settled; only then is it on. Rules: Royal's own entries are
+  never deleted, only reminders recorded in the `royalPushed` ledger, and only once their star is off; nothing
+  is added twice (same match as the read, titles cut to Royal's 35 characters); a ledger reminder deleted on
+  Royal unstars its event; a hollow read plans nothing; more than 40 writes at once is shown, not sent; the
+  first failed write stops the run. Excursions and events after midnight are not sent. Log lines (`twoway`):
+  `check: ...; plan ...`, `self-test: passed|failed: ...`, `first sync: plan ...; done: ...`, `verify: plan ..., settled=true`,
+  `on`, `<who>: plan ...; done: ...` per refresh, `off`. Off stops sending and deletes nothing.
   **Pull every 15/30/60 min** (same page; `CalendarSync.PullWorker`, rules in `settings/CalendarPullRules.kt`):
   a WorkManager periodic job (Android's floor is 15 minutes; Doze may delay it) that reads only the calendar,
   keeps its own sign-in in memory for up to 45 minutes so a pull doesn't sign in each time, and drops it when a

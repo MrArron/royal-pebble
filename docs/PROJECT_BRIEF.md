@@ -235,7 +235,10 @@ was built later for other reasons.
   calendar address once, on a tap, to learn on board whether it answers without an internet package. A
   diagnostic only; the app's cruise data does not come from it. On the same page, **Ship Wi-Fi mode** (off
   by default) stars the events in your Royal calendar on every refresh. Read only: nothing is written to the
-  Royal account, and only stars it added itself are ever removed.
+  Royal account, and only stars it added itself are ever removed. A second switch, **Two-way stars** (off), also
+  puts the stars on the Royal calendar as reminders and brings Royal's calendar back as stars: it checks first
+  (sends nothing), tests with one throwaway reminder, syncs both ways and verifies before it is on, and deletes
+  only reminders this app added (`android/README.md`).
 - **Royal calendar marker** (1.7.3; Android app only): the Plan > Events cards show `✓ On my Royal calendar` for events
   the last calendar read found, kept apart from the stars (taking a star off no longer hides it); `Mark on my Royal
   calendar` marks one by hand. A `On my Royal calendar` filter chip, and a day card for calendar entries that match no
