@@ -83,7 +83,7 @@ private val ONBOARD_TABS = listOf(Dest.TODAY, Dest.EVENTS, Dest.CABIN, Dest.SETT
 /** A page opened from Settings (or a card), with a back arrow. */
 private enum class Sub(val title: String) {
     ACCOUNT("Royal account"), CABIN("Me and my stateroom"), WATCH("Watch and logs"),
-    PRICES("Prices"), SHIP_TEST("Ship Wi-Fi test"), ABOUT("About"),
+    PRICES("Prices"), SHIP_TEST("Ship Wi-Fi test"), PHONE_ALERTS("Phone alerts"), ABOUT("About"),
 }
 
 /** The sections of Prices (a tab while planning, a Settings row on board): everything price-related in one place. */
@@ -128,6 +128,10 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
     BackHandler(sub != null) { subName = null }
     // A Cruise Planner link shared to the app opens Prices > Watches with it filled in.
     LaunchedEffect(vm.sharedLink) { if (vm.sharedLink != null) openPrices(PriceSeg.WATCHES) }
+    // A planner file shared to the app opens Plan > Share with it ready to import.
+    LaunchedEffect(vm.sharedPlanner) {
+        if (vm.sharedPlanner != null) { subName = null; tabName = (if (Dest.PLAN in tabs) Dest.PLAN else Dest.EVENTS).name }
+    }
     // A refresh from Prices changed the shared Royal data: redraw Trip and the rest.
     LaunchedEffect(vm.syncTick) { if (vm.syncTick > 0) cvm.changed() }
     // Trip kept, switched or removed a sailing: the Prices picker follows.
@@ -173,6 +177,7 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
                         Sub.WATCH -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { WatchCard() }
                         Sub.PRICES -> PricesScreen(vm, dark, seg) { segName = it.name }
                         Sub.SHIP_TEST -> ShipWifiPage(vm.shipTest)
+                        Sub.PHONE_ALERTS -> PhoneAlertsPage()
                         Sub.ABOUT -> AboutPage(vm.update, vm.watchApp)
                     }
                 } else {
@@ -189,7 +194,7 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
                             },
                         )
                         Dest.PRICES -> PricesScreen(vm, dark, seg) { segName = it.name }
-                        Dest.PLAN, Dest.EVENTS -> PlanScreen(cvm)
+                        Dest.PLAN, Dest.EVENTS -> PlanScreen(cvm, incoming = vm.sharedPlanner, onIncomingHandled = { vm.sharedPlanner = null })
                         Dest.TODAY -> TodayScreen(cvm, mode, phase, pickMode, onEvents = { tabName = Dest.EVENTS.name },
                             watchStatus = remember(cvm.version) { WatchHost.status(ctx) }, top = { RefreshHint(vm) })
                         Dest.CABIN -> MeTab(cvm)
@@ -301,6 +306,7 @@ private fun SettingsList(phase: TripPhase.Phase, update: AppUpdate.State, open: 
         if (phase == TripPhase.Phase.ONBOARD) add(Triple(Sub.PRICES, "Prices", "Summary · watches · checks · report"))
         if (phase == TripPhase.Phase.PLANNING) add(Triple(Sub.CABIN, "Me and my stateroom", "Stateroom, muster, dining, walking, theme"))
         add(Triple(Sub.WATCH, "Watch and logs", "Serve the watch · test alerts · share the log file"))
+        add(Triple(Sub.PHONE_ALERTS, "Phone alerts", "Event reminders on this phone, for no watch"))
         add(Triple(Sub.SHIP_TEST, "Ship Wi-Fi test", "Does your Royal calendar answer on board?"))
         add(Triple(Sub.ABOUT, "About", "App ${BuildConfig.VERSION_NAME}" +
             ((update as? AppUpdate.State.Available)?.let { " · update ${it.release.version} available" } ?: "")))

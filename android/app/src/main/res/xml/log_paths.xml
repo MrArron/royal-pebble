@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the exported test log (WatchHost.testLogFile) is shared. -->
+<!-- Only the exported test log (WatchHost.testLogFile) and the planner file (PlannerShare) are shared. -->
 <paths>
     <cache-path name="logs" path="logs/" />
+    <!-- Share planner: the planner file handed to the share sheet (cruise/PlannerShare.kt). -->
+    <cache-path name="planner" path="planner/" />
 </paths>
