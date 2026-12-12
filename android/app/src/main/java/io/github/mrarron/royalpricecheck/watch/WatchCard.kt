@@ -1,6 +1,7 @@
 package io.github.mrarron.royalpricecheck.watch
 
 import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -108,6 +109,20 @@ fun WatchCard() {
                 WatchHost.testAlerts(c)
                 exported = "Test alerts: a reminder in 2 minutes, all-aboard in 3, to-reserve in 4 (Royal Pebble must be open on the watch now)"
             }) { Text("Test alerts") }
+            Text("Voice at sea", style = MaterialTheme.typography.titleSmall)
+            Text("Speaking to the watch is turned into text by speech recognition. If the Pebble app's speech " +
+                "recognition is set to cloud only, ship Wi-Fi that is connected but has no internet makes it slow or " +
+                "fail. In the Pebble app, choose \"Local with cloud backup\" for speech recognition so it works at sea. " +
+                "The test log shows how long each voice turn took.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = {
+                exported = runCatching {
+                    c.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    "Opened the phone's voice settings (the Pebble app's own speech setting is in the Pebble app)"
+                }.getOrElse {
+                    runCatching { c.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    "Open the Pebble app's speech recognition setting and choose Local with cloud backup"
+                }
+            }) { Text("Open phone voice settings") }
             Text("Reinstall kit", style = MaterialTheme.typography.titleSmall)
             Text("Saves the cruise data, your plan, a copy of this app and the watch app file to Downloads, so " +
                 "everything can be put back with no internet. It holds your stateroom number: keep it private.",

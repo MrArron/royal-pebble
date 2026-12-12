@@ -86,6 +86,7 @@ var s_resend = false;
 var s_ack = null;        // star ack to send: {seq, resend}
 var s_dirRef = null;     // ship directory page the watch asked for
 var s_route = null;      // route the watch asked for: {ref, rest} or {start, venue}
+var s_dictStart = null;  // watch time (s) the current dictation started, for its duration in the log
 var s_voice = null;      // voice turn to answer: {seq, text, state}
 var s_voiceRoute = null; // the last voice card's route, until Select opens it: {seq, ref, rest, start}
 var s_voiceConfirm = null; // the last voice card's confirm (`I'm at`, Forget where I am): {seq, start, forget}
@@ -645,6 +646,15 @@ function watchLogReceived(bytes, dropped) {
   console.log('Watch log: ' + entries.length + ' entries' + (dropped ? ', ' + dropped + ' lost' : ''));
   entries.forEach(function(e) {
     var r = logLib.watchEntry(e, sailIso);
+    if (e.code === 16) {
+      // Dictation (entry 16): time each turn and say where a slow or failed one goes wrong.
+      if (e.x === 255) {
+        s_dictStart = e.at;
+      } else {
+        r.detail += logLib.voiceNote(e.x, s_dictStart === null ? null : e.at - s_dictStart);
+        s_dictStart = null;
+      }
+    }
     usage.add(r.kind, r.detail, e.at * 1000);
     if (e.code === 6) {
       // An alert fired on the watch (code 6): proof that wakeups work (Ready to sail, Alerts tested).

@@ -588,6 +588,24 @@ function watchEntry(e, sailIso) {
   }
 }
 
+// How long a dictation turn took and, when it failed or dragged, where the
+// problem is: the Pebble app on the phone sends the audio to the phone's speech
+// service (Google), which needs real internet; this app never takes part and
+// never checks the network. `x`: DictationSessionStatus (not 255), `secs`: from
+// the "started" entry to this one (null when unknown). Appended to the log line.
+var VOICE_SLOW_SECS = 20;
+function voiceNote(x, secs) {
+  var out = secs === null || secs === undefined || secs < 0 ? '' : ', took ' + seconds(secs);
+  var failed = x === 2 || x === 5 || x === 7 || x === 8;
+  var slow = secs !== null && secs !== undefined && secs >= VOICE_SLOW_SECS;
+  if (failed || slow) {
+    out += ' - speech-to-text is cloud-based unless the Pebble app is set to local ' +
+      '(Wi-Fi with no internet access, as on a ship, makes it slow or fail); in the Pebble app set speech ' +
+      'recognition to Local with cloud backup';
+  }
+  return out;
+}
+
 // The export header. `info`: {bundle, watch (Pebble.getActiveWatchInfo()),
 // phone (text), label, count, dropped, now (Date), serving (who serves the
 // watch, index.js servingText; optional)}.
@@ -661,6 +679,7 @@ module.exports = {
   STORE_NOTES: STORE_NOTES,
   makeLog: makeLog,
   watchEntry: watchEntry,
+  voiceNote: voiceNote,
   renderEntry: renderEntry,
   encodedLength: encodedLength,
   header: header,
