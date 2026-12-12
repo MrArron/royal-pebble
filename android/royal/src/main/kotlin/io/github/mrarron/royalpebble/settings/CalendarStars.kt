@@ -34,33 +34,40 @@ object CalendarStars {
 
     private fun dayBefore(date: String): String? = runCatching { LocalDate.parse(date).minusDays(1).toString() }.getOrNull()
 
-    /**
-     * Applies [items] to the shown sailing. Nothing changes when the calendar or the schedule is empty, so a
-     * hollow reply or an unpublished schedule never removes stars. Shore excursions are left to the booking.
-     */
-    fun apply(store: CruiseStore, items: List<PlannedItem>, nowMs: Long = System.currentTimeMillis()): Result {
-        val sailing = store.sailing()
-        val events = CruiseData.events(store.bundle()).filterNot { it.isExcursion }
-        if (sailing == null || items.isEmpty() || events.isEmpty()) {
-            return Result(items.size, 0, 0, 0, 0, items.size)
-        }
+    /** The schedule events [items] are on, and the items that match none. */
+    fun match(events: List<Event>, items: List<PlannedItem>): Pair<Set<String>, List<PlannedItem>> {
         // The same match as a booked show (slice.js bookedAt): title, date and start time; the venue only breaks a tie.
         val bySlot = events.groupBy { Triple(titleKey(it.title), it.date, it.time ?: "") }
         val matched = LinkedHashSet<String>()
         val leftOver = ArrayList<PlannedItem>()
-        var unmatched = 0
         for (item in items) {
             // The schedule lists an event before 04:00 under the evening's date; the calendar may give the next day.
             val dates = listOfNotNull(item.date, if (item.time < "04:00") dayBefore(item.date) else null)
             val found = dates.firstNotNullOfOrNull { bySlot[Triple(titleKey(item.title), it, item.time)] }
             if (found == null) {
-                unmatched++
                 leftOver += item
                 continue
             }
             val venue = titleKey(item.venue)
             matched += (found.firstOrNull { titleKey(it.venue) == venue } ?: found.first()).key
         }
+        return matched to leftOver
+    }
+
+
+    /**
+     * Applies [items] to the shown sailing. Nothing changes when the calendar or the schedule is empty, so a
+     * hollow reply or an unpublished schedule never removes stars. Shore excursions are left to the booking.
+     * Keys in [skip] are never starred here (two-way mode: entries this app put on Royal, whose star the guest took off).
+     */
+    fun apply(store: CruiseStore, items: List<PlannedItem>, nowMs: Long = System.currentTimeMillis(), skip: Set<String> = emptySet()): Result {
+        val sailing = store.sailing()
+        val events = CruiseData.events(store.bundle()).filterNot { it.isExcursion }
+        if (sailing == null || items.isEmpty() || events.isEmpty()) {
+            return Result(items.size, 0, 0, 0, 0, items.size)
+        }
+        val (matched, leftOver) = match(events, items)
+        val unmatched = leftOver.size
 
         CalendarMarks.saveRead(store, matched, leftOver)
         val all = store.read(LEDGER) as? JsonObject ?: JsonObject(emptyMap())
@@ -77,7 +84,7 @@ object CalendarStars {
             if (stars[key] == true) {
                 already++
                 if (mine[key] != times[key]) mine.remove(key)
-            } else if (key !in mine) {
+            } else if (key !in mine && key !in skip) {
                 changes[key] = true
                 mine[key] = nowMs
                 added++
