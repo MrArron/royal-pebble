@@ -1128,7 +1128,9 @@ function hasPid(bundle) {
 //   one, match on that product id instead of the title, so a reworded title
 //   still follows and two products sharing a title aren't confused;
 // - several: don't guess, drop the star and ask the user to check the times;
-// - none: cancelled, drop the star.
+// - none: cancelled, drop the star, unless Royal still lists a booking for it
+//   (same title, date and start time, `mine.orders`): a booked slot can drop out
+//   of the schedule listing once Royal locks it, so the star stays.
 // Only stars of events in the old schedule are checked (not personal entries or
 // finished events). Nothing is checked for a different sailing, or when the new
 // schedule is empty (not published, or a failed fetch).
@@ -1155,6 +1157,7 @@ function reconcileStars(oldBundle, newBundle, stars, settings, now, times) {
   var newKeys = {};
   newEvents.forEach(function(e) { newKeys[e.key] = true; });
   var byPid = hasPid(oldBundle) && hasPid(newBundle);
+  var orders = bookedOrders(newBundle.mine ? newBundle : oldBundle);
   var personalKeys = {};
   ((settings && settings.personal) || []).forEach(function(p) {
     personalKeys[starKey(p.title, p.date, p.time, p.venue)] = true;
@@ -1164,6 +1167,9 @@ function reconcileStars(oldBundle, newBundle, stars, settings, now, times) {
     var old = oldByKey[key];
     if (!out[key] || newKeys[key] || personalKeys[key] || !old || eventFinished(sailDays, old, nowMin)) {
       return;  // reserved marks too: they aren't event keys, and follow their star below
+    }
+    if (bookedAt(orders, old.title, old.date, old.time) || inOrders(orders, old.title, old.date, old.time)) {
+      return;  // still booked at Royal: keep the star
     }
     var day = eventWatchDay(sailDays, old);
     var candidates = newEvents.filter(function(e) {

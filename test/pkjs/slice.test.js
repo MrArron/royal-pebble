@@ -974,6 +974,15 @@ test('re-sync: moved, re-venued, cancelled and ambiguous stars', function() {
                          ['Trivia cancelled', 'Towel Folding cancelled']);
   assert.ok(!r.stars[keyOf(towels)] && !r.stars[keyOf(trivia)]);
 
+  // A star on an event that dropped out of the schedule but is still booked at
+  // Royal stays (Royal can lock a booked slot out of the listing).
+  var bookedFresh = makeBundle([aquaA, comedyMoved, iceLate, aquaB]);
+  bookedFresh.mine = {stateroom: 'GTY', orders: [{title: 'Trivia', date: '2027-03-07', time: '14:00'}]};
+  r = slice.reconcileStars(old, bookedFresh, stars, settings, at('2027-03-07', 9, 0));
+  assert.ok(r.stars[keyOf(trivia)], 'booked star is kept');
+  assert.ok(!r.stars[keyOf(towels)], 'unbooked cancelled star is still dropped');
+  assert.ok(r.changes.every(function(c) { return c.title !== 'Trivia'; }));
+
   // A show that runs twice: one showing cancelled is not "moved" to the other.
   var one = slice.reconcileStars(makeBundle([aqua1, aqua2]), makeBundle([aqua2]),
                                  (function() { var s = {}; s[keyOf(aqua1)] = true; return s; })(), {}, now);
