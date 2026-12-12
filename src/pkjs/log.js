@@ -599,9 +599,9 @@ function voiceNote(x, secs) {
   var failed = x === 2 || x === 5 || x === 7 || x === 8;
   var slow = secs !== null && secs !== undefined && secs >= VOICE_SLOW_SECS;
   if (failed || slow) {
-    out += ' - speech-to-text is done by the phone\'s speech service and needs real internet ' +
-      '(Wi-Fi with no internet access, as on a ship, makes it slow or fail); try the Google offline speech pack ' +
-      'or the ship\'s Wi-Fi package';
+    out += ' - speech-to-text is cloud-based unless the Pebble app is set to local ' +
+      '(Wi-Fi with no internet access, as on a ship, makes it slow or fail); in the Pebble app set speech ' +
+      'recognition to Local with cloud backup';
   }
   return out;
 }

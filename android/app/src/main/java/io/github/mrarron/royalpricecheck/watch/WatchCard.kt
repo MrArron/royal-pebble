@@ -110,19 +110,19 @@ fun WatchCard() {
                 exported = "Test alerts: a reminder in 2 minutes, all-aboard in 3, to-reserve in 4 (Royal Pebble must be open on the watch now)"
             }) { Text("Test alerts") }
             Text("Voice at sea", style = MaterialTheme.typography.titleSmall)
-            Text("Speaking to the watch is turned into text by your phone's speech service, which needs real internet. " +
-                "Ship Wi-Fi that is connected but has no internet package makes it slow or fail. Download the offline " +
-                "English speech pack once (while you have internet) and voice can work with no connection. " +
+            Text("Speaking to the watch is turned into text by speech recognition. If the Pebble app's speech " +
+                "recognition is set to cloud only, ship Wi-Fi that is connected but has no internet makes it slow or " +
+                "fail. In the Pebble app, choose \"Local with cloud backup\" for speech recognition so it works at sea. " +
                 "The test log shows how long each voice turn took.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = {
                 exported = runCatching {
                     c.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    "Opened the phone's voice settings: look for Offline speech recognition or Languages"
+                    "Opened the phone's voice settings (the Pebble app's own speech setting is in the Pebble app)"
                 }.getOrElse {
                     runCatching { c.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    "Open Settings > System > Languages > Speech, then Offline speech recognition"
+                    "Open the Pebble app's speech recognition setting and choose Local with cloud backup"
                 }
-            }) { Text("Open voice settings") }
+            }) { Text("Open phone voice settings") }
             Text("Reinstall kit", style = MaterialTheme.typography.titleSmall)
             Text("Saves the cruise data, your plan, a copy of this app and the watch app file to Downloads, so " +
                 "everything can be put back with no internet. It holds your stateroom number: keep it private.",

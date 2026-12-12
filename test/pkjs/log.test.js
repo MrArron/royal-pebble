@@ -420,10 +420,10 @@ test('voiceNote: duration, and a hint only for a slow or failed dictation', func
   assert.strictEqual(log.voiceNote(0, null), '');
   assert.strictEqual(log.voiceNote(1, 3), ', took 3 s');
   var slow = log.voiceNote(0, 107);
-  assert.ok(slow.indexOf(', took 1 min 47 s - speech-to-text') === 0 && /real internet/.test(slow));
-  assert.ok(/real internet/.test(log.voiceNote(2, 61)));
-  assert.ok(/real internet/.test(log.voiceNote(5, 4)));
-  assert.ok(!/internet/.test(log.voiceNote(4, 6)));  // no speech heard: not a network problem
+  assert.ok(slow.indexOf(', took 1 min 47 s - speech-to-text') === 0 && /Local with cloud backup/.test(slow));
+  assert.ok(/Local with cloud backup/.test(log.voiceNote(2, 61)));
+  assert.ok(/Local with cloud backup/.test(log.voiceNote(5, 4)));
+  assert.ok(!/Local with cloud/.test(log.voiceNote(4, 6)));  // no speech heard: not a network problem
 });
 
 var failed = 0;

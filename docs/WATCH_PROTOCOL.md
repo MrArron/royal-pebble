@@ -977,7 +977,7 @@ nothing starred today, 9 terminal arrival (embark day).
 | 15 | morning sync (§8.5) | 0 set (when it changes), 1 synced, 2 phone unreachable, 3 timed out (phone connected, no slice), 4 fired with the app open | 0 set: the error when none is set; 1-3: seconds until the slice came, or waited | 0 set: when (−1 none) | 1-3: 0 it closed itself, 1 the app stayed open (a notice, or the user left Home), 2 closed with Back before it finished |
 | 16 | voice (Ask, 1.5.2) | `DictationSessionStatus` (0 heard, 1 cancelled, 2 cancelled after an error, 3 stopped by the system, 4 no speech, 5 no connection, 6 turned off, 7 internal error, 8 recognizer error); 255 dictation started | transcript bytes (heard) | free memory (bytes) | the voice turn it is for (`voice_seq`, as in the phone's `voice` line) |
 
-From 1.7.8 the phone adds ` , took N s` to each finished dictation line (the time since the `started` entry) and, for a failure (2, 5, 7, 8) or one that took 20 s or more, a note that speech-to-text is done by the phone's speech service and needs real internet. Nothing in this app checks the network or gates voice on it.
+From 1.7.8 the phone adds ` , took N s` to each finished dictation line (the time since the `started` entry) and, for a failure (2, 5, 7, 8) or one that took 20 s or more, a note that speech-to-text is done by the phone's speech service is cloud-based unless the Pebble app is set to Local with cloud backup. Nothing in this app checks the network or gates voice on it. The fix is the Pebble app's speech recognition setting: Local with cloud backup.
 
 Button presses are logged while the phone is connected; a Select that did
 nothing always is. Screen views are always logged, so with the phone away the
