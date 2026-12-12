@@ -49,6 +49,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var quiet by mutableStateOf(QuietHours()); private set
     /** A Cruise Planner link shared to the app (Share > Royal Pebble): opens Price watches with it filled in. */
     var sharedLink by mutableStateOf<String?>(null)
+    /** A planner file or plan message shared or opened with the app: Plan > Share opens with it ready to import. */
+    var sharedPlanner by mutableStateOf<String?>(null)
     /** The Cruise Planner items loaded from Royal for the picker (kept by [RoyalSync]). */
     var catalog by mutableStateOf<List<io.github.mrarron.royalpebble.royal.CatalogItem>>(emptyList()); private set
     /**

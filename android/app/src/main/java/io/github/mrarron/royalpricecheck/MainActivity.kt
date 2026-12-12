@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        takeShared(intent)
+        if (savedInstanceState == null) takeShared(intent)
         setContent {
             val dark = isSystemInDarkTheme()
             io.github.mrarron.royalpricecheck.ui.RoyalTheme(dark) { AppShell(vm, dark) }
@@ -63,8 +63,25 @@ class MainActivity : ComponentActivity() {
         takeShared(intent)
     }
 
+    /** Reads a shared or opened planner file (a stream) or plan text; true when it is one (then Plan > Share handles it). */
+    private fun takePlanner(intent: android.content.Intent?): Boolean {
+        if (intent == null) return false
+        val action = intent.action ?: return false
+        if (action != android.content.Intent.ACTION_SEND && action != android.content.Intent.ACTION_VIEW) return false
+        val uri: android.net.Uri? = if (action == android.content.Intent.ACTION_VIEW) intent.data else
+            (if (android.os.Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)
+            else @Suppress("DEPRECATION") intent.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM))
+        val text = if (uri != null) io.github.mrarron.royalpricecheck.cruise.PlannerShare.readUri(this, uri)
+            else intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
+        if (text == null || !io.github.mrarron.royalpebble.settings.PlannerFile.looksLikePlanner(text)) return false
+        vm.sharedPlanner = text
+        return true
+    }
+
     /** Share > Royal Pebble with a Cruise Planner or sailing link: Prices > Watches opens with it filled in. */
     private fun takeShared(intent: android.content.Intent?) {
+        // A planner file (or plan message) from a travel companion: Share > Quick Share/Bluetooth, or open the received file.
+        if (takePlanner(intent)) return
         if (intent?.action != android.content.Intent.ACTION_SEND) return
         val text = intent.getStringExtra(android.content.Intent.EXTRA_TEXT) ?: return
         // A Cruise Planner product link fills the item form, a royalcaribbean.com booking link the sailing form.

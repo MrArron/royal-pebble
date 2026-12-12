@@ -64,6 +64,20 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
 - **Shared log, personal details hidden** (`watch/.../LogRedact.kt`, secrets from `LogSecrets.kt`; Settings >
   Watch and logs > Hide personal details, on by default): emails, guest names and loyalty, booking and
   stateroom numbers in the exported file become `[email]`, `[name]`, `[number]`.
+- **Share planner** (Plan > Share; `cruise/ShareTab.kt`, `cruise/PlannerShare.kt`, `royal/.../PlannerFile.kt`): sends the
+  sailing's public data (itinerary and schedule, never the `mine` booking details) and the plan message (stars, personal
+  entries, day settings, no cabin details) as one `royal-pebble-planner-<ship>-<date>.txt` through Android's share sheet
+  (Quick Share, Bluetooth, messages). A phone with no Royal login opens the received file (or Import a planner file), adds
+  the sailing if it doesn't show it (the one it shows is kept), then reviews the stars like a pasted plan; nothing of
+  theirs is removed. A bare plan message shared to the app opens the same review. Log lines (kind `planner`): `share: wrote
+  <file> (N KB, N stars)`, `import: sailing saved from a planner file`, `import: applied Imported: ...`, `import: refused (...)`.
+- **Phone alerts** (Settings > Phone alerts; `PhoneAlertsPage.kt`, `PhoneReminderScheduler.kt`, `royal/.../PhoneReminders.kt`),
+  off by default, for someone without a watch: the watch's event reminders (lead from Cabin > Me), all-aboard warnings and
+  the evening to-reserve alert as notifications on the phone, planned 48 hours ahead with AlarmManager (inexact on Android
+  12+: no exact-alarm permission), re-planned on every star or settings change, app start and restart. They ignore the
+  alert hours (an event can't wait) and don't touch the watch's own alerts. Price alerts, watches, check-in changes and
+  Schedule is up already post to the phone, with alert hours and Mute. Log lines (kind `reminders`): `planned (why): N in
+  the next 48 h (...)`, `fired: reminder for 9:45 AM, 2 s late`, `test reminder set for ...`, `off: 0 planned`.
 - **Ship Wi-Fi test** (Settings > Ship Wi-Fi test; `ShipWifiPage.kt`, requests in `royal/.../ShipWifiTest.kt`):
   a diagnostic to find out on board whether the Royal app's calendar address (`api.rccl.com`, GraphQL
   `MobileAppCalendarScheduledActivities`, cut down to count entries) answers on ship Wi-Fi without an internet

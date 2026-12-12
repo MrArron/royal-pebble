@@ -171,9 +171,11 @@ private fun shortDay(date: String): String = runCatching {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlanScreen(vm: CruiseViewModel) {
+fun PlanScreen(vm: CruiseViewModel, incoming: String? = null, onIncomingHandled: () -> Unit = {}) {
     val tabs = listOf("Events", "Days", "Filters", "Share")
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // A planner file shared to the app: show Share, where it is read and imported.
+    androidx.compose.runtime.LaunchedEffect(incoming) { if (incoming != null) tab = 3 }
     Column(Modifier.fillMaxSize()) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             tabs.forEachIndexed { i, t ->
@@ -185,7 +187,7 @@ fun PlanScreen(vm: CruiseViewModel) {
                 0 -> EventsTab(vm)
                 1 -> DaysTab(vm)
                 2 -> FiltersTab(vm)
-                else -> ShareTab(vm)
+                else -> ShareTab(vm, incoming, onIncomingHandled)
             }
         }
     }
