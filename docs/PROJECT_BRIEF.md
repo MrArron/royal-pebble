@@ -26,7 +26,7 @@ direction.
   code HM). It is also the app's test cruise: the usage log and map notes
   collected on board drive the next round of fixes.
 - Version `1.X.Y`: X is the v1.1 phase in progress, Y counts PRs in it
-  (`CLAUDE.md`). Current: **1.7.3**, phase 6 (`PLAN.md`). The Android app is
+  (`CLAUDE.md`). Current: **1.7.7**, phase 6 (`PLAN.md`). The Android app is
   versioned on its own (`0.1.0-<commit>`, `BUILD_AND_TEST.md`).
 
 ## Constraints
@@ -235,11 +235,15 @@ was built later for other reasons.
   calendar address once, on a tap, to learn on board whether it answers without an internet package. A
   diagnostic only; the app's cruise data does not come from it. On the same page, **Ship Wi-Fi mode** (off
   by default) stars the events in your Royal calendar on every refresh. Read only: nothing is written to the
-  Royal account, and only stars it added itself are ever removed.
+  Royal account, and only stars it added itself are ever removed. A second switch, **Two-way stars** (off), also
+  puts the stars on the Royal calendar as reminders and brings Royal's calendar back as stars: it checks first
+  (sends nothing), tests with one throwaway reminder, syncs both ways and verifies before it is on, and deletes
+  only reminders this app added (`android/README.md`).
 - **Royal calendar marker** (1.7.3; Android app only): the Plan > Events cards show `✓ On my Royal calendar` for events
   the last calendar read found, kept apart from the stars (taking a star off no longer hides it); `Mark on my Royal
   calendar` marks one by hand. A `On my Royal calendar` filter chip, and a day card for calendar entries that match no
   schedule event (dinner, spa). Phone only, read only toward Royal; nothing reaches the watch.
+- **Calendar pull, share planner, phone alerts, two-way stars** (1.7.6; Android app only, the bump lets the update check see it): Ship Wi-Fi page gains `Read my calendar on its own` (Off / 15 / 30 / 60 min, calendar-only pulls); the planner can be shared as a file and Settings > Phone alerts gives event reminders on the phone; and an optional **Two-way stars** switch (off by default) writes starred events to the Royal calendar as reminders after a check, a throwaway-reminder self-test and a first sync. Two-way sync has not been tested against live Royal yet.
 - **Voice notes and one retry** (1.6.38): say `note ...` or `bug report ...` to the watch and the words go into the usage log with a time stamp (phone side only, no watch bytes; `docs/WATCH_PROTOCOL.md`, Voice). A background schedule refresh or price check that fails with "Could not reach Royal Caribbean" is retried once, 5 minutes later, never more (`RetryPolicy.kt`, `CheckWorker.kt`); both attempts are logged as `prices` lines.
 - **1.7.0, the sailing build** (version bump only, no code change): the pre-sailing work (My Info scroll fix, sailing watches, voice notes, one retry, map corrections, Ready to sail, free time, reinstall kit, Windows price watch app, dining reservations placed on the ship with "where is dinner" voice answers) rolled into one number for the Jun 13 sailing.
 - **Ready to sail grown to nine checks, free time, reinstall kit** (1.6.39; no watch change, 0 watch bytes): the card on the settings page and the Android Trip screen now also checks the dining room, the ship clock (note set, phone UTC offset, a phone clock jump in the last 24 hours), that the watch itself reported saving this data (its own storage report, with the time), that an alert fired on the watch, that the usage log is on and that a backup exists; the Android Trip screen adds notifications allowed and background use. The phone script keeps the evidence (`watchSaved`, `alertFired`, `phoneClock`, `backupAt`) and logs `clock` lines. Starred shows a muted `Free 2:00p to 3:30p` row for gaps of 30 minutes or more. The Android app passively watches the messages the watch sends (the Pebble app hands it every one even while PebbleKit JS serves) and logs its own `[app]` lines as a second, independent check that the watch received data; Settings > Watch and logs > Save reinstall kit writes the cruise data, the plan, the app's own APK, an optional watch app file and a READ-ME-FIRST note to Downloads for an offline reinstall. PebbleKit JS serves both watches; the app's serving switch stays off. Decisions: 2026-06-04 pre-sailing plan (N1, N7, M3, M4, M7).

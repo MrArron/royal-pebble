@@ -870,6 +870,14 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   refresh, so it can work where only `api.rccl.com` answers (with a saved sign-in, about an hour). A button
   `Bring in my calendar now` and a result line. Log lines `calendar  <who>: synced from Royal: N planned
   items, M matched, ...` or `calendar  <who>: skipped: <reason>`.
+  Under it (Ship Wi-Fi mode on), the switch **Two-way stars: also put my stars on my Royal calendar** (off). Switching
+  on shows what would change and sends nothing (`Would change: N to star here, ... to add to Royal, ...`); the
+  button `Run the test and bring both sides together` adds and deletes one throwaway reminder, syncs both ways and
+  checks they agree before it is on. Log lines `twoway  check: ...`, `self-test: ...`, `first sync: ...`, `verify: ...`, `on`, `off`.
+  Below it, **Read my calendar on its own**: `Off` / `15 min` / `30 min` / `60 min` buttons (default Off). A
+  scheduled pull reads only the calendar, so an event just added in the Royal app is starred within the
+  interval. Android can't go faster than 15 minutes and may delay it to save battery. Log line `calendar  scheduled
+  pull (every 15 min, N min since the last pull): synced from Royal: ...`.
 - **Royal calendar marker on event cards** (Plan > Events, 1.7.3): a line under the event: `✓ On my Royal calendar`
   (found by the last read; not editable), `✓ On my Royal calendar · Not on it` (marked by hand), or the button `Mark on my
   Royal calendar`. The chip `On my Royal calendar · N` lists them; each day also gets an `ON YOUR ROYAL CALENDAR` card

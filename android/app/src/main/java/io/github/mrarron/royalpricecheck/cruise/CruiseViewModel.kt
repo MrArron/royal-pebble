@@ -105,6 +105,28 @@ class CruiseViewModel(app: Application) : AndroidViewModel(app) {
         return null
     }
 
+    /** The planner file for the shown sailing (name and text), or null while only the demo cruise is there. */
+    fun plannerFile(): Pair<String, String>? {
+        if (session.isDemo) return null
+        val bundle = store.bundle() ?: return null
+        val name = io.github.mrarron.royalpebble.settings.PlannerFile.fileName(session.shipCode(), session.sailDate())
+        return name to io.github.mrarron.royalpebble.settings.PlannerFile.build(bundle, session.sharePlanText(false))
+    }
+
+    /** Does [bundle] already match the sailing the app shows? (Otherwise importing it switches the app to that sailing.) */
+    fun isShownSailing(bundle: kotlinx.serialization.json.JsonObject): Boolean = !session.isDemo &&
+        (bundle["ship"] as? kotlinx.serialization.json.JsonObject)?.get("code")?.toString()?.trim('"') == session.shipCode() &&
+        bundle["sailDate"]?.toString()?.trim('"') == session.sailDate()
+
+    /** Saves a planner's sailing (public data) as the shown sailing; the one that was shown is kept. Null when done, else a reason. */
+    fun importSailing(bundle: kotlinx.serialization.json.JsonObject): String? {
+        if (Readiness.validate(bundle) != null) return "That sailing data can't be used."
+        store.saveDownload(bundle, service.stamp())
+        WatchHost.logApp(getApplication(), "planner", "import: sailing saved from a planner file (${session.shipCode()} ${session.sailDate()})")
+        saved("planner sailing imported")
+        return null
+    }
+
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
     fun loadShips(force: Boolean = false) {

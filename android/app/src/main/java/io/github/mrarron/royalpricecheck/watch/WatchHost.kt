@@ -124,6 +124,8 @@ object WatchHost {
     @Synchronized
     fun storeChanged(c: Context, why: String) {
         val app = c.applicationContext
+        // Phone reminders (Settings > Phone alerts) follow every change to stars and settings.
+        if (io.github.mrarron.royalpricecheck.Prefs.phoneReminders(app)) Thread { io.github.mrarron.royalpricecheck.PhoneReminderScheduler.reschedule(app, why) }.start()
         coalescer(app).changed(why)
     }
 
