@@ -43,15 +43,25 @@ class RoyalRemindersTest {
                 }
                 "MobileAppCalendarDeleteReminder" -> {
                     if (refuseDelete) return HttpResponse(200, """{"data":{"deleteReminder":{"__typename":"RemindersExceptions","exceptions":[{"exceptionType":"NOT_ALLOWED","code":"E42"}]}}}""")
+                    val before = list("deleteReminder")
                     rows.removeAll { it.first == s("reminderId") }
-                    HttpResponse(200, list("deleteReminder"))
+                    HttpResponse(200, if (staleDeleteAnswer) before else list("deleteReminder"))
                 }
                 else -> HttpResponse(500, "")
             }
         }
         fun list(op: String) = """{"data":{"$op":{"__typename":"RemindersResultSuccess","reminderItems":[""" +
             rows.joinToString(",") { """{"reminderId":"${it.first}","dateTime":"${it.second}","title":"${it.third}"}""" } + "]}}}"
-        fun calendar() = """{"data":{"orders":{"items":[]},"reminders":{"reminderItems":[""" +
+        fun readBack() = ReadBack(RoyalCalendar.parse(calendar(), true), RoyalCalendar.shape(calendar()))
+        /** Reminders only show in the calendar after this many reads (Royal being slow to list them). */
+        var lag = 0
+        /** A delete that answers with the list from before it. */
+        var staleDeleteAnswer = false
+        fun calendar(): String {
+            if (lag > 0) { lag--; return """{"data":{"orders":{"items":[]},"reminders":{"__typename":"RemindersResultSuccess","reminderItems":[]}}}""" }
+            return calendarNow()
+        }
+        private fun calendarNow() = """{"data":{"orders":{"items":[]},"reminders":{"reminderItems":[""" +
             rows.joinToString(",") { """{"reminderId":"${it.first}","dateTime":"${it.second}","title":"${it.third}"}""" } + "]}}}"
     }
 
@@ -93,7 +103,7 @@ class RoyalRemindersTest {
     @Test
     fun selfTestPassesWhenRoyalKeepsTheDayAndTimeAndDeletes() {
         val royal = PretendRoyal()
-        val r = StarSyncSelfTest.run(writer(royal), "2099-01-01", { RoyalCalendar.parse(royal.calendar(), true) })
+        val r = StarSyncSelfTest.run(writer(royal), "2099-01-01", { royal.readBack() })
         assertTrue(r.log, r.ok)
         assertTrue(royal.rows.isEmpty())
     }
@@ -101,7 +111,7 @@ class RoyalRemindersTest {
     @Test
     fun selfTestFailsAndCleansUpWhenRoyalPutsItElsewhere() {
         val royal = PretendRoyal(putAt = "2099-02-02")
-        val r = StarSyncSelfTest.run(writer(royal), "2099-01-01", { RoyalCalendar.parse(royal.calendar(), true) })
+        val r = StarSyncSelfTest.run(writer(royal), "2099-01-01", { royal.readBack() })
         assertFalse(r.ok)
         assertTrue(r.log, r.log.contains("not 2099-01-02 12:00"))
         assertTrue(royal.rows.isEmpty())
@@ -110,7 +120,7 @@ class RoyalRemindersTest {
     @Test
     fun selfTestHandsBackAReminderItCouldNotDelete() {
         val royal = PretendRoyal(refuseDelete = true)
-        val r = StarSyncSelfTest.run(writer(royal), "2099-01-01", { RoyalCalendar.parse(royal.calendar(), true) })
+        val r = StarSyncSelfTest.run(writer(royal), "2099-01-01", { royal.readBack() })
         assertFalse(r.ok)
         assertEquals("rem-1", r.leftover!!.id)
     }
@@ -123,5 +133,45 @@ class RoyalRemindersTest {
         val items: List<PlannedItem> = RoyalCalendar.parse(body, true)!!
         assertEquals("r1", items.single().reminderId)
         assertEquals("10:00", items.single().time)
+    }
+
+    @Test
+    fun selfTestWaitsForARemindersSlowToAppear() {
+        val royal = PretendRoyal().also { it.lag = 1 }
+        val r = StarSyncSelfTest.run(writer(royal), "2099-01-01", { royal.readBack() }, pause = {})
+        assertTrue(r.log, r.ok)
+    }
+
+    @Test
+    fun selfTestLogsTheOutlineWhenTheReminderNeverAppears() {
+        val royal = PretendRoyal().also { it.lag = 9 }
+        val r = StarSyncSelfTest.run(writer(royal), "2099-01-01", { royal.readBack() }, pause = {})
+        assertFalse(r.ok)
+        assertTrue(r.log, r.log.contains("after 3 read(s)") && r.log.contains("type=RemindersResultSuccess items=1") && r.log.contains("reminders=0"))
+        assertFalse(r.log.contains(StarSyncSelfTest.TITLE))
+        assertTrue(royal.rows.isEmpty())
+    }
+
+    @Test
+    fun aStaleDeleteAnswerIsCheckedAgainstTheCalendar() {
+        val royal = PretendRoyal().also { it.staleDeleteAnswer = true }
+        val w = RoyalReminderWriter(RoyalReminders(royal, session), "2099-01-01", emptySet(), confirmGone = { id -> royal.rows.none { it.first == id } })
+        val r = StarSyncSelfTest.run(w, "2099-01-01", { royal.readBack() }, pause = {})
+        assertTrue(r.log, r.ok)
+        val strict = PretendRoyal().also { it.staleDeleteAnswer = true }
+        val r2 = StarSyncSelfTest.run(writer(strict), "2099-01-01", { strict.readBack() }, pause = {})
+        assertFalse(r2.ok)
+        assertTrue(r2.log, r2.log.contains("still listed after delete"))
+    }
+
+    @Test
+    fun anEarlierTestReminderDeletedByHandDoesNotBlockTheNextTry() {
+        val royal = PretendRoyal(refuseDelete = true)
+        val old = StarSync.Pushed("gone-1", "12:00 pm", 2, StarSyncSelfTest.TITLE, "")
+        val w = writer(royal)
+        // Refused delete of an id the calendar no longer lists: carry on.
+        val r = StarSyncSelfTest.run(w, "2099-01-01", { ReadBack(emptyList(), "none") }, old = old, pause = {})
+        assertTrue(r.log, r.log.contains("delete failed")) // moved on to the new test, whose delete is refused
+        assertFalse(r.log.contains("earlier test reminder"))
     }
 }

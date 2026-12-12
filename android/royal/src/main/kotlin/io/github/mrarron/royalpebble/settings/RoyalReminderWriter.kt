@@ -12,8 +12,14 @@ class RoyalReminderWriter(
     private val reminders: RoyalReminders,
     private val sailDate: String,
     known: Set<String>,
+    /** Asks Royal's calendar afresh whether a reminder id is gone (true), still there (false) or unknown (null). */
+    private val confirmGone: (String) -> Boolean? = { null },
 ) : CalendarWriter {
     private val seen = known.toMutableSet()
+
+    /** The outline (counts, masked dates) of Royal's last answer, for the log. */
+    var lastShape: String = ""
+        private set
 
     /** Cruise day 1 is the sail date. Null when [date] is not a day of the cruise. */
     private fun dayNumber(date: String): Int? = runCatching {
@@ -31,6 +37,7 @@ class RoyalReminderWriter(
     /** One reminder (also the self-test's): the new one is the id Royal didn't list before. */
     fun create(time: String, day: Int, title: String, description: String): CalendarWriter.Added {
         val reply = reminders.add(time, day, title, description)
+        lastShape = reply.shape.ifEmpty { reply.problem.orEmpty() }
         val rows = reply.rows ?: return CalendarWriter.Added(null, reply.problem)
         val fresh = rows.filter { it.id !in seen }
         seen += rows.map { it.id }
@@ -41,9 +48,12 @@ class RoyalReminderWriter(
 
     override fun remove(pushed: StarSync.Pushed): String? {
         val reply = reminders.delete(pushed.id, pushed.time, pushed.day, pushed.title, pushed.description)
+        lastShape = reply.shape.ifEmpty { reply.problem.orEmpty() }
         val rows = reply.rows ?: return reply.problem
         seen.clear(); seen += rows.map { it.id }
-        // Royal answers with what is left: the reminder must be gone from it.
-        return if (rows.any { it.id == pushed.id }) "still listed after delete" else null
+        // Royal answers with what is left: the reminder should be gone from it. If the answer still lists it,
+        // ask the calendar afresh before calling it a failure (the answer may be the list from before).
+        if (rows.none { it.id == pushed.id }) return null
+        return if (confirmGone(pushed.id) == true) null else "still listed after delete"
     }
 }

@@ -34,6 +34,13 @@ object CalendarStars {
 
     private fun dayBefore(date: String): String? = runCatching { LocalDate.parse(date).minusDays(1).toString() }.getOrNull()
 
+    /** Keys this read-only sync starred for the shown sailing (a star taken off since is not put back). */
+    fun addedKeys(store: CruiseStore): Set<String> {
+        val sailing = store.sailing() ?: return emptySet()
+        val mine = (store.read(LEDGER) as? JsonObject)?.get("${sailing.shipCode}|${sailing.sailDate}") as? JsonObject
+        return mine?.keys ?: emptySet()
+    }
+
     /** The schedule events [items] are on, and the items that match none. */
     fun match(events: List<Event>, items: List<PlannedItem>): Pair<Set<String>, List<PlannedItem>> {
         // The same match as a booked show (slice.js bookedAt): title, date and start time; the venue only breaks a tie.

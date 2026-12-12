@@ -89,7 +89,9 @@ object StarSync {
         val gone = if (!remindersRead || hollow) emptySet() else ledger.filter { (_, p) -> p.id !in royalIds }.keys
         val toUnstar = gone.filter { it in stars && it !in onRoyal }.toSet()
         val live = stars - toUnstar
-        val toStar = onRoyal.filter { it !in stars && it !in ledger }.toSet()
+        // An event the read-only sync starred and the guest then unstarred stays off (it would never be starred again).
+        val autoStarred = CalendarStars.addedKeys(store)
+        val toStar = onRoyal.filter { it !in stars && it !in ledger && it !in autoStarred }.toSet()
         val toAdd = ArrayList<Add>()
         var inSync = 0
         var skipped = 0

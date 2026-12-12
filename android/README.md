@@ -102,7 +102,7 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   is added twice (same match as the read, titles cut to Royal's 35 characters); a ledger reminder deleted on
   Royal unstars its event; a hollow read plans nothing; more than 40 writes at once is shown, not sent; the
   first failed write stops the run. Excursions and events after midnight are not sent. Log lines (`twoway`):
-  `check: ...; plan ...`, `self-test: passed|failed: ...`, `first sync: plan ...; done: ...`, `verify: plan ..., settled=true`,
+  `check: ...; plan ...`, `self-test: passed|failed: ...` (a failure carries the outline of Royal's answers: counts and masked dates, no text; the read-back is tried 3 times, and a delete that Royal answers with the old list is checked against a fresh read), `first sync: plan ...; done: ...`, `verify: plan ..., settled=true`,
   `on`, `<who>: plan ...; done: ...` per refresh, `off`. Off stops sending and deletes nothing.
   **Pull every 15/30/60 min** (same page; `CalendarSync.PullWorker`, rules in `settings/CalendarPullRules.kt`):
   a WorkManager periodic job (Android's floor is 15 minutes; Doze may delay it) that reads only the calendar,

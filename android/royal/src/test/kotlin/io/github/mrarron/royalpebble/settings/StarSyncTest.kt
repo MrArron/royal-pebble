@@ -167,4 +167,15 @@ class StarSyncTest {
         assertEquals(1, plan.skipped)
         assertTrue(plan.toAdd.isEmpty())
     }
+
+    @Test
+    fun anEventTheReadOnlySyncStarredAndTheGuestUnstarredStaysOffAndThePlanSettles() {
+        val store = store()
+        // The read-only sync stars the quiz; the guest takes the star off.
+        CalendarStars.apply(store, listOf(quizItem), 1000)
+        store.applyStarChanges(mapOf(quiz to false), nowMs = 1500)
+        val plan = StarSync.plan(store, listOf(quizItem), emptyMap())
+        assertTrue(plan.toStar.isEmpty())
+        assertTrue(plan.settled)
+    }
 }
