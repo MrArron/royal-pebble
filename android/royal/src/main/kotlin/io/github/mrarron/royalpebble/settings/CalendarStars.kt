@@ -37,7 +37,13 @@ object CalendarStars {
     /** The schedule events [items] are on, and the items that match none. */
     fun match(events: List<Event>, items: List<PlannedItem>): Pair<Set<String>, List<PlannedItem>> {
         // The same match as a booked show (slice.js bookedAt): title, date and start time; the venue only breaks a tie.
-        val bySlot = events.groupBy { Triple(titleKey(it.title), it.date, it.time ?: "") }
+        // A reminder's title is cut to 35 characters by Royal, so a long title is also found by its cut form.
+        val bySlot = HashMap<Triple<String, String, String>, MutableList<Event>>()
+        for (e in events) {
+            for (t in setOf(titleKey(e.title), titleKey(e.title.take(35)))) {
+                bySlot.getOrPut(Triple(t, e.date, e.time ?: "")) { ArrayList() }.add(e)
+            }
+        }
         val matched = LinkedHashSet<String>()
         val leftOver = ArrayList<PlannedItem>()
         for (item in items) {

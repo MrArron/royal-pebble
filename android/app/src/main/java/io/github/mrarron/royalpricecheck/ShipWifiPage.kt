@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.mrarron.royalpebble.royal.ShipSession
 import io.github.mrarron.royalpebble.royal.ShipWifiTest
+import io.github.mrarron.royalpebble.settings.StarSync
 import io.github.mrarron.royalpebble.royal.UrlConnectionTransport
 import io.github.mrarron.royalpricecheck.cruise.CruiseHome
 import io.github.mrarron.royalpricecheck.watch.WatchHost
@@ -45,10 +46,61 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
     var hasSaved by mutableStateOf(false); private set
     var mode by mutableStateOf(false); private set
     var calendar by mutableStateOf(""); private set
+    var twoWay by mutableStateOf(StarSync.Mode.OFF); private set
+    var twoWayText by mutableStateOf(""); private set
+    var canGoOn by mutableStateOf(false); private set
 
     fun load() {
         hasSaved = PasswordVault.shipTestSession(app) != null
         mode = CalendarSync.enabled(app)
+        twoWay = TwoWayStars.mode(app)
+    }
+
+    /** Switch on: only the check, which sends nothing. Switch off: stops sending; Royal's reminders stay. */
+    fun useTwoWay(on: Boolean) {
+        if (running) return
+        canGoOn = false
+        if (!on) {
+            TwoWayStars.off(app)
+            twoWayText = ""
+            load()
+            return
+        }
+        running = true
+        twoWayText = "Reading your Royal calendar\u2026 nothing is sent yet."
+        scope.launch {
+            val out = withContext(Dispatchers.IO) {
+                runCatching { withAccount { email, password -> TwoWayStars.check(app, email, password, RoyalSync.signIn.peek(email)) } }
+                    .getOrElse { "The check could not run (${it.javaClass.simpleName})." to false }
+            }
+            twoWayText = out.first
+            canGoOn = out.second
+            load()
+            running = false
+        }
+    }
+
+    /** The go-ahead after the check: self-test, first full sync, read back. */
+    fun goOn() {
+        if (running || !canGoOn) return
+        running = true
+        canGoOn = false
+        twoWayText = "Testing with one throwaway reminder, then syncing\u2026"
+        scope.launch {
+            twoWayText = withContext(Dispatchers.IO) {
+                runCatching { withAccount { email, password -> TwoWayStars.enable(app, email, password, RoyalSync.signIn.peek(email)) to false }.first }
+                    .getOrElse { "It could not run (${it.javaClass.simpleName}); two-way stays off." }
+            }
+            load()
+            running = false
+        }
+    }
+
+    private fun withAccount(block: (String, String?) -> Pair<String, Boolean>): Pair<String, Boolean> {
+        val account = RoyalAccount.current(app)
+        val email = account?.email ?: ShipSession.decode(PasswordVault.shipTestSession(app))?.email
+            ?: return "Save your Royal login first (Settings > Account)." to false
+        return block(email, account?.password)
     }
 
     fun useCalendar(on: Boolean) {
@@ -140,6 +192,22 @@ internal fun ShipWifiPage(test: ShipWifiRun) {
         if (test.mode) {
             Button(onClick = test::syncCalendar, enabled = !test.running) { Text("Bring in my calendar now") }
             if (test.calendar.isNotEmpty()) Text(test.calendar, style = MaterialTheme.typography.bodyMedium)
+            HorizontalDivider()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Two-way stars: also put my stars on my Royal calendar", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Switch(checked = test.twoWay != StarSync.Mode.OFF, onCheckedChange = test::useTwoWay, enabled = !test.running)
+            }
+            Text(
+                "On: a star you set here is added to your Royal calendar as a reminder, and a reminder or booking on " +
+                    "Royal's calendar becomes a star here. Turning it on first shows what would change and sends nothing, " +
+                    "then runs a test with one throwaway reminder, brings both sides together, and checks that they agree. " +
+                    "It only ever deletes reminders this app added, never a booking or a reminder you made in the Royal app. " +
+                    "Off: nothing more is sent, and reminders already on Royal stay.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (test.twoWay == StarSync.Mode.REVIEWED) Text("Not on yet: waiting for your go-ahead.", style = MaterialTheme.typography.bodySmall)
+            if (test.canGoOn) Button(onClick = test::goOn, enabled = !test.running) { Text("Run the test and bring both sides together") }
+            if (test.twoWayText.isNotEmpty()) SelectionContainer { Text(test.twoWayText, style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }

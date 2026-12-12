@@ -155,15 +155,18 @@ class ShipWifiTest(
         return ShipSession("", "", "", passenger, reservation, text(booking, "shipCode"), day(booking), 0) to "ok"
     }
 
-    internal fun calendarRequest(s: ShipSession): HttpRequest {
+    internal fun calendarRequest(s: ShipSession): HttpRequest = graphql(s, "MobileAppCalendarScheduledActivities", QUERY, obj {
+        str("passengerId", s.passengerId)
+        str("reservationId", s.reservationId)
+        str("sailingId", s.shipCode + s.date8)
+    })
+
+    /** One GraphQL request to the Royal app's address, with the app's headers. [variables] are the operation's. */
+    internal fun graphql(s: ShipSession, operation: String, query: String, variables: JsonObject): HttpRequest {
         val body = obj {
-            str("operationName", "MobileAppCalendarScheduledActivities")
-            str("query", QUERY)
-            raw("variables", obj {
-                str("passengerId", s.passengerId)
-                str("reservationId", s.reservationId)
-                str("sailingId", s.shipCode + s.date8)
-            })
+            str("operationName", operation)
+            str("query", query)
+            raw("variables", variables)
         }.toString()
         return HttpRequest("POST", CALENDAR_URL, linkedMapOf(
             "appKey" to RoyalClient.APPKEY, "brand" to "royal", "platform" to "mobile", "accept-language" to "en",
