@@ -57,12 +57,14 @@ object Notifier {
     const val CH_CHECKIN = "checkin"
     const val CH_STATUS = "status"
     const val CH_SCHEDULE = "schedule_posted"
+    const val CH_REMINDER = "event_reminders"
 
     fun createChannels(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_PRICE, "Price drops", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_WATCH, "Price watches", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_SCHEDULE, "Schedule posted", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_REMINDER, "Event reminders", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_CHECKIN, "Check-in changes", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_STATUS, "Check problems", NotificationManager.IMPORTANCE_LOW))
     }

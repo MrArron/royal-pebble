@@ -69,6 +69,12 @@ object Prefs {
     fun watchAlerts(c: Context) = sp(c).getBoolean("watch_alerts", true)
     fun setWatchAlerts(c: Context, v: Boolean) = sp(c).edit().putBoolean("watch_alerts", v).apply()
 
+    /** Settings > Phone alerts: event reminders, all-aboard and to-reserve alerts on the phone, for someone without a watch (off unless turned on). */
+    fun phoneReminders(c: Context) = sp(c).getBoolean("phone_reminders", false)
+    fun setPhoneReminders(c: Context, v: Boolean) = sp(c).edit().putBoolean("phone_reminders", v).apply()
+    fun phoneReminderCodes(c: Context): Set<String> = sp(c).getStringSet("phone_reminder_codes", emptySet()) ?: emptySet()
+    fun setPhoneReminderCodes(c: Context, v: Set<String>) = sp(c).edit().putStringSet("phone_reminder_codes", v).apply()
+
     /** Settings > About: look for a newer release when the app opens, at most once a day (on unless turned off). */
     fun updateCheckAuto(c: Context) = sp(c).getBoolean("update_check_auto", true)
     fun setUpdateCheckAuto(c: Context, v: Boolean) = sp(c).edit().putBoolean("update_check_auto", v).apply()

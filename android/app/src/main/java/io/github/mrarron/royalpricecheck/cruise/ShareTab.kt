@@ -4,6 +4,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import io.github.mrarron.royalpebble.settings.PlannerFile
+import io.github.mrarron.royalpricecheck.watch.WatchHost
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +32,7 @@ import io.github.mrarron.royalpebble.settings.SharePlan
 
 /** Share my plan (docs/DESIGN.md §12.2): send your stars, entries and day settings to a travel companion, or import theirs. */
 @Composable
-fun ShareTab(vm: CruiseViewModel) {
+fun ShareTab(vm: CruiseViewModel, incoming: String? = null, onIncomingHandled: () -> Unit = {}) {
     val ctx = LocalContext.current
     var withCabin by rememberSaveable { mutableStateOf(false) }
     var pasted by rememberSaveable { mutableStateOf("") }
@@ -37,8 +41,55 @@ fun ShareTab(vm: CruiseViewModel) {
     var result by remember { mutableStateOf<String?>(null) }
     val take = remember { mutableStateMapOf<Int, Boolean>() }
 
+    var pendingSailing by remember { mutableStateOf<PlannerFile.Parsed.Ok?>(null) }
+    var planner by remember { mutableStateOf<String?>(null) }
+
+    /** A planner file or plan message came in (share sheet, opened file or picked file): read it, then review. */
+    fun handle(text: String) {
+        result = null; reviewing = false; take.clear(); pendingSailing = null
+        when (val p = PlannerFile.parse(text)) {
+            is PlannerFile.Parsed.Error -> { result = p.message; WatchHost.logApp(ctx, "planner", "import: refused (${p.message.take(60)})") }
+            is PlannerFile.Parsed.Ok -> {
+                val b = p.bundle
+                if (b != null && !vm.isShownSailing(b)) pendingSailing = p
+                else { pasted = p.planText; read = vm.session.readPlan(p.planText) }
+            }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(incoming) { if (incoming != null) { handle(incoming); onIncomingHandled() } }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) PlannerShare.readUri(ctx, uri)?.let { handle(it) } ?: run { result = "Couldn't read that file." }
+    }
+
     val counts = vm.read { SharePlan.counts(SharePlan.build(myPlan(), withCabin)) }
     Page {
+        Section("Share planner") {
+            Text("Sends this sailing's schedule and your plan (stars, personal entries, day settings) as one small file, " +
+                "through Android's share sheet: Quick Share (Nearby Share), Bluetooth, messages or e-mail. Whoever gets it opens " +
+                "it in Royal Pebble, with no Royal login. It never includes your booking, stateroom, name or password.")
+            Button({
+                val f = vm.plannerFile()
+                if (f == null) result = "Download your sailing first (Trip). The demo cruise can't be shared."
+                else result = runCatching {
+                    val (name, size) = PlannerShare.share(ctx, f.first, f.second)
+                    WatchHost.logApp(ctx, "planner", "share: wrote $name (${(size + 1023) / 1024} KB, ${counts.stars} stars) and opened the share sheet")
+                    null
+                }.getOrElse { "Couldn't share: ${it::class.java.simpleName}" }
+            }) { Text("Share planner file") }
+            OutlinedButton({ pick.launch(arrayOf("*/*")) }) { Text("Import a planner file") }
+            Note("On the other phone, tap the received file (or Royal Pebble's Import a planner file). It adds your sailing if they don't have it, then shows the stars to add. It never removes anything of theirs.")
+            pendingSailing?.let { p ->
+                Text("This planner is for a sailing this app doesn't show. Importing adds it and shows it here; the sailing you have now is kept.")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button({
+                        val err = vm.importSailing(p.bundle!!)
+                        pendingSailing = null
+                        if (err != null) result = err else { pasted = p.planText; read = vm.session.readPlan(p.planText) }
+                    }) { Text("Add this sailing") }
+                    TextButton({ pendingSailing = null }) { Text("Cancel") }
+                }
+            }
+        }
         Section("Share my plan") {
             Text("Goes in the message: ${counts.stars} stars, ${counts.personal} personal entries, ${counts.daySettings} day settings, " +
                 "${counts.itinerary} itinerary changes, ${counts.venues} venue fixes" + (if (withCabin) ", ${counts.cabin} cabin details." else "."))
@@ -76,7 +127,7 @@ fun ShareTab(vm: CruiseViewModel) {
                         Text("${items.size} ${if (items.size == 1) "difference" else "differences"} · same ship and sail date")
                         if (!reviewing) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button({ result = applyImport(vm, items, emptyMap()); pasted = ""; read = null }) { Text("Accept all") }
+                                Button({ result = applyImport(vm, items, emptyMap()); WatchHost.logApp(ctx, "planner", "import: applied $result"); pasted = ""; read = null }) { Text("Accept all") }
                                 OutlinedButton({ reviewing = true }) { Text("Review each") }
                                 TextButton({ pasted = ""; read = null }) { Text("Reject import") }
                             }
