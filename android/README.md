@@ -77,6 +77,11 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   saved ids don't fit. Stars the matching events; removes only its own untouched stars.
   `settings/CalendarMarks.kt` keeps which events (and unmatched entries) the last read found, plus hand marks,
   apart from the stars; the Events cards show them (`EventsTab.kt`).
+  **Pull every 15/30/60 min** (same page; `CalendarSync.PullWorker`, rules in `settings/CalendarPullRules.kt`):
+  a WorkManager periodic job (Android's floor is 15 minutes; Doze may delay it) that reads only the calendar,
+  keeps its own sign-in in memory for up to 45 minutes so a pull doesn't sign in each time, and drops it when a
+  read fails. Off by default; stops when the switch goes off. Log lines `calendar  pull interval set: ...` and
+  `calendar  scheduled pull (every N min, M min since the last pull): synced from Royal: ...`.
 - **Install latest watch app** (Settings > About > Watch app; `WatchAppInstall.kt`): asks `releases/latest`
   for the `.pbw`, downloads it into `cache/logs/pbw` (the log FileProvider's folder) and opens it with
   ACTION_VIEW so the Pebble app can install it on the watch. If the download fails or no app takes the file,
