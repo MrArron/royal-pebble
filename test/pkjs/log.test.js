@@ -415,6 +415,17 @@ test('a host cap (the Android app) keeps more than CAP_CHARS', function() {
   assert.strictEqual(p.dropped, 0);
 });
 
+test('voiceNote: duration, and a hint only for a slow or failed dictation', function() {
+  assert.strictEqual(log.voiceNote(0, 9), ', took 9 s');
+  assert.strictEqual(log.voiceNote(0, null), '');
+  assert.strictEqual(log.voiceNote(1, 3), ', took 3 s');
+  var slow = log.voiceNote(0, 107);
+  assert.ok(slow.indexOf(', took 1 min 47 s - speech-to-text') === 0 && /real internet/.test(slow));
+  assert.ok(/real internet/.test(log.voiceNote(2, 61)));
+  assert.ok(/real internet/.test(log.voiceNote(5, 4)));
+  assert.ok(!/internet/.test(log.voiceNote(4, 6)));  // no speech heard: not a network problem
+});
+
 var failed = 0;
 tests.forEach(function(t) {
   try {
