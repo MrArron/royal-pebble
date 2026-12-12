@@ -5,6 +5,7 @@ import android.content.Context
 import io.github.mrarron.royalpebble.royal.RoyalAuth
 import io.github.mrarron.royalpebble.royal.RoyalReminders
 import io.github.mrarron.royalpebble.royal.UrlConnectionTransport
+import io.github.mrarron.royalpebble.settings.ReadBack
 import io.github.mrarron.royalpebble.settings.RoyalReminderWriter
 import io.github.mrarron.royalpebble.settings.StarSync
 import io.github.mrarron.royalpebble.settings.StarSyncRun
@@ -38,11 +39,21 @@ object TwoWayStars {
     private fun setLeftover(c: Context, p: StarSync.Pushed?) =
         sp(c).edit().apply { if (p == null) remove("leftover") else putString("leftover", p.encode().toString()) }.apply()
 
-    private fun writer(got: CalendarSync.Fetch): RoyalReminderWriter? {
+    private fun writer(app: Application, got: CalendarSync.Fetch, email: String, password: String?, auth: RoyalAuth?): RoyalReminderWriter? {
         val read = got.read ?: return null
         val used = read.used ?: return null
         val known = read.items.orEmpty().mapNotNull { it.reminderId.ifEmpty { null } }.toSet()
-        return RoyalReminderWriter(RoyalReminders(UrlConnectionTransport(20_000), used), got.store.sailing()!!.sailDate, known)
+        return RoyalReminderWriter(RoyalReminders(UrlConnectionTransport(20_000), used), got.store.sailing()!!.sailDate, known, confirmGone = { id ->
+            // Ask the calendar afresh, twice, before a delete is called a failure.
+            var gone: Boolean? = null
+            for (i in 0 until 2) {
+                if (i > 0) Thread.sleep(2_000)
+                val items = CalendarSync.fetch(app, email, password, auth, maySignIn = true, withReminders = true).read?.items ?: continue
+                gone = items.none { it.reminderId == id }
+                if (gone) break
+            }
+            gone
+        })
     }
 
     /** Turns it off. Nothing is deleted from Royal: the reminders already there stay. */
@@ -73,19 +84,23 @@ object TwoWayStars {
     fun enable(app: Application, email: String, password: String?, auth: RoyalAuth?): String {
         if (mode(app) == StarSync.Mode.OFF) return "Run the check first."
         var got = CalendarSync.fetch(app, email, password, auth, maySignIn = true, withReminders = true)
-        var w = writer(got) ?: run {
+        var w = writer(app, got, email, password, auth) ?: run {
             log(app, "enable stopped: ${got.read?.problem ?: "no sailing"}")
             return got.problem ?: "Could not read your Royal calendar."
         }
         val sailDate = got.store.sailing()!!.sailDate
         val test = StarSyncSelfTest.run(w, sailDate, {
-            CalendarSync.fetch(app, email, password, auth, maySignIn = true, withReminders = true).read?.items
+            val read = CalendarSync.fetch(app, email, password, auth, maySignIn = true, withReminders = true).read
+            ReadBack(read?.items, read?.shape.orEmpty().ifEmpty { read?.problem.orEmpty() })
         }, leftover(app))
         setLeftover(app, test.leftover)
         log(app, "self-test: ${if (test.ok) "passed" else "failed"}: ${test.log}")
-        if (!test.ok) return "Self-test failed: ${test.log}. Nothing was synced; two-way stays off."
+        if (!test.ok) {
+            return "Self-test failed: ${test.log}. Nothing was synced; two-way stays off." +
+                (if (test.leftover != null) " A reminder named \"${StarSyncSelfTest.TITLE}\" (day 2, 12:00 pm) may still be on your Royal calendar: run this again to delete it, or delete it in the Royal app." else "")
+        }
         got = CalendarSync.fetch(app, email, password, auth, maySignIn = true, withReminders = true)
-        w = writer(got) ?: return "Could not read your Royal calendar again."
+        w = writer(app, got, email, password, auth) ?: return "Could not read your Royal calendar again."
         val first = StarSyncRun.run(got.store, got.read!!.items!!, w, dryRun = false)
         log(app, "first sync: ${first.logText()}")
         if (!first.done) return "Stopped part way (${first.stopped}). What was sent is kept; two-way stays off. Run it again to continue."
@@ -109,7 +124,7 @@ object TwoWayStars {
             log(app, "$why: skipped: ${got.read?.problem ?: "no sailing"}")
             return got.problem ?: "Could not read your Royal calendar."
         }
-        val w = writer(got) ?: return "Could not read your Royal calendar."
+        val w = writer(app, got, email, password, auth) ?: return "Could not read your Royal calendar."
         val r = StarSyncRun.run(got.store, items, w, dryRun = false)
         log(app, "$why: ${r.logText()}, ${System.currentTimeMillis() - started} ms")
         if (!r.settled) WatchHost.storeChanged(app, "stars from the Royal calendar")

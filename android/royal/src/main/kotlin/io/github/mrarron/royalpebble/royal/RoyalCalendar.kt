@@ -31,6 +31,8 @@ class RoyalCalendar(transport: Transport, private val now: () -> Long = System::
         val signIn: String,
         /** The sign-in the read used (to send the next request with), null when there was none. */
         val used: ShipSession? = null,
+        /** What the reply looked like (counts and masked shapes, no text), for the log. */
+        val shape: String = "",
     )
 
     /**
@@ -62,7 +64,7 @@ class RoyalCalendar(transport: Transport, private val now: () -> Long = System::
         val reply = wire.send(wire.calendarRequest(use))
         if (reply.failure != null || reply.status != 200) return Read(null, "calendar ${reply.label}", fresh, source)
         val items = parse(reply.body, withReminders) ?: return Read(null, "no calendar in the reply", fresh, source)
-        return Read(items, null, fresh, source, use)
+        return Read(items, null, fresh, source, use, shape(reply.body))
     }
 
     companion object {
@@ -95,6 +97,23 @@ class RoyalCalendar(transport: Transport, private val now: () -> Long = System::
                 val at = DATE_TIME.matchEntire(text(o["dateTime"]))
                 PlannedItem(text(o["title"]), at?.groupValues?.get(1) ?: "", at?.groupValues?.get(2) ?: "", "", id)
             }
+        }
+
+        /** Digits become #, so a date's form shows and its value doesn't. */
+        fun mask(value: String): String = value.replace(Regex("[0-9]"), "#").take(40)
+
+        /** The reply's outline for the log: counts and masked dates, never a title, id or name. */
+        fun shape(body: String): String {
+            val root = try { parseJson(body) as? JsonObject } catch (e: Exception) { null } ?: return "not data"
+            if (root["errors"] is JsonArray) return "errors in the reply"
+            val data = root["data"].objOrEmpty()
+            val orders = data["orders"].objOrEmpty()
+            val rem = data["reminders"].objOrEmpty()
+            val rows = rem["reminderItems"] as? JsonArray
+            val first = rows?.firstOrNull().objOrEmpty()
+            return "orders=" + ((orders["items"] as? JsonArray)?.size?.toString() ?: text(orders["__typename"]).ifEmpty { "absent" }) +
+                " reminders=" + (rows?.let { "${it.size} " } ?: "") + text(rem["__typename"]).ifEmpty { "absent" } +
+                (rows?.takeIf { it.isNotEmpty() }?.let { " reminder_dt=" + mask(text(first["dateTime"])) + " id_len=" + text(first["reminderId"]).length } ?: "")
         }
 
         private fun text(e: JsonElement?): String = (e as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim() ?: ""

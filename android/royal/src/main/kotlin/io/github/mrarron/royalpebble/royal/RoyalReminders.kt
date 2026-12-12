@@ -19,7 +19,7 @@ class RoyalReminders(transport: Transport, private val session: ShipSession, now
     private val wire = ShipWifiTest(transport, now)
 
     /** [rows] is the reminder list after the request, or null with a short [problem] (a status or a code, never Royal's text). */
-    class Reply(val rows: List<ReminderRow>?, val problem: String?)
+    class Reply(val rows: List<ReminderRow>?, val problem: String?, val shape: String = "")
 
     companion object {
         /** Royal's reminder titles hold 35 characters at most. */
@@ -54,15 +54,19 @@ class RoyalReminders(transport: Transport, private val session: ShipSession, now
             if (root["errors"] is JsonArray) return Reply(null, "errors in the reply")
             val result = root["data"].objOrEmpty()[operation].objOrEmpty()
             val rows = result["reminderItems"] as? JsonArray
+            val type = text(result["__typename"]).takeIf { WORD.matches(it) } ?: "none"
             if (rows != null) {
-                return Reply(rows.map { r ->
+                val parsed = rows.map { r ->
                     val o = r.objOrEmpty()
                     ReminderRow(text(o["reminderId"]), text(o["dateTime"]), text(o["title"]))
-                }, null)
+                }
+                val first = parsed.firstOrNull()
+                return Reply(parsed, null, "type=$type items=${parsed.size}" +
+                    (first?.let { " dt=${RoyalCalendar.mask(it.dateTime)} id_len=${it.id.length}" } ?: ""))
             }
             val ex = ((result["exceptions"] as? JsonArray)?.firstOrNull()).objOrEmpty()
             val code = listOf("exceptionType", "code").mapNotNull { text(ex[it]).takeIf { t -> WORD.matches(t) } }.joinToString("/")
-            return Reply(null, if (code.isNotEmpty()) "refused: $code" else "no reminders in the reply")
+            return Reply(null, if (code.isNotEmpty()) "refused: $code" else "no reminders in the reply", "type=$type")
         }
 
         private fun text(e: JsonElement?): String = (e as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim() ?: ""
