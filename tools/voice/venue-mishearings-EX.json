@@ -1,0 +1,2471 @@
+[
+ {
+  "target": "Loyalty Desk",
+  "kind": "venue",
+  "spoken": [
+   "loyalty desk",
+   "the loyalty desk",
+   "crown and anchor desk",
+   "loyalty",
+   "crown and anchor member services",
+   "member services"
+  ],
+  "asr": [
+   {
+    "text": "royalty desk",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "loyalty desks",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "loyal tea desk",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "royalty",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "crown n anchor desk",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "crown & anchor desk",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "loyalty death",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "The Palace Theatre",
+  "kind": "venue",
+  "spoken": [
+   "palace theatre",
+   "the palace theater",
+   "palace theater",
+   "the theatre",
+   "the theater",
+   "theatre"
+  ],
+  "asr": [
+   {
+    "text": "palace theaters",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "pallas theater",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "palace feature",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Studio B",
+  "kind": "venue",
+  "spoken": [
+   "studio b",
+   "the ice rink",
+   "ice rink",
+   "the ice show",
+   "ice skating",
+   "the rink",
+   "skating rink"
+  ],
+  "asr": [
+   {
+    "text": "studio be",
+    "type": "letter",
+    "likelihood": "high"
+   },
+   {
+    "text": "studio bee",
+    "type": "letter",
+    "likelihood": "high"
+   },
+   {
+    "text": "studio v",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "studio d",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "studio p",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "studio e",
+    "type": "letter",
+    "likelihood": "low"
+   },
+   {
+    "text": "studio t",
+    "type": "letter",
+    "likelihood": "low"
+   },
+   {
+    "text": "studio bea",
+    "type": "letter",
+    "likelihood": "low"
+   },
+   {
+    "text": "studio bay",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "studio 3",
+    "type": "letter",
+    "likelihood": "low"
+   },
+   {
+    "text": "i spring",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "ice ring",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "ice skate",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "ice shows",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "studio",
+    "type": "truncation",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "RCTV",
+  "kind": "place",
+  "spoken": [
+   "r c t v",
+   "rctv",
+   "the tv studio",
+   "royal caribbean tv"
+  ],
+  "asr": [],
+  "collisions": []
+ },
+ {
+  "target": "Focus Photo Gallery",
+  "kind": "venue",
+  "spoken": [
+   "photo gallery",
+   "the photo gallery",
+   "focus",
+   "focus photo",
+   "the photo shop"
+  ],
+  "asr": [
+   {
+    "text": "focus foto",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "folks is photo",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "focus photos",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "photo galleries",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "focus photo galleries",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "photograph gallery",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "the photos",
+    "type": "truncation",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Main Dining Room 3",
+  "kind": "venue",
+  "spoken": [
+   "main dining room three",
+   "main dining room deck three",
+   "dining room deck 3",
+   "main dining 3"
+  ],
+  "asr": [
+   {
+    "text": "main dining room 3",
+    "type": "number",
+    "likelihood": "high"
+   },
+   {
+    "text": "main dining room free",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "main dining room tree",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "main dining room on three",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "main dinning room three",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "m d r three",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "mdr 3",
+    "type": "letter",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Sapphire Dining Room",
+  "kind": "venue",
+  "spoken": [
+   "sapphire dining room",
+   "the sapphire",
+   "sapphire"
+  ],
+  "asr": [
+   {
+    "text": "safire dining room",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "sapphire dinning room",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Casino Royale",
+  "kind": "venue",
+  "spoken": [
+   "the casino",
+   "casino",
+   "casino royale"
+  ],
+  "asr": [
+   {
+    "text": "casino royal",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "cassino",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "casino roy al",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "casino royalty",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "casinos",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "the casino royale",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "cuisino",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Schooner Bar",
+  "kind": "venue",
+  "spoken": [
+   "schooner bar",
+   "the schooner bar",
+   "the schooner",
+   "the piano bar"
+  ],
+  "asr": [
+   {
+    "text": "sooner bar",
+    "type": "near-word",
+    "likelihood": "high"
+   },
+   {
+    "text": "schooner",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "scooner bar",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "shooner bar",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "schooners bar",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "school bar",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "tuna bar",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "spooner bar",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "the sooner",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "the piano bars",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Giovanni's Table",
+  "kind": "venue",
+  "spoken": [
+   "giovanni's table",
+   "giovannis table",
+   "the italian restaurant",
+   "italian restaurant",
+   "giovanni's",
+   "giovannis",
+   "giovanni"
+  ],
+  "asr": [
+   {
+    "text": "geovanni table",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "giovanni stable",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Centrum",
+  "kind": "place",
+  "spoken": [
+   "the centrum",
+   "centrum",
+   "the atrium",
+   "atrium"
+  ],
+  "asr": [
+   {
+    "text": "center room",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "sentrum",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "The Tavern",
+  "kind": "venue",
+  "spoken": [
+   "the tavern",
+   "tavern",
+   "the sports bar",
+   "sports bar"
+  ],
+  "asr": [
+   {
+    "text": "the taverne",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "cavern",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Art Gallery",
+  "kind": "venue",
+  "spoken": [
+   "art gallery",
+   "the art gallery",
+   "art auction"
+  ],
+  "asr": [
+   {
+    "text": "our gallery",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "art galley",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "heart gallery",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "art galleries",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "art auctions",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "arts gallery",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Main Dining Room 4",
+  "kind": "venue",
+  "spoken": [
+   "main dining room four",
+   "main dining room deck four",
+   "dining room deck 4",
+   "main dining 4"
+  ],
+  "asr": [
+   {
+    "text": "main dining room 4",
+    "type": "number",
+    "likelihood": "high"
+   },
+   {
+    "text": "main dining room for",
+    "type": "homophone",
+    "likelihood": "high"
+   },
+   {
+    "text": "main dining room fore",
+    "type": "homophone",
+    "likelihood": "medium"
+   },
+   {
+    "text": "main dining room or",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "m d r four",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "mdr 4",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "main dining room floor",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Observation Deck",
+  "kind": "venue",
+  "spoken": [
+   "observation deck",
+   "the observation deck",
+   "the helipad",
+   "helipad"
+  ],
+  "asr": [
+   {
+    "text": "observation desk",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Outdoor Deck",
+  "kind": "place",
+  "spoken": [
+   "outdoor deck",
+   "the outdoor deck",
+   "the bow"
+  ],
+  "asr": [],
+  "collisions": []
+ },
+ {
+  "target": "Star Lounge",
+  "kind": "venue",
+  "spoken": [
+   "star lounge",
+   "the star lounge"
+  ],
+  "asr": [
+   {
+    "text": "star launch",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "start lounge",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Connoisseur Club",
+  "kind": "venue",
+  "spoken": [
+   "connoisseur club",
+   "the connoisseur club",
+   "the cigar club",
+   "cigar lounge"
+  ],
+  "asr": [
+   {
+    "text": "connor sewer club",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Cafe Promenade",
+  "kind": "venue",
+  "spoken": [
+   "cafe promenade",
+   "the promenade cafe",
+   "promenade cafe",
+   "pizza",
+   "the pizza place"
+  ],
+  "asr": [
+   {
+    "text": "cafe prominade",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "café promenade",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "caffe promenade",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "cafe promenad",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "calf a promenade",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "cafe prom",
+    "type": "truncation",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [],
+  "coffee": true
+ },
+ {
+  "target": "Royal Promenade",
+  "kind": "venue",
+  "spoken": [
+   "the promenade",
+   "royal promenade",
+   "the royal promenade",
+   "promenade"
+  ],
+  "asr": [
+   {
+    "text": "royal prominade",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "royal promenod",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "royal prom",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "royal promenades",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "the prom",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "promenaid",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "prominade",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "promenod",
+    "type": "spelling",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Ice Cream Parlor",
+  "kind": "venue",
+  "spoken": [
+   "ice cream parlor",
+   "the ice cream parlor",
+   "ice cream",
+   "the ice cream shop",
+   "ben and jerry's"
+  ],
+  "asr": [
+   {
+    "text": "ice cream parlour",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "ice cream partner",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Crown & Kettle Pub",
+  "kind": "venue",
+  "spoken": [
+   "crown and kettle",
+   "crown and kettle pub",
+   "the pub",
+   "the english pub"
+  ],
+  "asr": [
+   {
+    "text": "crown and cattle",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "crown and kettle pup",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Promenade Shops",
+  "kind": "venue",
+  "spoken": [
+   "promenade shops",
+   "the shops on the promenade"
+  ],
+  "asr": [
+   {
+    "text": "promenade shop",
+    "type": "other",
+    "likelihood": "high"
+   },
+   {
+    "text": "prominade shops",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "promenade chops",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "promenade shopping",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Shore Excursions",
+  "kind": "venue",
+  "spoken": [
+   "shore excursions",
+   "shore excursions desk",
+   "the excursions desk",
+   "shorex"
+  ],
+  "asr": [
+   {
+    "text": "sure excursions",
+    "type": "homophone",
+    "likelihood": "high"
+   },
+   {
+    "text": "shore excursion",
+    "type": "other",
+    "likelihood": "high"
+   },
+   {
+    "text": "short excursions",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "sure excursion",
+    "type": "homophone",
+    "likelihood": "medium"
+   },
+   {
+    "text": "shore ex",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "shore x",
+    "type": "letter",
+    "likelihood": "low"
+   },
+   {
+    "text": "shore extortions",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "excursions",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "excursion desk",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "R Bar",
+  "kind": "venue",
+  "spoken": [
+   "r bar",
+   "the r bar"
+  ],
+  "asr": [
+   {
+    "text": "our bar",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "are bar",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Guest Services",
+  "kind": "place",
+  "spoken": [
+   "guest services",
+   "the front desk",
+   "guest relations",
+   "customer service",
+   "the purser's desk"
+  ],
+  "asr": [
+   {
+    "text": "guess services",
+    "type": "homophone",
+    "likelihood": "high"
+   },
+   {
+    "text": "guest service",
+    "type": "other",
+    "likelihood": "high"
+   },
+   {
+    "text": "just services",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "guest serves",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "guest's services",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "the front desks",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "customer services",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "guest relation",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "the purser",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "the pursers desk",
+    "type": "spelling",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Main Dining Room 5",
+  "kind": "venue",
+  "spoken": [
+   "main dining room five",
+   "main dining room deck five",
+   "dining room deck 5",
+   "main dining 5"
+  ],
+  "asr": [
+   {
+    "text": "main dining room 5",
+    "type": "number",
+    "likelihood": "high"
+   },
+   {
+    "text": "main dining room fine",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "main dining room fife",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "m d r five",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "mdr 5",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "main dining room fi",
+    "type": "truncation",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "NextCruise Office",
+  "kind": "venue",
+  "spoken": [
+   "next cruise",
+   "next cruise office",
+   "the next cruise desk",
+   "future cruise office"
+  ],
+  "asr": [
+   {
+    "text": "nextcruise",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "next crews",
+    "type": "homophone",
+    "likelihood": "medium"
+   },
+   {
+    "text": "next cruz",
+    "type": "homophone",
+    "likelihood": "medium"
+   },
+   {
+    "text": "next cruises",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "next crew's office",
+    "type": "homophone",
+    "likelihood": "low"
+   },
+   {
+    "text": "next cruise offices",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "text cruise",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "next cruise desk",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "future cruises",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Library",
+  "kind": "place",
+  "spoken": [
+   "library",
+   "the library"
+  ],
+  "asr": [
+   {
+    "text": "libary",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "RC Online",
+  "kind": "place",
+  "spoken": [
+   "r c online",
+   "rc online",
+   "the internet cafe",
+   "internet cafe",
+   "internet desk"
+  ],
+  "asr": [],
+  "collisions": []
+ },
+ {
+  "target": "Concierge Club",
+  "kind": "venue",
+  "spoken": [
+   "concierge club",
+   "the concierge club",
+   "concierge lounge"
+  ],
+  "asr": [
+   {
+    "text": "concierge cub",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Fitness Center",
+  "kind": "venue",
+  "spoken": [
+   "the gym",
+   "gym",
+   "fitness center",
+   "the fitness center"
+  ],
+  "asr": [
+   {
+    "text": "the jim",
+    "type": "homophone",
+    "likelihood": "high"
+   },
+   {
+    "text": "jim",
+    "type": "homophone",
+    "likelihood": "medium"
+   },
+   {
+    "text": "fitness centre",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "fitness centers",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "fitness",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "fit ness center",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "the gem",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Solarium",
+  "kind": "venue",
+  "spoken": [
+   "the solarium",
+   "solarium",
+   "the adults only pool",
+   "the adult pool"
+  ],
+  "asr": [
+   {
+    "text": "solaria",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "sol arium",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "solarian",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "solar room",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "solarium's",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "so larium",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "celarium",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "solariums",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "the adults pool",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "salarium",
+    "type": "near-word",
+    "likelihood": "high",
+    "observed": true
+   },
+   {
+    "text": "solari",
+    "type": "truncation",
+    "likelihood": "high",
+    "observed": true
+   },
+   {
+    "text": "solar",
+    "type": "truncation",
+    "likelihood": "high",
+    "observed": true
+   },
+   {
+    "text": "sailboat",
+    "type": "near-word",
+    "likelihood": "high",
+    "observed": true
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Solarium Bar",
+  "kind": "venue",
+  "spoken": [
+   "solarium bar",
+   "the solarium bar"
+  ],
+  "asr": [
+   {
+    "text": "solaria bar",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "sol arium bar",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "solar room bar",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "solarium bars",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Pool Bar",
+  "kind": "venue",
+  "spoken": [
+   "pool bar",
+   "the pool bar"
+  ],
+  "asr": [
+   {
+    "text": "pull bar",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Sea Trek Dive Shop",
+  "kind": "venue",
+  "spoken": [
+   "sea trek",
+   "sea trek dive shop",
+   "the dive shop",
+   "dive shop",
+   "scuba shop"
+  ],
+  "asr": [
+   {
+    "text": "see trek",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Pool Deck",
+  "kind": "venue",
+  "spoken": [
+   "the pool deck",
+   "pool deck",
+   "the pool",
+   "the pools",
+   "the casitas"
+  ],
+  "asr": [
+   {
+    "text": "pooled deck",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "full deck",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "pool decks",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "pool dec",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "the pool's",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "cassie does",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "casitas",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "pool check",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Main Pool",
+  "kind": "place",
+  "spoken": [
+   "main pool",
+   "the main pool"
+  ],
+  "asr": [
+   {
+    "text": "mane pool",
+    "type": "homophone",
+    "likelihood": "low"
+   },
+   {
+    "text": "main pull",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "main pools",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "the main pools",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "maine pool",
+    "type": "homophone",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Outdoor Screen",
+  "kind": "venue",
+  "spoken": [
+   "outdoor screen",
+   "the outdoor screen",
+   "the movie screen",
+   "outdoor movie screen",
+   "poolside movie"
+  ],
+  "asr": [
+   {
+    "text": "outdoor stream",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Chops Grille",
+  "kind": "venue",
+  "spoken": [
+   "chops",
+   "chops grille",
+   "the steakhouse",
+   "chops steakhouse"
+  ],
+  "asr": [
+   {
+    "text": "chops grill",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "chop grill",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "chop's grill",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "chops girl",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "shops grill",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "chomps grill",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "chopped grill",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "chops grille steakhouse",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "the steak house",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "chop shop",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Windjammer Marketplace",
+  "kind": "place",
+  "spoken": [
+   "the windjammer",
+   "windjammer",
+   "windjammer cafe",
+   "the buffet",
+   "windjammer marketplace"
+  ],
+  "asr": [
+   {
+    "text": "wind jammer",
+    "type": "split",
+    "likelihood": "high",
+    "observed": true
+   },
+   {
+    "text": "windjam",
+    "type": "truncation",
+    "likelihood": "high",
+    "observed": true
+   },
+   {
+    "text": "windmill",
+    "type": "near-word",
+    "likelihood": "medium",
+    "observed": true
+   },
+   {
+    "text": "windjammers",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "wind jam",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "wind jammers",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "when jammer",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "win jammer",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "wind hammer",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "windjammer market place",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "the buffay",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "the buffets",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "wind jammer cafe",
+    "type": "split",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Vitality Spa",
+  "kind": "venue",
+  "spoken": [
+   "the spa",
+   "vitality spa",
+   "vitality at sea spa",
+   "vitality at sea"
+  ],
+  "asr": [
+   {
+    "text": "vitality spar",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "vitality spot",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "the spar",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "vitality at c",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "vitality at see",
+    "type": "homophone",
+    "likelihood": "medium"
+   },
+   {
+    "text": "vitalities",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "vitality's spa",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "vitality spa's",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "the spaw",
+    "type": "spelling",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Sky Bar",
+  "kind": "venue",
+  "spoken": [
+   "sky bar",
+   "the sky bar"
+  ],
+  "asr": [
+   {
+    "text": "sky bard",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "ski bar",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Running Track",
+  "kind": "venue",
+  "spoken": [
+   "running track",
+   "jogging track",
+   "the running track"
+  ],
+  "asr": [
+   {
+    "text": "running tracks",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "run track",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "running truck",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "jogging tract",
+    "type": "homophone",
+    "likelihood": "low"
+   },
+   {
+    "text": "jogging truck",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "jog track",
+    "type": "truncation",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [],
+  "location": false
+ },
+ {
+  "target": "Video Arcade",
+  "kind": "venue",
+  "spoken": [
+   "video arcade",
+   "the video arcade",
+   "the video games",
+   "challenger's arcade",
+   "challengers arcade"
+  ],
+  "asr": [
+   {
+    "text": "video arcades",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "video arcaid",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "video our cade",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "video games room",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "the video game",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "challenger arcade",
+    "type": "spelling",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Optix Teen Disco",
+  "kind": "venue",
+  "spoken": [
+   "optix",
+   "optix teen disco",
+   "the teen disco",
+   "teen disco",
+   "teen lounge",
+   "teen center"
+  ],
+  "asr": [
+   {
+    "text": "optics",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "optics teen disco",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Adventure Ocean",
+  "kind": "venue",
+  "spoken": [
+   "adventure ocean",
+   "kids club",
+   "the kids club"
+  ],
+  "asr": [
+   {
+    "text": "adventure notion",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Johnny Rockets",
+  "kind": "venue",
+  "spoken": [
+   "johnny rockets",
+   "the burger place",
+   "burgers"
+  ],
+  "asr": [
+   {
+    "text": "johnny rocket",
+    "type": "truncation",
+    "likelihood": "high"
+   },
+   {
+    "text": "johnny rocket's",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "jonny rockets",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "johnny's rockets",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "john e rockets",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "joni rockets",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "johnnie rockets",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "johnny rockers",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Outdoor Youth Area",
+  "kind": "venue",
+  "spoken": [
+   "outdoor youth area",
+   "the youth area"
+  ],
+  "asr": [],
+  "collisions": []
+ },
+ {
+  "target": "Rock Climbing Wall",
+  "kind": "venue",
+  "spoken": [
+   "rock wall",
+   "the rock wall",
+   "climbing wall",
+   "rock climbing",
+   "the rock climbing wall"
+  ],
+  "asr": [
+   {
+    "text": "rock climbing walls",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "rock climb in wall",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "rock walls",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "rock waul",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "rot climbing wall",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "climbing walls",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "rock climbing well",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Sports Court",
+  "kind": "venue",
+  "spoken": [
+   "sports court",
+   "basketball court",
+   "the basketball court",
+   "the sports court",
+   "basketball"
+  ],
+  "asr": [
+   {
+    "text": "sport court",
+    "type": "truncation",
+    "likelihood": "high"
+   },
+   {
+    "text": "sports cord",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "sports caught",
+    "type": "homophone",
+    "likelihood": "low"
+   },
+   {
+    "text": "sports courts",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "basketball courts",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "sport scored",
+    "type": "split",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Explorer Dunes",
+  "kind": "venue",
+  "spoken": [
+   "explorer dunes",
+   "mini golf",
+   "the mini golf",
+   "miniature golf",
+   "putt putt"
+  ],
+  "asr": [
+   {
+    "text": "explorer dune",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "The Perfect Storm Waterslides",
+  "kind": "venue",
+  "spoken": [
+   "the perfect storm",
+   "perfect storm",
+   "the waterslides",
+   "the water slides",
+   "the slides"
+  ],
+  "asr": [
+   {
+    "text": "perfect storms",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "perfect store",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "perfect stone",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "perfect form",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "perfect storm water slides",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "water slide",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "the waterslide",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "perfect star",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "FlowRider",
+  "kind": "venue",
+  "spoken": [
+   "flowrider",
+   "the flowrider",
+   "the surf simulator",
+   "the surfing"
+  ],
+  "asr": [
+   {
+    "text": "flow rider",
+    "type": "split",
+    "likelihood": "high"
+   },
+   {
+    "text": "flo rider",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "flow writer",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "float rider",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "slow rider",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "flow riders",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "flo rida",
+    "type": "brand",
+    "likelihood": "low"
+   },
+   {
+    "text": "flow ride",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "the surfing machine",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Dizzy's",
+  "kind": "venue",
+  "spoken": [
+   "dizzy's",
+   "dizzys",
+   "dizzy",
+   "the jazz club",
+   "jazz lounge"
+  ],
+  "asr": [
+   {
+    "text": "disease",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "dizzies",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Viking Crown Lounge",
+  "kind": "venue",
+  "spoken": [
+   "viking crown",
+   "viking crown lounge",
+   "the viking crown"
+  ],
+  "asr": [
+   {
+    "text": "biking crown lounge",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Izumi",
+  "kind": "venue",
+  "spoken": [
+   "izumi",
+   "izumi hibachi",
+   "izumi sushi",
+   "the sushi place",
+   "hibachi",
+   "the hibachi restaurant",
+   "sushi"
+  ],
+  "asr": [
+   {
+    "text": "is oomi",
+    "type": "brand",
+    "likelihood": "high"
+   },
+   {
+    "text": "is zoomy",
+    "type": "brand",
+    "likelihood": "high"
+   },
+   {
+    "text": "a zoomy",
+    "type": "brand",
+    "likelihood": "medium"
+   },
+   {
+    "text": "is you me",
+    "type": "brand",
+    "likelihood": "high"
+   },
+   {
+    "text": "easy me",
+    "type": "brand",
+    "likelihood": "medium"
+   },
+   {
+    "text": "izzy me",
+    "type": "brand",
+    "likelihood": "medium"
+   },
+   {
+    "text": "e zoomy",
+    "type": "brand",
+    "likelihood": "medium"
+   },
+   {
+    "text": "izoomi",
+    "type": "brand",
+    "likelihood": "medium"
+   },
+   {
+    "text": "ezumi",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "is umi",
+    "type": "brand",
+    "likelihood": "medium"
+   },
+   {
+    "text": "zoomy",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "izumi's",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "hi bachi",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "he bachi",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "hibachis",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "sue she",
+    "type": "split",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Crown Lounge",
+  "kind": "venue",
+  "spoken": [
+   "crown lounge",
+   "crown and anchor lounge",
+   "the crown and anchor lounge"
+  ],
+  "asr": [
+   {
+    "text": "crown n anchor lounge",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "crown & anchor lounge",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "crown in anchor lounge",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "clown lounge",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "brown lounge",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "crowd lounge",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "crown lunge",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "crown lounges",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Skylight Chapel",
+  "kind": "venue",
+  "spoken": [
+   "skylight chapel",
+   "the chapel",
+   "chapel",
+   "wedding chapel"
+  ],
+  "asr": [
+   {
+    "text": "sky light chapel",
+    "type": "near-word",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Perfect Day at CocoCay",
+  "kind": "venue",
+  "spoken": [
+   "cococay",
+   "coco cay",
+   "perfect day",
+   "perfect day at cococay",
+   "the private island"
+  ],
+  "asr": [
+   {
+    "text": "coco key",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "cocoa key",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "koko key",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "coco k",
+    "type": "letter",
+    "likelihood": "medium"
+   },
+   {
+    "text": "coco kay",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "cocoa cay",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "coco quay",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "perfect day at coco key",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "perfect days",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "co co cay",
+    "type": "split",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "main dining room",
+  "kind": "group",
+  "spoken": [
+   "main dining room",
+   "the dining room",
+   "the m d r",
+   "main dining"
+  ],
+  "asr": [
+   {
+    "text": "mdr",
+    "type": "letter",
+    "likelihood": "high"
+   },
+   {
+    "text": "m d r",
+    "type": "letter",
+    "likelihood": "high"
+   },
+   {
+    "text": "main dinning room",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "main dying room",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "the dining rooms",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "main dining rooms",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "empty are",
+    "type": "letter",
+    "likelihood": "low"
+   },
+   {
+    "text": "main diner",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [],
+  "members": [
+   "Main Dining Room 3",
+   "Main Dining Room 4",
+   "Main Dining Room 5"
+  ]
+ },
+ {
+  "target": "hot tub",
+  "kind": "category",
+  "spoken": [
+   "hot tub",
+   "the hot tubs",
+   "jacuzzi",
+   "whirlpool"
+  ],
+  "asr": [
+   {
+    "text": "hot tubs",
+    "type": "other",
+    "likelihood": "high"
+   },
+   {
+    "text": "hot top",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "jacuzzis",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "jacuzzi's",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "hot tob",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "whirlpools",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "world pool",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [],
+  "route": false,
+  "notes": "places-EX.js has whirlpools under 'other' (deck 11), which the app does not use yet; declared so a hot tub isn't matched to the Pool Deck."
+ },
+ {
+  "target": "crown and anchor",
+  "kind": "group",
+  "members": [
+   "Crown Lounge",
+   "Loyalty Desk"
+  ],
+  "spoken": [
+   "crown and anchor",
+   "crown n anchor"
+  ],
+  "asr": [],
+  "collisions": []
+ },
+ {
+  "target": "johnny's",
+  "kind": "group",
+  "members": [
+   "Johnny Rockets",
+   "Giovanni's Table"
+  ],
+  "spoken": [
+   "johnny's",
+   "johnnys"
+  ],
+  "asr": [],
+  "collisions": [],
+  "notes": "'Giovanni's' is often heard as 'johnny's'."
+ }
+]

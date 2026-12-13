@@ -278,6 +278,59 @@ test('short names fit the reminder alert', function() {
   assert.strictEqual(f.short('Somewhere New'), 'Somewhere New');
 });
 
+var EX = venues.builtIn('EX');
+
+test('EX: built-in table is well formed', function() {
+  var names = Object.keys(EX.venues);
+  assert.strictEqual(names.length, 60);
+  names.forEach(function(n) {
+    var v = EX.venues[n];
+    assert.ok(v.neighborhood === null || v.neighborhood === venues.ASHORE || venues.AREAS.indexOf(v.neighborhood) !== -1, n);
+    assert.ok(v.position === null || L.POSITIONS.indexOf(v.position) !== -1, n);
+    assert.deepStrictEqual(v.decks, v.decks.slice().sort(function(a, b) { return a - b; }), n);
+    v.decks.forEach(function(d) { assert.ok(d >= 2 && d <= 15, n + ' deck ' + d); });
+  });
+  // No alias hides a venue, shares a key with another alias, or points nowhere.
+  var keys = {};
+  names.forEach(function(n) { keys[L.norm(n)] = n; });
+  Object.keys(EX.aliases).forEach(function(a) {
+    assert.ok(EX.venues[EX.aliases[a]], 'alias target ' + EX.aliases[a]);
+    var k = L.norm(a);
+    assert.ok(!keys[k] || keys[k] === EX.aliases[a], 'alias ' + a + ' clashes with ' + keys[k]);
+    keys[k] = EX.aliases[a];
+  });
+  assert.deepStrictEqual(EX.codes, {}, 'Explorer\'s schedule codes are not known yet');
+});
+
+test('EX: lookup finds the names a schedule is likely to use', function() {
+  [['The Palace Theater', 'The Palace Theatre'], ['Palace Theatre', 'The Palace Theatre'], ['Studio B', 'Studio B'],
+   ['Caf' + String.fromCharCode(233) + ' Promenade', 'Cafe Promenade'], ['Crown and Kettle Pub', 'Crown & Kettle Pub'],
+   ['R-Bar', 'R Bar'], ['Windjammer', 'Windjammer Marketplace'], ['Main Dining Room', 'Sapphire Dining Room'],
+   ['Main Dining Room 4', 'Main Dining Room 4'], ['Next Cruise', 'NextCruise Office'],
+   ['Perfect Day CocoCay', 'Perfect Day at CocoCay']].forEach(function(p) {
+    assert.strictEqual(L.lookup(EX, p[0]), p[1], p[0]);
+  });
+  assert.strictEqual(L.lookup(EX, 'Central Park'), null);
+  var f = venues.venueFinder('EX', {}, 'Deck 9');
+  assert.deepStrictEqual(f.where('The Palace Theatre'), {deck: 4, deckTo: 0, pos: 1, ashore: false, rel: -5});
+});
+
+test('EX: short names fit the reminder alert', function() {
+  var pack = require('../../src/pkjs/pack');
+  var shortened = 0;
+  Object.keys(EX.venues).forEach(function(n) {
+    var v = EX.venues[n];
+    if (v.short) {
+      shortened++;
+      assert.ok(pack.utf8(n, 99).length > pack.ALARM_VENUE_MAX, n + ' fits without a short name');
+      assert.ok(pack.utf8(v.short, 99).length <= pack.ALARM_VENUE_MAX, v.short);
+    } else {
+      assert.ok(pack.utf8(n, 99).length <= pack.ALARM_VENUE_MAX, n + ' needs a short name');
+    }
+  });
+  assert.strictEqual(shortened, 14);
+});
+
 test('review queue follows the list order', function() {
   var q = L.reviewQueue(L.entries(HM, {}, ['Mystery Lounge']));
   assert.strictEqual(q[0], 'Mystery Lounge');
