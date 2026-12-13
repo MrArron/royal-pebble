@@ -20,6 +20,10 @@ data class ReleaseInfo(
     val sha256: String?,
     /** The release notes' first lines, for the update card. */
     val notes: String,
+    /** The watch app (.pbw) asset of the same release, when it has one. */
+    val pbwName: String? = null,
+    val pbwUrl: String? = null,
+    val pbwSize: Long = -1L,
 )
 
 /**
@@ -64,6 +68,9 @@ object UpdateCheck {
         return if (isNewer(release.version, installedVersion)) Result.Available(release) else Result.UpToDate(release.version)
     }
 
+    /** The newest release whether or not it is newer than this build (the watch app button wants the file either way): Available, or Failed with a short reason. */
+    fun latestRelease(transport: Transport): Result = check(transport, "0.0")
+
     /** One release from GitHub's `releases/latest` JSON. Throws [IllegalArgumentException] with a short reason. */
     fun parseRelease(json: String): ReleaseInfo {
         val o = try { parseJson(json) as? JsonObject } catch (e: Exception) { null }
@@ -80,7 +87,13 @@ object UpdateCheck {
         val digest = str(asset, "digest")?.removePrefix("sha256:")?.lowercase()?.takeIf { Regex("[0-9a-f]{64}").matches(it) }
         val size = (asset["size"] as? JsonPrimitive)?.content?.toLongOrNull() ?: -1L
         val notes = (str(o, "body") ?: "").lines().map { it.trim() }.filter { it.isNotEmpty() }.take(6).joinToString("\n")
-        return ReleaseInfo(tag, version, str(asset, "name")!!, url, size, digest, notes)
+        val pbw = (o["assets"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+            .firstOrNull { (str(it, "name") ?: "").let { n -> n.startsWith("royal-pebble-") && n.endsWith(".pbw") } && str(it, "browser_download_url")?.startsWith("https://") == true }
+        return ReleaseInfo(
+            tag, version, str(asset, "name")!!, url, size, digest, notes,
+            pbw?.let { str(it, "name") }, pbw?.let { str(it, "browser_download_url") },
+            (pbw?.get("size") as? JsonPrimitive)?.content?.toLongOrNull() ?: -1L,
+        )
     }
 
     /** "1.6.31" to [1, 6, 31]; null when it isn't dotted numbers (a pre-release suffix is ignored). */

@@ -69,6 +69,39 @@ class RoyalCatalogClientTest {
     }
 
     @Test
+    fun aCategoryThatFailsIsAskedOnceMore() {
+        val tries = HashMap<String, Int>()
+        val result = client { cat, _ ->
+            tries[cat] = (tries[cat] ?: 0) + 1
+            when {
+                cat == "spa" && tries[cat] == 1 -> HttpResponse(400, "{}")          // a bad moment: fine the second time
+                cat == "dining" -> HttpResponse(200, """{"data":{"products":{"exceptions":[{}]}}}""")   // fails both times
+                else -> HttpResponse(200, page(product("$cat-1", "pt_$cat", "Item $cat")))
+            }
+        }.fetchCatalog(RoyalAuth("t", "ACC1"), "HM", "20270306")
+        assertEquals(listOf("Dining"), result.failed)
+        assertEquals(listOf("Dining", "Spa"), result.retried)
+        assertTrue(result.items.any { it.code == "pt_spa/spa-1" })
+        assertEquals(2, tries["dining"])
+        assertEquals(2, tries["spa"])
+        assertTrue(RoyalClient.RETRY_PAUSE_MS in sleeps)
+    }
+
+    @Test
+    fun aFailedCategoryKeepsTheLastGoodCopy() {
+        val old = listOf(CatalogItem("pt_spa", "S1", "Massage", "Spa", ""), CatalogItem("pt_spa", "S2", "Facial", "Spa", ""),
+            CatalogItem("pt_beverage", "B0", "Old drink", "Drinks", ""))
+        val fresh = CatalogResult(listOf(CatalogItem("pt_beverage", "B1", "Drinks", "Drinks", "")), listOf("Spa", "Dining"))
+        val m = RoyalCatalog.keepGood(old, fresh)
+        assertEquals(listOf("pt_beverage/B1", "pt_spa/S1", "pt_spa/S2"), m.items.map { it.code })   // old drinks are replaced
+        assertEquals(listOf("Spa"), m.kept)
+        assertEquals(listOf("Dining"), m.missing)
+        assertTrue(m.partial)
+        assertFalse(RoyalCatalog.keepGood(old, CatalogResult(old, emptyList())).partial)
+        assertEquals("Drinks 1, Spa 2", RoyalCatalog.groupCounts(m.items))
+    }
+
+    @Test
     fun noBookingOnThatSailingIsAnError() {
         val c = RoyalClient({ HttpResponse(200, """{"payload":{"profileBookings":[]}}""") }, sleep = { })
         try {
@@ -87,6 +120,9 @@ class RoyalCatalogClientTest {
         assertTrue(got.bundle.containsKey("mine"))
         assertEquals(null, got.catalogError)
         assertTrue(got.catalog!!.items.any { it.code == "pt_packages/A1" })
+        // The bookings list is read once for the booking details, the planner list and the account's sailings.
+        assertEquals(1, fake.calls.count { it.path.startsWith("/v1/profileBookings") })
+        assertEquals(listOf("HM 2027-03-06", "WN 2028-01-01"), got.booked!!.map { "${it.shipCode} ${it.sailDate}" })
         // Not asked for: no planner requests at all.
         val plain = FakeRoyal()
         val without = RoyalClient(plain, sleep = { }).downloadWithLogin(RoyalParse.Ship("HM", "Harmony of the Seas"), "2027-03-06", "me@example.com", "pw")

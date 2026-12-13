@@ -1,5 +1,5 @@
 // Royal Caribbean downloads for the phone companion. Mirrors
-// tools/cruise-sync/cruise_sync.py (the reference implementation) and produces
+// tools/dev/cruise_sync.py (the reference implementation) and produces
 // the same bundle (docs/DATA_FORMAT.md). Requests are sequential and minimal:
 // one itinerary call and a few schedule pages per download, plus a sign-in and
 // the booking calls for a download with login.
@@ -744,8 +744,20 @@ function publicExcursionTimes(sched) {
 // still missing. callback(err, mine)
 function fetchMine(auth, code, date8, sched, callback) {
   var pub = publicExcursionTimes(sched);
-  authGet(auth, API + '/v1/profileBookings/enriched/' + encodeURIComponent(auth['account-id']),
-          {brand: 'R', includeCheckin: 'true'}, function(err, json) {
+  var account = encodeURIComponent(auth['account-id']);
+  // Royal's edge turned the enriched list away (403) on 2026-12-10; the plain list still answers with
+  // ids, ship and date (no stateroom, deck, muster station or arrival time).
+  authGet(auth, API + '/v1/profileBookings/enriched/' + account,
+          {brand: 'R', includeCheckin: 'true'}, function(err1, json1) {
+    if (err1 && String(err1).indexOf('(403)') !== -1) {
+      authGet(auth, API + '/v1/profileBookings/' + account, {brand: 'R'}, function(err2, json2) {
+        withBookings(err2, json2);
+      });
+      return;
+    }
+    withBookings(err1, json1);
+  });
+  function withBookings(err, json) {
     if (err) {
       callback(err);
       return;
@@ -765,10 +777,10 @@ function fetchMine(auth, code, date8, sched, callback) {
     pickOwnBooking(auth, match, function(b, unsure) {
       mineFor(auth, code, date8, pub, b, match.length - 1, unsure, callback);
     });
-  });
+  }
 }
 
-// ' Your account has: HM 2026-12-12, WN 2028-01-01.' (ship and date only), so
+// ' Your account has: HM 2026-06-13, WN 2028-01-01.' (ship and date only), so
 // a sailing picked by mistake shows which one to pick; '' with no bookings.
 function bookingList(bookings) {
   var seen = {};

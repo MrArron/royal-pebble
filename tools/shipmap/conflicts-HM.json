@@ -8,6 +8,16 @@
   },
   "statuses": ["open", "likely", "confirmed"],
   "conflicts": [
+    {"id": "cabin-14146-position", "kind": "cabin spot", "deck": 14, "cabins": [14146], "status": "likely",
+     "svg": "deck 14 port, a 81.1, x -22.5 (forward of 14142)",
+     "app": "Royal's newer plan: between 14144 and 14148, about a 87.5, x -22.5",
+     "now": "14146 moved about 6.4 m aft to a 87.5 (tools/shipmap/cabins-HM.overrides.json); the run's other cabin, 14142, keeps its spot.",
+     "using": "app", "check": "Is 14146 between 14144 and 14148 on deck 14 port?"},
+    {"id": "cabin-11677-missing", "kind": "cabin spot", "deck": 11, "cabins": [11677], "status": "likely",
+     "svg": "no cabin 11677 on deck 11",
+     "app": "Royal's newer plan: an inside cabin on deck 11 starboard, next after 11675",
+     "now": "11677 added at a 258.1, x 13.3, continuing the 11671 row at its 2.8 m step (tools/shipmap/cabins-HM.overrides.json).",
+     "using": "app", "check": "Is there a cabin 11677 on deck 11 starboard, after 11675?"},
     {"id": "starbucks-deck", "kind": "venue spot", "venues": ["Starbucks"], "status": "open",
      "svg": "deck 6 aft, port side of the Boardwalk entrance (a 277.3, x -10.5); the venue table also says deck 6",
      "app": "deck 5 forward, middle of the Promenade (about a 132, x 0); deck 6 shows the Logo Shop at the SVG spot",
@@ -118,10 +128,6 @@
     {"id": "laser-tag-spot", "kind": "venue spot", "venues": ["Laser Tag"], "status": "open",
      "svg": "not on the plans",
      "app": "Laser Tag on deck 4, starboard of Studio B opposite the Art Gallery (about a 165, x 16)",
-     "using": "app", "check": "Where is Laser Tag, and where is its entrance?"},
-    {"id": "svg-refetch-cabins", "kind": "cabin spot", "deck": 14, "status": "open",
-     "svg": "fetched again 2026-11-28 (same profile 2396): cabin 11677 added on deck 11 (a 258, x 13.3), and forward cabins on deck 14 moved, mostly by about 1 m, 14146 by about 6 m (a 81.1 to 87.5)",
-     "app": "not compared",
-     "using": "the earlier scrape", "check": "Is there a cabin 11677 on deck 11, and is 14146 beside 14144 or further aft?"}
+     "using": "app", "check": "Where is Laser Tag, and where is its entrance?"}
   ]
 }

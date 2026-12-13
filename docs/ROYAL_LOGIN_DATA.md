@@ -1,6 +1,6 @@
 # What a Royal Caribbean login can see
 
-Findings from running `tools/cruise-sync/explore_account.py` against the owner's
+Findings from running `tools/dev/explore_account.py` against the owner's
 account in September 2026 (one upcoming Harmony sailing, three
 purchases: a beverage package, an arcade credit and a shore excursion). The
 explorer calls each endpoint below once and writes a values-free shape report.
@@ -176,3 +176,21 @@ reminders (§7.7), the excursion's end on the port-day bar (§4.2), the Me tab
 prefilled from the booking (§12.6), gangway times as the default all-aboard
 (§12.3), and the terminal arrival card on embark day (§4.3). Port coordinates
 are kept for sun reminders, a future concept in the brief.
+
+The Android app can also read the guest's own calendar (**Ship Wi-Fi mode**,
+off by default): the Royal app's `MobileAppCalendarScheduledActivities` query
+on `https://api.rccl.com/en/royal/mobile/graphql`, with the web sign-in and
+public AppKey, plus the `passengerId` and `bookingId` of the profile bookings
+list. It gives each entry's title, ship time (written with a `Z`) and venue,
+including free "add to calendar" entries that the order history doesn't have.
+Read only. The matching events are starred (`docs/DATA_FORMAT.md`).
+
+## The enriched bookings list is refused (since 2026-12-10)
+
+`GET /v1/profileBookings/enriched/<account>` answers 403 (an edge "Access Denied" page) for every client,
+whatever the headers, host or TLS fingerprint. The plain list `GET /v1/profileBookings/<account>?brand=R`
+still answers 200 with `bookingId`, `passengerId`, `shipCode`, `sailDate`, `numberOfNights` and a few ids, but
+no stateroom, deck, muster station or arrival time. Every client (watch companion, sync tool, Windows app,
+Android app) now falls back to the plain list when the enriched one is refused: the booked items and the
+Cruise Planner list work as before, and the Android app keeps the stateroom, deck, muster station and arrival
+time it saved earlier. The room details can still be typed in Settings.

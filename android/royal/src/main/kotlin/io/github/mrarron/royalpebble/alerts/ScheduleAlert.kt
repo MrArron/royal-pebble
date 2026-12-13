@@ -82,7 +82,7 @@ object ScheduleAlert {
         else ScheduleDecision("grew", after.events, "grew from $baseline: $counts")
     }
 
-    /** "Harmony of the Seas Dec 12" (or the ship alone without a date). */
+    /** "Harmony of the Seas Jun 13" (or the ship alone without a date). */
     fun sailingName(shipName: String, sailDate: String): String {
         val d = runCatching { LocalDate.parse(sailDate) }.getOrNull()
         val ship = shipName.ifBlank { "Your cruise" }

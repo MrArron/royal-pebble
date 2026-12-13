@@ -23,6 +23,7 @@ object PasswordVault {
     private const val PREF = "vault"
     private const val KEY_BLOB = "blob"
     private const val KEY_PEBBLE = "pebble_blob"
+    private const val KEY_SHIP_TEST = "ship_test_blob"
 
     private val session = HashMap<Int, String>()
     private val lock = Any()
@@ -91,8 +92,13 @@ object PasswordVault {
     /** Delete the saved copy and the Keystore key. The in-memory copy stays until the app closes. */
     fun deleteSaved(c: Context) = synchronized(lock) {
         sp(c).edit().remove(KEY_BLOB).apply()
-        // The Royal Pebble login (below) shares the key: keep it while that copy is saved.
-        if (!hasPebbleLogin(c)) deleteKey()
+        // The Royal Pebble login and the ship test's sign-in (below) share the key: keep it while either is saved.
+        deleteKeyIfUnused(c)
+    }
+
+    private fun deleteKeyIfUnused(c: Context) {
+        val s = sp(c)
+        if (!s.contains(KEY_BLOB) && !s.contains(KEY_PEBBLE) && !s.contains(KEY_SHIP_TEST)) deleteKey()
     }
 
     private fun deleteKey() {
@@ -125,10 +131,23 @@ object PasswordVault {
         }
     }
 
-    /** Forgets the login everywhere; the Keystore key goes too unless the price checker still uses it. */
+    /** Forgets the login everywhere, with the ship test's sign-in; the Keystore key goes too unless still used. */
     fun forgetPebbleLogin(c: Context) = synchronized(lock) {
         pebbleSession = null
-        sp(c).edit().remove(KEY_PEBBLE).apply()
-        if (!hasSaved(c)) deleteKey()
+        sp(c).edit().remove(KEY_PEBBLE).remove(KEY_SHIP_TEST).apply()
+        deleteKeyIfUnused(c)
+    }
+
+    // ---- The Ship Wi-Fi test's sign-in (a token and booking ids, never the password) ----
+
+    fun shipTestSession(c: Context): String? = synchronized(lock) { sp(c).getString(KEY_SHIP_TEST, null)?.let { decrypt(it) } }
+
+    fun saveShipTestSession(c: Context, session: String) = synchronized(lock) {
+        sp(c).edit().putString(KEY_SHIP_TEST, encrypt(session)).apply()
+    }
+
+    fun deleteShipTestSession(c: Context) = synchronized(lock) {
+        sp(c).edit().remove(KEY_SHIP_TEST).apply()
+        deleteKeyIfUnused(c)
     }
 }

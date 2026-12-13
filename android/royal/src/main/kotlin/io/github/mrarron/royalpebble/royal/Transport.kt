@@ -10,12 +10,19 @@ data class HttpRequest(
     val url: String,
     val headers: Map<String, String>,
     val body: String? = null,
+    /** False shows a redirect (a Wi-Fi sign-in page) instead of following it: the ship Wi-Fi test. */
+    val followRedirects: Boolean = true,
 ) {
     // The sign-in body holds the password: keep it out of logs and crash reports.
     override fun toString(): String = "HttpRequest($method ${url.substringBefore('?')})"
 }
 
-data class HttpResponse(val status: Int, val body: String)
+data class HttpResponse(
+    val status: Int,
+    val body: String,
+    /** Reply headers, names in lower case. */
+    val headers: Map<String, String> = emptyMap(),
+)
 
 /**
  * Sends one request. Throws [java.net.SocketTimeoutException] when Royal doesn't
@@ -36,6 +43,7 @@ class UrlConnectionTransport(private val timeoutMs: Int = RoyalClient.TIMEOUT_MS
             conn.connectTimeout = timeoutMs
             conn.readTimeout = timeoutMs
             conn.useCaches = false
+            conn.instanceFollowRedirects = request.followRedirects
             request.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
             val body = request.body
             if (body != null) {
@@ -47,7 +55,9 @@ class UrlConnectionTransport(private val timeoutMs: Int = RoyalClient.TIMEOUT_MS
             val status = conn.responseCode
             val stream = if (status >= 400) conn.errorStream else conn.inputStream
             val text = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
-            return HttpResponse(status, text)
+            val headers = conn.headerFields.entries
+                .mapNotNull { (k, v) -> if (k == null) null else k.lowercase() to v.joinToString(",") }.toMap()
+            return HttpResponse(status, text, headers)
         } finally {
             conn.disconnect()
         }

@@ -13,7 +13,7 @@ var SHIPS = {
     decks: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18],   // no deck 13
     length: 362.1,
     halfBeam: 33,   // generous: widest point with the overhangs
-    cabins: 2855,
+    cabins: 2856,
     restrooms: 23,
     // Medical Center is on deck 2, which has no walkways; CocoCay is ashore.
     unplaced: ['Medical Center', 'Perfect Day at CocoCay'],
@@ -83,6 +83,28 @@ Object.keys(SHIPS).forEach(function(ship) {
       assert.ok(onShip(c[1], c[2]), 'cabin ' + n + ' off the ship');
     });
   });
+
+  if (ship === 'HM') {
+    shipTest('cabin overrides: applied, and 14146 sits between 14144 and 14148', function() {
+      var fs = require('fs');
+      var path = require('path');
+      var over = JSON.parse(fs.readFileSync(path.join(__dirname, '../../tools/shipmap/cabins-HM.overrides.json'), 'utf8'));
+      var cabins = allCabins();
+      over.move.forEach(function(m) {
+        assert.ok(Math.abs(cabins[m.cabin][1] - m.a) < 0.05, 'cabin ' + m.cabin + ' at its override spot');
+      });
+      over.add.forEach(function(m) {
+        assert.deepStrictEqual([cabins[m.cabin][0], cabins[m.cabin][1], cabins[m.cabin][2]], [m.deck, m.a, m.x]);
+      });
+      assert.ok(cabins[14146][1] > cabins[14144][1] && cabins[14146][1] < cabins[14148][1], '14146 between 14144 and 14148');
+      assert.strictEqual(cabins[14146][2], cabins[14144][2], '14146 on the same side and row as 14144');
+      assert.ok(cabins[14142][1] > cabins[14140][1] && cabins[14142][1] < cabins[14144][1], '14142 still between 14140 and 14144');
+      assert.ok(cabins[11677][1] > cabins[11675][1], '11677 aft of 11675');
+      var built = require('../../tools/shipmap/apply_cabin_overrides').build('HM');
+      assert.strictEqual(built, fs.readFileSync(path.join(__dirname, '../../src/pkjs/data/cabins-HM.js'), 'utf8'),
+        'cabins-HM.js is current: run node tools/shipmap/apply_cabin_overrides.js');
+    });
+  }
 
   shipTest('banks: same spot in cabins and places, real decks only', function() {
     assert.strictEqual(C.banks.fwd, P.banks.fwd.a);

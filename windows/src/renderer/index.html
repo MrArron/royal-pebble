@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Royal Pebble Price Watch</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="rail" aria-label="Main">
+      <img class="rail-brand" src="icon.png" alt="" aria-hidden="true">
+      <button class="rail-item" data-view="watches" aria-current="page">
+        <span class="rail-pill"><md-icon>notifications_active</md-icon></span>
+        <span class="rail-label">Watches</span>
+      </button>
+      <button class="rail-item" data-view="find">
+        <span class="rail-pill"><md-icon>travel_explore</md-icon></span>
+        <span class="rail-label">Find prices</span>
+      </button>
+      <button class="rail-item" data-view="settings">
+        <span class="rail-pill"><md-icon>settings</md-icon></span>
+        <span class="rail-label">Settings</span>
+      </button>
+    </nav>
+    <main class="main">
+      <md-linear-progress id="progress" indeterminate hidden></md-linear-progress>
+      <div id="view" class="view"></div>
+    </main>
+  </div>
+
+  <md-dialog id="dialog">
+    <div slot="headline" id="dialog-title"></div>
+    <form slot="content" id="dialog-form" method="dialog"></form>
+    <div slot="actions" id="dialog-actions"></div>
+  </md-dialog>
+
+  <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -10,7 +10,7 @@ import java.text.Normalizer
 /**
  * The pure parts of src/pkjs/royal.js: turning Royal's replies into the cruise
  * data bundle (docs/DATA_FORMAT.md, v1). Function for function the same as the
- * JS (and tools/cruise-sync/cruise_sync.py); where the two references differ,
+ * JS (and tools/dev/cruise_sync.py); where the two references differ,
  * this follows the JS, because the JS is what it replaces on the phone.
  * Keep all three in step: the shared fixtures in test/fixtures/ check them.
  */
@@ -494,7 +494,24 @@ object RoyalParse {
         return out
     }
 
-    /** ' Your account has: HM 2026-12-12, WN 2028-01-01.' (ship and date only); '' with no bookings. */
+    /** ' Your account has: HM 2026-06-13, WN 2028-01-01.' (ship and date only); '' with no bookings. */
+    /** A sailing the signed-in account has a booking on. [sailDate] is `YYYY-MM-DD`; [nights] when Royal says. */
+    data class BookedSailing(val shipCode: String, val sailDate: String, val nights: Int?)
+
+    /**
+     * The sailings in the account's bookings list (profileBookings), each once, soonest first. A booking
+     * without a ship or a full sail date, or one Royal marks cancelled, is left out.
+     */
+    fun bookedSailings(bookings: List<JsonElement>): List<BookedSailing> =
+        bookings.mapNotNull { b ->
+            val code = (if (b["shipCode"].truthy()) b["shipCode"].jsString() else "").trim().uppercase()
+            val d = (if (b["sailDate"].truthy()) b["sailDate"].jsString() else "").replace("-", "")
+            val status = (if (b["bookingStatus"].truthy()) b["bookingStatus"].jsString() else "").uppercase()
+            if (code.isEmpty() || d.length != 8 || !d.all { it.isDigit() } || status == "CX" || "CANCEL" in status) null
+            else BookedSailing(code, "${d.substring(0, 4)}-${d.substring(4, 6)}-${d.substring(6, 8)}",
+                b["numberOfNights"].number()?.toInt()?.takeIf { it > 0 })
+        }.distinctBy { it.shipCode + it.sailDate }.sortedBy { it.sailDate }
+
     fun bookingList(bookings: List<JsonElement>): String {
         val list = bookings.map { b ->
             val d = (if (b["sailDate"].truthy()) b["sailDate"].jsString() else "").replace("-", "")

@@ -464,6 +464,14 @@ Lists and Home don't show ages or tags; details is one press away.
   separately. On the settings page it's under FROM YOUR BOOKING with its venue
   instead of `Ashore`. Orders the schedule doesn't list stay booked orders,
   Ashore.
+- **Dining reservations** (a `pt_dining` order with a date and time: a specialty
+  dining package's reservations or a booking; 1.7.0): at the ship, not Ashore.
+  The title is the meal by start time (`Breakfast` before 10:30, `Lunch` before
+  16:00, else `Dinner`), the venue is Royal's name for it (`Samba Grill`), and
+  the deck lines, routes and "From" come from the ship map (an alias finds
+  `Samba Grill` at the Solarium Bistro). Starred and booked like a booked show,
+  with an alert and directions before it. The same reservation listed twice is
+  one. On the settings page: `Dinner at Samba Grill`.
 
 ## 8. Alerts
 
@@ -581,7 +589,9 @@ Top bar `My Info` in the gray band. Rows, top to bottom:
 5. `Ship directory` (§10.1).
 
 Up/Down pick a row (the undo row, the summary, Ship directory); Select opens
-it. The summary and Ship directory rows are plain Gothic 18 bold text, on the
+it. The page opens at the top (stateroom card). With nothing else selectable,
+Down scrolls to the Ship directory button and Up scrolls back (1.6.36; before,
+the page opened already scrolled and Up did nothing). The summary and Ship directory rows are plain Gothic 18 bold text, on the
 cursor's pill when selected.
 
 ## 10. Ship directory and Ship GPS
@@ -763,6 +773,7 @@ the behavior they produce is below.
 | `When do we leave?` / `What time do we sail?` | `TODAY` port, `DEPARTS`, `ALL ABOARD` (port local time too when it differs) |
 | `What's tomorrow?` / `Where are we tomorrow?` | `TOMORROW` port, `ARRIVES`, `ALL ABOARD` or `DEPARTS` |
 | `Where's my muster station?` (also `mustard`) | `MUSTER STATION`; Select routes there when it's on the map |
+| `Where is dinner?` / `When's lunch?` / `What time is my dinner reservation?` / `When is my Samba Grill reservation?` | the next dining reservation (login data, §7.7): `DINNER` venue, `TODAY` / `TOMORROW` / weekday and time, `THEN` the one after; Select routes to it. `No dinner reservation found` when none is left. A named venue with a reservation answers this way too (`Where is Samba Grill`); without one it's a place question |
 
 - **A location must be one spot:** a place, a big one-spot venue (Royal
   Promenade, Boardwalk, Central Park, Pool Deck) or a cabin. Restrooms, bars,
@@ -815,7 +826,10 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   price-related in four segments: **Summary** (the refresh status line,
   the **Royal data** card, drops, bookings), **Watches** (the price watches page
   below), **Checks** (the old Settings > Price checks page, with **Alert
-  hours**) and **Report** (the full output). Trip's `Open Prices` and `Price
+  hours**) and **Report** (the full output). The Summary and the top of Report show **Notes on this check**
+  (`PriceCheckNotes`): plain-language readings of lines that look like errors but aren't
+  (a guarantee booking with no cabin yet, an item Royal doesn't sell on that ship, Royal's
+  repeated 500 for it); the raw output below is untouched, and Copy includes the notes. Trip's `Open Prices` and `Price
   watches` buttons and a shared Cruise Planner link open the matching segment.
 - **Pull down to refresh** (replaces Run now and Refresh from Royal): the usual
   drag-down gesture on **Trip**, **Today** and **Prices** (every segment, tab or
@@ -844,6 +858,32 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   the schedule first (when due), then check prices on the same sign-in. Log lines
   `sync  <who>: schedule ok, bookings ok|failed (...), planner list N items|..., one sign-in|reused sign-in, N ms`,
   `refresh  pull down: ...` and `prices  check used the app's sign-in (no second sign-in)`.
+- **Ship Wi-Fi test** (a diagnostic, for a sailing with no internet package): one `Run test` button. It signs
+  in, reads the bookings, then asks `api.rccl.com` once for the Royal app's calendar (read only; nothing is
+  retried, saved to the cruise or sent to the watch). The result is `PASS`/`FAIL` plus a line each for the
+  sign-in, bookings and calendar addresses, the reply's ship label and ship code, which sign-in was used (new,
+  or saved with its age and expiry) and whether airplane mode is on; counts and statuses only. A successful
+  sign-in is kept encrypted for a later run where signing in is blocked, with `Delete the saved sign-in`.
+  Log line `shipwifi-test  signin: ..., calendar: HTTP <code>, marker=..., ship=..., items=N, ...`.
+  Under it, the switch **Ship Wi-Fi mode: star my Royal calendar** (off): while on, every refresh of the
+  shown sailing also reads the Royal calendar and stars the matching events, apart from the rest of the
+  refresh, so it can work where only `api.rccl.com` answers (with a saved sign-in, about an hour). A button
+  `Bring in my calendar now` and a result line. Log lines `calendar  <who>: synced from Royal: N planned
+  items, M matched, ...` or `calendar  <who>: skipped: <reason>`.
+  Under it (Ship Wi-Fi mode on), the switch **Two-way stars: also put my stars on my Royal calendar** (off). Switching
+  on shows what would change and sends nothing (`Would change: N to star here, ... to add to Royal, ...`); the
+  button `Run the test and bring both sides together` adds and deletes one throwaway reminder, syncs both ways and
+  checks they agree before it is on. Log lines `twoway  check: ...`, `self-test: ...`, `first sync: ...`, `verify: ...`, `on`, `off`.
+  Below it, **Read my calendar on its own**: `Off` / `15 min` / `30 min` / `60 min` buttons (default Off). A
+  scheduled pull reads only the calendar, so an event just added in the Royal app is starred within the
+  interval. Android can't go faster than 15 minutes and may delay it to save battery. Log line `calendar  scheduled
+  pull (every 15 min, N min since the last pull): synced from Royal: ...`.
+- **Royal calendar marker on event cards** (Plan > Events, 1.7.3): a line under the event: `✓ On my Royal calendar`
+  (found by the last read; not editable), `✓ On my Royal calendar · Not on it` (marked by hand), or the button `Mark on my
+  Royal calendar`. The chip `On my Royal calendar · N` lists them; each day also gets an `ON YOUR ROYAL CALENDAR` card
+  for entries that match no schedule event. Separate from stars: a star removed by hand does not hide the marker.
+- **About > Watch app**: `Install latest watch app` downloads the newest release's .pbw and hands it to the Pebble app
+  (browser download as the fallback). Android app only; no watch change.
 - **About > App updates** (1.6.31): status line, release notes, `Download 1.6.x` (opens the
   APK link in the browser; no in-app install), `Check for updates`, and a switch
   `Check once a day when the app opens`. The Settings list's About row adds
@@ -859,7 +899,21 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   Planner link, optional name, optional price now, `Any drop` / `% below` /
   `Below my price` chips, adult or child price), then a card per watch (rule,
   price now, `below your trigger` in the primary colour, last check, Mute or
-  Unmute, Remove), then **Muted booked-item alerts** with Unmute. Sharing a
+  Unmute, Remove), then **Muted booked-item alerts** with Unmute.
+  **Watch a sailing's fare** (top of the page): for a sailing not booked yet, the price checker's original job.
+  Paste the royalcaribbean.com booking page's link (after choosing the sailing and cabin type; it carries
+  `shipCode`, `sailDate`, `packageCode` and the category `r0f`), optional price now and the same rule chips,
+  then **Watch this fare**. Sharing such a link to the app fills this form (a Cruise Planner link still fills
+  the item form). Its card reads `Sailing fare · <ship> <date> <cabin> <category> fare`; statuses include
+  *not for sale* and *no price data*. A hit is the usual notification and watch NOTICE, worded `Sailing
+  fare: ...` with `Book it on royalcaribbean.com`. The app hands these to the price script as its own
+  `cruises` entries (priced without signing in), never touching `config.yaml`.
+  **Background check gate** (`CheckGate`): with no current or future sailing booked (the last check's
+  bookings plus kept sailings with booking details), a background check asks Royal nothing (`prices
+  background check skipped: no current or future sailing booked and no sailing watch`), unless a sailing fare
+  is watched, when it prices only those, without signing in (`background check: sailing watches only (no
+  sign-in), ...`). The first check ever runs in full, and pull down always does, which is how a new booking
+  is found. Sharing a
   Cruise Planner link to the app opens this page with the link filled in. The
   Trip screen's price glance counts watches and those below their trigger.
   A watch belongs to the sailing it was set from (the downloaded cruise: ship and
@@ -883,6 +937,24 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   that is due (within 21 days of sailing), each where it is kept, and never switches the one being shown; the
   "Schedule is up" alert is per sailing. A linked booking (family cabins) belongs to its sailing, not to a
   separate entry.
+  **Added from your bookings**: a Download with login in Trip, or a pull-down refresh, also reads which sailings
+  the account is booked on (the bookings list it already asks for) and keeps each one that isn't on the phone,
+  hasn't ended and wasn't removed (at most two a time, on the same sign-in), noted *Added from your bookings*
+  under it. It never switches the sailing being shown. **Remove** is remembered, so the bookings don't bring a
+  removed sailing back; downloading it in Trip on purpose does. Log lines `sailing  added HM 2027-03-06 from your
+  bookings (...)` and, in the `sync` line, `added from your bookings: ...` / `could not add: ...`.
+  **Past sailings**: when a kept sailing's last day has passed it moves to a collapsed **Past sailings (N)**
+  section, once. If it was the one shown (or none is shown), the soonest sailing still to come is shown instead
+  (`sailing  ... ended: moved to Past sailings`, `sailing  app now follows ... the soonest sailing still to
+  come`); showing a past sailing again on purpose keeps it shown. Checked when the app opens, with each
+  background check and after a removal.
+  **Planner list per sailing**: each kept sailing has its own Cruise Planner list (ships and cruise lengths list
+  different products), so the Watches picker and the Royal data card show the shown sailing's list, and a
+  background refresh of another sailing never replaces it. A category that fails is asked once more after a
+  pause; if it fails again, that category keeps the sailing's last good copy instead of the list shrinking, and
+  the Royal data card and the picker say `partial: Spa didn't load, kept from the last good copy` (in the error
+  colour). The `sync` line gives the counts by group (`planner list 189 items (Drinks 30, ...)`), `retried Spa`
+  and `PARTIAL: ...`.
 - Price notifications come one per item with a **Mute this alert** (or **Mute
   this watch**) button; Prices > Summary has **Mute alerts for this item** on
   each drop worth rebooking. **Alert hours** (Prices > Checks): From
@@ -892,10 +964,14 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   **Save** button in the top bar, the other screens save as you go.
   `From booking` and `Edited` chips and the watch-colours preview card under
   Theme are unchanged. Every save pushes a fresh slice to the watch
-  while the app serves it (1.6.23).
+  while the app serves it (1.6.23). Saves in quick succession (switching sailings five times in twelve
+  seconds) become one push 1.5 s after the last, or 5 s after the first (`PushCoalescer`; log line
+  `push  sailing switched x5 (5 changes in 4 s, one push): ...`).
 - Settings > Watch and logs holds **App serves the watch** (with the
   server's status), **Log every message to and from the watch**, **Share log
-  file**, **Save to Downloads**, **Test alerts** (as the settings page's Me > Test alerts, §8.6)
+  file**, **Save to Downloads**, **Hide personal details** (on by default: the file's emails, guest names
+  and loyalty, booking and stateroom numbers become `[email]`, `[name]`, `[number]`, with a first line saying
+  so; `LogRedact`), **Test alerts** (as the settings page's Me > Test alerts, §8.6)
   and **Clear** (the app's lines and the message log, not the usage log); the
   export is described in `WATCH_PROTOCOL.md`, Test log. The price checker's
   pages are in `android/README.md`.
@@ -913,7 +989,7 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   `royal/.../alerts/ScheduleAlert.kt`): after a background refresh, when the
   schedule becomes published with at least 20 events, one phone notification
   (channel "Schedule posted", with Mute) reads `Schedule is up: Harmony of the
-  Seas Dec 12` / `412 events posted, 380 free, 45 free shows and activities to
+  Seas Jun 13` / `412 events posted, 380 free, 45 free shows and activities to
   reserve. Reserve them in the Royal app before they fill up.`, and the watch
   gets a `SCHEDULE UP` notice (Watch alerts on). Free means no price and no
   `Fee applies`; to reserve counts free events that take a reservation; shore
@@ -967,13 +1043,38 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   booking part fails, the sailing is saved, the old booking kept, and a
   **Booking details not downloaded** card gives the reason. A plain phone
   download keeps the old bundle's booking for the same sailing.
-- **Ready to sail:** three checks, each a ✓ row or a warning row with a fix
-  button: every day downloaded and the schedule published (`8 of 8 days`;
-  debark always counts), stateroom set and found on the ship map, and the
-  busiest day within the watch's 160 events (`Busiest day 142 of 160
-  events`, counted per the Filters tab; fix `Hide categories`). Title `N
-  things left before you go offline`, then `You're ready to go offline`.
-  Shown from the first download until embark day ends.
+- **Ready to sail:** nine checks (1.6.39), each a ✓ row or a warning row
+  with a fix button. In order: every day downloaded and the schedule
+  published (`8 of 8 days`; debark always counts); stateroom set and found on
+  the ship map; **dining room set** (`Dining room not set`, fix opens Me and
+  focuses it); **ship clock confirmed** (the Ship clock note is filled in, the
+  same field the watch's My info reads as `Ship time not confirmed`; the row
+  also shows the phone's UTC offset, and a phone clock jump within the last 24
+  hours turns it into `Phone clock changed: from UTC-05:00 to UTC-04:00 at ...`,
+  because the watch follows the phone's clock); busiest day within the watch's
+  160 events (`Busiest day 142 of 160 events`, counted per the Filters tab; fix
+  `Hide categories`); **watch has this data** (the watch's own storage report,
+  `Saved 5120 of 60000 bytes at Dec 3 3:12 PM, nothing dropped`; only counts
+  when it is for this sailing and newer than the download; a full watch reads
+  `Watch ran out of room ... FULL from cruise minute N`); **alerts tested**
+  (a watch alert fired and the watch reported it, `Last alert fired ..., 2 s
+  late, opened the app`; fix opens Test alerts); **usage log on**; **backup
+  saved** (Share my plan > Copy was used; the Android app's reinstall kit is the
+  fuller backup). Title `N things left before you go offline`, then `You're
+  ready to go offline`. Shown from the first download until embark day ends.
+  The evidence is kept by the phone script (`index.js`: `watchSaved` with its
+  time, `alertFired`, `phoneClock`, `backupAt`) and embedded in the page state;
+  the rules are `config.js readyMore`, tested in Node. The usage log gets a
+  `clock` line at every start (`phone clock UTC-05:00 at start; ship clock note
+  set|not set`) and when the phone's offset changes (`phone clock moved from
+  UTC-05:00 to UTC-04:00 ...`), and a `backup` line when a copy is recorded.
+  The Android app's Trip screen has the same rows, plus notifications allowed
+  and background use (`android/README.md`).
+- **Free time (Starred, 1.6.39):** under Events > Starred, a muted row
+  `Fri 6 · Free 2:00p to 3:30p` sits in time order wherever there are 30
+  minutes or more between timed starred events, your own entries and booked
+  orders on one day (an event with no length counts as 30 minutes). Nothing
+  before a day's first item or after its last (`config.js findGaps`).
 - **Changed since your last sync:** starred events a re-sync moved or
   cancelled (also under Events > Starred).
 - **Ship venues:** a card (`N venues`, `N to check`, `N edited by you`;

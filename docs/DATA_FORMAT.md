@@ -1,6 +1,6 @@
 # Cruise data bundle — format v1
 
-Produced by the phone companion's Download, by `tools/cruise-sync/cruise_sync.py`
+Produced by the phone companion's Download, by `tools/dev/cruise_sync.py`
 (the reference implementation) and by the Android app's Trip screen
 (`android/royal/`, a Kotlin port of `royal.js` checked against the same fixtures in
 `test/fixtures/`). The settings page's paste-in backup, and the app's, accept the same
@@ -178,14 +178,20 @@ text. One compact JSON object, ASCII only.
     (untimed last). `category` is Royal's product type id (`pt_shoreX`,
     `pt_beverage`, `pt_arcades`, ...). `guests` counts everyone on the order,
     which can include guests from other staterooms. Timed bookings (shore
-    excursions; probably dining and shows) add `date` (`YYYY-MM-DD`), `time`
+    excursions, dining reservations and shows) add `date` (`YYYY-MM-DD`), `time`
     (`HH:MM`, ship/port-local like the schedule), `day` (cruise day, 1 = embark),
     `port` (port code) and, when known, `meet` and `end` (`HH:MM`, same date)
     and `minutes`. A shore excursion's `meet` and `minutes` come from the
     public listing first (the schedule's session with the same title, date and
     time, when there is exactly one); the product page (logged in) is asked
     only when either is still missing, and its values win. Packages and
-    credits have none of these.
+    credits have none of these. A dining reservation (`category`
+    `pt_dining`, seen 2026-12-02) has `title` = the venue (`Samba Grill`), the
+    local `date` and `time` (`offering.dateTime`, no zone), `day` and `port` (a
+    venue code, not a port); `meet`, `end` and `minutes` are not set. The
+    package itself is a `pt_packages` order with no time. The phone shows each
+    reservation once, at its venue (`docs/DESIGN.md` §7.7). No change to the
+    format: both producers already write these.
   - `otherBookings`: present when the account lists more than one booking for
     this ship and sail date (a family member's reservation linked to the
     account): how many were set aside. The one used is the booking the
@@ -220,6 +226,15 @@ text. One compact JSON object, ASCII only.
   A **Reserved** mark (`docs/DESIGN.md` §7.3) is user data kept with the
   stars, under the same key with `R|` in front; it moves or is dropped with its
   star.
+
+  The Android app's **Ship Wi-Fi mode** (off by default) stars the events that
+  are in the guest's Royal calendar: same title (ignoring case, punctuation and
+  ® ™ ©), date and start time, with the venue only breaking a tie; an entry
+  before 04:00 also matches the evening before. Shore excursions are left to
+  the booking. It keeps what it added in its own store key, `calendarStars`
+  (per sailing, star key to the time it was set), outside the bundle and the
+  shared plan, and removes only those stars, only while untouched, when the
+  entry leaves the calendar. A star it added and the user removed stays off.
 
   Tell the user about every moved or dropped star. Skip the check for a
   different sailing (ship or sail date) and when the new schedule is empty (not

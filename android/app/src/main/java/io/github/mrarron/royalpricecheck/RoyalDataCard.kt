@@ -24,7 +24,9 @@ internal fun RoyalDataCard(vm: MainViewModel, tick: Int = 0, title: String? = "R
         )
         Text(
             if (s.catalogCount == 0) "Planner list: not loaded"
-            else "Planner list: ${s.catalogCount} items" + if (s.catalogAt > 0) ", ${RoyalSync.stamp(s.catalogAt)}" else "",
+            else "Planner list: ${s.catalogCount} items" + (if (s.catalogAt > 0) ", ${RoyalSync.stamp(s.catalogAt)}" else "") +
+                (s.catalogPartial?.let { " · partial: $it" } ?: ""),
+            color = if (s.catalogPartial != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         )
         val r = vm.result
         Text(

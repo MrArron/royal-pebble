@@ -109,7 +109,7 @@ class PriceWatchTest {
 
     @Test
     fun productLinksAreFoundInSharedText() {
-        val l = ProductLink.parse("Look at this https://www.royalcaribbean.com/account/cruise-planner/category/pt_beverage/product/3001?bookingId=1234567&shipCode=HM&sailDate=20261212")!!
+        val l = ProductLink.parse("Look at this https://www.royalcaribbean.com/account/cruise-planner/category/pt_beverage/product/3001?bookingId=1234567&shipCode=HM&sailDate=20260613")!!
         assertEquals(ProductLink("pt_beverage", "3001", "1234567"), l)
         assertEquals(ProductLink("pt_internet", "IN01", ""), ProductLink.parse("/category/pt_internet/product/IN01"))
         assertNull(ProductLink.parse("https://www.royalcaribbean.com/cruise-ships"))
@@ -138,9 +138,9 @@ class PriceWatchTest {
 
     @Test
     fun aWatchOnlyCountsRowsOfItsOwnSailing() {
-        val w = watch().copy(shipCode = "HM", sailDate = "2026-12-12")
-        val dec = row(80.0).copy(shipCode = "HM", sailDate = "20261212")
-        val mar = row(28.0, res = "R2").copy(shipCode = "EX", sailDate = "20270319")
+        val w = watch().copy(shipCode = "HM", sailDate = "2026-06-13")
+        val dec = row(80.0).copy(shipCode = "HM", sailDate = "20260613")
+        val mar = row(28.0, res = "R2").copy(shipCode = "EX", sailDate = "20270918")
         val u = PriceWatches.apply(listOf(w), listOf(mar, dec), 1000)
         assertEquals(80.0, u.watches.single().lastPrice!!, 0.0)   // the cheaper March row is ignored
         assertTrue(u.hits.isEmpty())
@@ -153,10 +153,10 @@ class PriceWatchTest {
 
     @Test
     fun sailingSurvivesStorageAndReachesTheScript() {
-        val w = watch().copy(shipCode = "HM", sailDate = "2026-12-12")
+        val w = watch().copy(shipCode = "HM", sailDate = "2026-06-13")
         assertEquals(w, PriceWatches.decode(PriceWatches.encode(listOf(w))).single())
         val sent = PriceWatches.scriptJson(listOf(w))
-        assertTrue(sent.contains("\"ship\":\"HM\"") && sent.contains("\"sailDate\":\"20261212\""))
+        assertTrue(sent.contains("\"ship\":\"HM\"") && sent.contains("\"sailDate\":\"20260613\""))
         // A watch tied to one booking sends just that booking.
         assertFalse(PriceWatches.scriptJson(listOf(w.copy(reservationId = "R1"))).contains("sailDate"))
     }

@@ -14,8 +14,9 @@ Usage:
     py cruise_sync.py --ship harmony --date YYYY-MM-DD
     py cruise_sync.py --ship HM --date YYYY-MM-DD --login
 
-Your password is never saved. It is read from the RCCL_PASSWORD environment
-variable if set, otherwise typed at a hidden prompt.
+Your password is never saved. It is read from the credential file
+(docs/PROBE_CREDENTIALS.md, --creds or ROYAL_PEBBLE_CREDS; never printed) if one
+exists, else the RCCL_PASSWORD environment variable, else a hidden prompt.
 
 These are Royal Caribbean's own website endpoints, which are unofficial and
 undocumented; they can change without notice. The endpoint knowledge, app key
@@ -37,6 +38,8 @@ import sys
 import time
 import unicodedata
 from pathlib import Path
+
+import royal_creds as rc
 
 try:  # curl_cffi mimics a real browser, which avoids most "403 Access Denied" blocks
     from curl_cffi import requests as http
@@ -649,7 +652,7 @@ def public_excursion_times(schedule) -> dict:
 
 
 def booking_list(bookings: list) -> str:
-    """' Your account has: HM 2026-12-12, WN 2028-01-01.' (ship and date only),
+    """' Your account has: HM 2026-06-13, WN 2028-01-01.' (ship and date only),
     so a sailing picked by mistake shows which one to pick; '' with no bookings."""
     seen = []
     for b in bookings:
@@ -717,8 +720,16 @@ def fetch_mine(sess, auth: dict, code: str, date8: str, schedule=None) -> dict:
     (`schedule`) when it has them; the logged-in catalog is asked only for what
     is still missing."""
     public = public_excursion_times(schedule)
-    res = get_json(sess, "GET", f"{API}/v1/profileBookings/enriched/{auth['account-id']}",
-                   params={"brand": "R", "includeCheckin": "true"}, headers=auth)
+    try:
+        res = get_json(sess, "GET", f"{API}/v1/profileBookings/enriched/{auth['account-id']}",
+                       params={"brand": "R", "includeCheckin": "true"}, headers=auth)
+    except SyncError as e:
+        # Royal's edge turned the enriched list away (403) on 2026-12-10; the plain list still has the ids
+        # (no stateroom, deck, muster station or arrival time).
+        if "403" not in str(e):
+            raise
+        res = get_json(sess, "GET", f"{API}/v1/profileBookings/{auth['account-id']}",
+                       params={"brand": "R"}, headers=auth)
     bookings = (res.get("payload") or {}).get("profileBookings") or []
     match = [b for b in bookings if b.get("shipCode") == code and str(b.get("sailDate", "")).replace("-", "") == date8]
     if not match:
@@ -837,6 +848,7 @@ def main(argv=None) -> int:
     ap.add_argument("--date", help="sail date, YYYY-MM-DD")
     ap.add_argument("--login", action="store_true", help="also fetch your booking details and purchases (asks for password)")
     ap.add_argument("--email", help="Royal Caribbean login email (or set RCCL_EMAIL)")
+    rc.add_creds_argument(ap)
     ap.add_argument("--out-dir", default=".", help="folder for the output file (default: current folder)")
     ap.add_argument("--no-clipboard", action="store_true", help="don't copy the result to the clipboard")
     ap.add_argument("--dump-products", action="store_true",
@@ -871,8 +883,9 @@ def main(argv=None) -> int:
               "itinerary": itinerary, "schedule": schedule}
 
     if args.login:
-        email = args.email or os.environ.get("RCCL_EMAIL") or ask("Royal Caribbean email: ")
-        password = os.environ.get("RCCL_PASSWORD") or getpass.getpass("Password (hidden, not saved): ")
+        email, password = rc.apply_to_args(args, lambda: (
+            args.email or os.environ.get("RCCL_EMAIL") or ask("Royal Caribbean email: "),
+            os.environ.get("RCCL_PASSWORD") or getpass.getpass("Password (hidden, not saved): ")))
         auth = login(sess, email, password)
         password = None
         mine = fetch_mine(sess, auth, ship["shipCode"], date8, schedule)
@@ -893,6 +906,7 @@ def main(argv=None) -> int:
     out = Path(args.out_dir) / f"cruise-watch-{ship['shipCode']}-{date8}.json"
     text = json.dumps(bundle, separators=(",", ":"), ensure_ascii=True)
     out.write_text(text, encoding="utf-8")
+    rc.require_clean([out])  # no-op unless a credential file was used
     print(f"\nSaved {out.resolve()} ({len(text) / 1024:.0f} KB)")
     if len(text) > PASTE_TESTED:
         print("  Note: this is larger than any paste tested on a phone (1 MB). If pasting fails, "

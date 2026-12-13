@@ -14,11 +14,11 @@ private class FakeSender(var delivered: Boolean = true) : WatchSender {
 }
 
 class WatchAlertsTest {
-    private val today = LocalDate.of(2026, 12, 1)
+    private val today = LocalDate.of(2026, 6, 2)
 
     private fun booking(
         label: String = "TBD", pay: String = "20270101", due: Boolean? = false, id: String = "R1",
-    ) = AlertBooking(id, "Harmony of the Seas", "20261212", label, pay, due)
+    ) = AlertBooking(id, "Harmony of the Seas", "20260613", label, pay, due)
 
     private fun drop(item: String = "The Key", current: Double = 89.0, alert: Boolean = true, id: String = "R1") =
         AlertDrop(id, item, "Pat", 109.0, current, "USD", alert)
@@ -102,27 +102,27 @@ class WatchAlertsTest {
         a.process(AlertInput(listOf(booking("Checked in")), emptyList()))
         assertEquals(2, s.sends.size)
         assertEquals(NoticeKind.CHECKIN_DONE, s.sends[1].second[0].toInt())
-        val done = NoticeEncoder.pack(listOf(NoticeEncoder.checkinDone("Harmony of the Seas Dec 12", "11:30 AM - 12:00 PM")))
+        val done = NoticeEncoder.pack(listOf(NoticeEncoder.checkinDone("Harmony of the Seas Jun 13", "11:30 AM - 12:00 PM")))
         assertEquals(done.toList(), s.sends[1].second.toList())
     }
 
     @Test
     fun paymentRemindersComeAtSevenThreeOneAndZeroDaysThenOverdue() {
         val s = FakeSender()
-        var now = LocalDate.of(2026, 12, 1)
+        var now = LocalDate.of(2026, 6, 2)
         val a = WatchAlerts(s, MemoryAlertState(), NoticeEncoder) { now }
-        val input = AlertInput(listOf(booking(pay = "20261210", due = true)), emptyList())
+        val input = AlertInput(listOf(booking(pay = "20260611", due = true)), emptyList())
         fun at(d: LocalDate) { now = d; a.process(input) }
-        at(LocalDate.of(2026, 12, 1)) // 9 days: too early
+        at(LocalDate.of(2026, 6, 2)) // 9 days: too early
         assertEquals(0, s.sends.size)
-        at(LocalDate.of(2026, 12, 3)) // 7 days
-        at(LocalDate.of(2026, 12, 4)) // 6 days: same step
+        at(LocalDate.of(2026, 6, 4)) // 7 days
+        at(LocalDate.of(2026, 6, 5)) // 6 days: same step
         assertEquals(1, s.sends.size)
-        at(LocalDate.of(2026, 12, 7)) // 3
-        at(LocalDate.of(2026, 12, 9)) // 1
-        at(LocalDate.of(2026, 12, 10)) // 0
-        at(LocalDate.of(2026, 12, 11)) // overdue
-        at(LocalDate.of(2026, 12, 20)) // still overdue: once
+        at(LocalDate.of(2026, 6, 8)) // 3
+        at(LocalDate.of(2026, 6, 10)) // 1
+        at(LocalDate.of(2026, 6, 11)) // 0
+        at(LocalDate.of(2026, 6, 12)) // overdue
+        at(LocalDate.of(2026, 6, 21)) // still overdue: once
         assertEquals(5, s.sends.size)
         assertEquals(NoticeKind.PAYMENT, s.sends[4].second[0].toInt())
     }
@@ -131,7 +131,7 @@ class WatchAlertsTest {
     fun noPaymentReminderWithoutABalanceOrOnceTheBalanceIsPaid() {
         val s = FakeSender()
         val a = alerts(s)
-        a.process(AlertInput(listOf(booking(pay = "20261203", due = false), booking(pay = "20261203", due = null, id = "R2")), emptyList()))
+        a.process(AlertInput(listOf(booking(pay = "20260604", due = false), booking(pay = "20260604", due = null, id = "R2")), emptyList()))
         assertEquals(0, s.sends.size)
     }
 

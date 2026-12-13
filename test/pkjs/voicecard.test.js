@@ -134,6 +134,80 @@ test('departure, tomorrow and muster cards', function() {
   unpack(voicecard.packCard(routed));
 });
 
+// Dining reservations from login data (made-up venues and times).
+function diningCtx(now, orders) {
+  var d = demo.make(now, 0);
+  var bundle = JSON.parse(JSON.stringify(d.bundle));
+  bundle.mine = {stateroom: '1234', orders: orders || [
+    {title: 'Chops Grille', category: 'pt_dining', guests: 2, date: '2027-03-08', time: '12:00'},
+    {title: 'Samba Grill', category: 'pt_dining', guests: 2, date: '2027-03-08', time: '18:30'},
+    {title: '150 Central Park', category: 'pt_dining', guests: 2, date: '2027-03-09', time: '19:15'},
+    {title: 'Dinner Package', category: 'pt_packages', guests: 2}
+  ]};
+  return {bundle: bundle, settings: d.settings, stars: d.stars, now: now};
+}
+
+test('"where is dinner": next dinner, its venue and time, with a route', function() {
+  var now = new Date(2027, 2, 8, 13, 0);
+  var c = diningCtx(now);
+  var a = voicecard.answer('where is dinner', c, false, 0);
+  assert.strictEqual(a.action, voicecard.ACT_ROUTE);
+  assert.deepStrictEqual(a.rows.map(function(r) { return r.label; }), ['HEARD', 'DINNER', 'TODAY', 'THEN']);
+  assert.strictEqual(a.rows[1].value, 'Samba Grill');
+  assert.strictEqual(a.rows[2].value, '6:30p');
+  assert.strictEqual(a.rows[3].value, 'Dinner 7:15p, 150 Central Park');
+  assert.ok(a.ref >= directory.REF_PLACE, 'a place page');
+  assert.strictEqual(a.title, 'Solarium Bistro');  // the map's name for Samba Grill
+  assert.strictEqual(a.log, 'fixed dining dinner');
+  unpack(voicecard.packCard(a));
+  // Time, in 24-hour style.
+  var t = voicecard.answer("what time is my dinner reservation", c, false, voicecard.STATE_24H);
+  assert.strictEqual(t.rows[2].value, '18:30');
+  assert.strictEqual(voicecard.answer("when's dinner tonight", c, false, 0).rows[1].value, 'Samba Grill');
+});
+
+test('"when is lunch": the lunch, then none once it is over', function() {
+  var c = diningCtx(new Date(2027, 2, 8, 9, 0));
+  var a = voicecard.answer('when is lunch', c, false, 0);
+  assert.deepStrictEqual([a.rows[1].label, a.rows[1].value, a.rows[2].value], ['LUNCH', 'Chops Grille', '12:00p']);
+  var late = voicecard.answer('when is lunch', diningCtx(new Date(2027, 2, 8, 15, 0)), false, 0);
+  assert.strictEqual(late.action, voicecard.ACT_NONE);
+  assert.strictEqual(late.rows[1].value, 'No lunch reservation found');
+});
+
+test('a named venue with a reservation answers with the time and route; tomorrow and later', function() {
+  var now = new Date(2027, 2, 8, 13, 0);
+  var c = diningCtx(now);
+  var a = voicecard.answer('what time is my 150 Central Park reservation', c, false, 0);
+  assert.strictEqual(a.rows[1].value, '150 Central Park');
+  assert.strictEqual(a.rows[2].label, 'TOMORROW');
+  assert.strictEqual(a.action, voicecard.ACT_ROUTE);
+  var s = voicecard.answer('where is Samba Grill', c, false, 0);
+  assert.strictEqual(s.rows[1].value, 'Samba Grill');
+  // No reservation at that venue: the place question as before.
+  var chops = diningCtx(now, [{title: 'Chops Grille', category: 'pt_dining', date: '2027-03-09', time: '19:00'}]);
+  var place = voicecard.answer('where is Samba Grill', chops, false, 0);
+  assert.ok(place.rows.some(function(r) { return r.label === 'TO'; }));
+  assert.strictEqual(place.log.indexOf('fixed dining'), -1);
+  // Day after tomorrow: the weekday.
+  var far = diningCtx(now, [{title: 'Chops Grille', category: 'pt_dining', date: '2027-03-10', time: '19:00'}]);
+  assert.ok(/^WED 10$|^[A-Z]{3} 10$/.test(voicecard.answer('where is dinner', far, false, 0).rows[2].label));
+});
+
+test('no reservation: a clear answer; place questions with a meal word are untouched', function() {
+  var now = new Date(2027, 2, 8, 13, 0);
+  var none = diningCtx(now, []);
+  var a = voicecard.answer('where is dinner', none, false, 0);
+  assert.strictEqual(a.action, voicecard.ACT_NONE);
+  assert.strictEqual(a.rows[1].value, 'No dinner reservation found');
+  var noMine = diningCtx(now);
+  delete noMine.bundle.mine;
+  assert.strictEqual(voicecard.answer('where is dinner', noMine, false, 0).rows[1].value, 'No dinner reservation found');
+  // A place question that mentions a meal goes to the matcher.
+  var w = voicecard.answer('where is the windjammer for lunch', diningCtx(now), false, 0);
+  assert.strictEqual((w.log || '').indexOf('fixed dining'), -1);
+});
+
 test('take me to my cabin', function() {
   var now = new Date(2027, 2, 8, 13, 0);
   var port = demo.make(now, 0);
@@ -545,6 +619,37 @@ test('settings test box: a card as text lines', function() {
                      'set when the card shows)');
   lines = voicecard.cardLines(voicecard.answer('play some music', c, false, 0));
   assert.strictEqual(lines[lines.length - 2], 'Select asks again');
+});
+
+test('voice notes: note and bug report words are parsed, not matched as places', function() {
+  var n = voicecard.parseNote('Note, the pool deck door sticks near the theater');
+  assert.deepStrictEqual(n, {kind: 'note', text: 'the pool deck door sticks near the theater'});
+  assert.deepStrictEqual(voicecard.parseNote('Bug report: route to the Windjammer was wrong'),
+                         {kind: 'bug', text: 'route to the Windjammer was wrong'});
+  assert.strictEqual(voicecard.parseNote('bug, report map is off').kind, 'bug');
+  assert.strictEqual(voicecard.parseNote('  NOTE   two   spaces ').text, 'two spaces');
+  assert.strictEqual(voicecard.parseNote('notebook store'), null, 'a word that only starts with note');
+  assert.strictEqual(voicecard.parseNote('how do I get to the theater, note'), null, 'note must start the command');
+  assert.strictEqual(voicecard.parseNote('Note ' + new Array(600).join('x')).text.length, 330);
+  var c = voicecard.answer('note the buffet line was long', CTX, false, 0);
+  assert.strictEqual(c.action, voicecard.ACT_NONE);
+  assert.deepStrictEqual(c.note, {kind: 'note', text: 'the buffet line was long'});
+  assert.strictEqual(c.log, 'note saved');
+  assert.strictEqual(c.rows[1].value, 'Note in the log');
+  assert.strictEqual(voicecard.answer('bug report the map is wrong', CTX, false, 0).rows[1].value, 'Bug report in the log');
+  var round = voicecard.answer('note hello there', CTX, false, 0, 'gabbro');
+  assert.strictEqual(round.note.text, 'hello there', 'a Round 2 card keeps the note');
+  // The note card still packs for the watch.
+  unpack(voicecard.packCard(c));
+});
+
+test('voice notes: nothing after the word logs nothing', function() {
+  var c = voicecard.answer('note', CTX, false, 0);
+  assert.strictEqual(c.note, undefined);
+  assert.strictEqual(c.log, 'note empty (note)');
+  assert.strictEqual(voicecard.answer('bug report.', CTX, false, 0).note, undefined);
+  // Place questions are unchanged.
+  assert.notStrictEqual(voicecard.answer('how do I get to the Royal Theater', CTX, false, 0).note !== undefined, true);
 });
 
 var failed = 0;

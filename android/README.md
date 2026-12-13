@@ -48,8 +48,72 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   Background runs do the schedule refresh first (when due) and then the check, on the same sign-in.
 - **One Royal sync** (`RoyalSync.kt`): the refresh, Trip's Download and the background schedule refresh share
   one path for the schedule, booking details and the Cruise Planner list, kept in one place (`CruiseStore` and
-  the planner list in `Prefs`), with fetch times in `royal_sync` shown on Trip and Prices. Log line
+  the planner list in `Prefs`, one per sailing), with fetch times in `royal_sync` shown on Trip and Prices. Log line
   `sync  <who>: ..., one sign-in|reused sign-in, N ms` or `sync  <who>: skipped, ... downloaded N min ago`.
+  With a login the bookings list is read once per download and serves the booking details, the planner list and
+  **added from your bookings** (`DownloadService.addBooked`, `CruiseStore.missingBooked`/`saveAdded`): the
+  account's other booked sailings not on the phone, not ended and not removed are kept (two at most a time,
+  Trip download and pull down only, never shown on their own). `sailings/marks.txt` beside the kept sailings
+  remembers removed, added and past ones; `CruiseStore.archiveEnded` (`cruise/SailingUpkeep.kt`, at app start,
+  each background check and after a removal) moves ended sailings to Past sailings and shows the soonest one
+  still to come when the shown one ended. A planner category that fails is asked once more
+  (`RoyalClient.RETRY_PAUSE_MS`), then keeps the sailing's last good copy (`RoyalCatalog.keepGood`, shown as
+  *partial*).
+- **Watch pushes** go through `PushCoalescer` (in `:royal`): saves in quick succession become one push 1.5 s
+  after the last (5 s after the first at most).
+- **Shared log, personal details hidden** (`watch/.../LogRedact.kt`, secrets from `LogSecrets.kt`; Settings >
+  Watch and logs > Hide personal details, on by default): emails, guest names and loyalty, booking and
+  stateroom numbers in the exported file become `[email]`, `[name]`, `[number]`.
+- **Share planner** (Plan > Share; `cruise/ShareTab.kt`, `cruise/PlannerShare.kt`, `royal/.../PlannerFile.kt`): sends the
+  sailing's public data (itinerary and schedule, never the `mine` booking details) and the plan message (stars, personal
+  entries, day settings, no cabin details) as one `royal-pebble-planner-<ship>-<date>.txt` through Android's share sheet
+  (Quick Share, Bluetooth, messages). A phone with no Royal login opens the received file (or Import a planner file), adds
+  the sailing if it doesn't show it (the one it shows is kept), then reviews the stars like a pasted plan; nothing of
+  theirs is removed. A bare plan message shared to the app opens the same review. Log lines (kind `planner`): `share: wrote
+  <file> (N KB, N stars)`, `import: sailing saved from a planner file`, `import: applied Imported: ...`, `import: refused (...)`.
+- **Phone alerts** (Settings > Phone alerts; `PhoneAlertsPage.kt`, `PhoneReminderScheduler.kt`, `royal/.../PhoneReminders.kt`),
+  off by default, for someone without a watch: the watch's event reminders (lead from Cabin > Me), all-aboard warnings and
+  the evening to-reserve alert as notifications on the phone, planned 48 hours ahead with AlarmManager (inexact on Android
+  12+: no exact-alarm permission), re-planned on every star or settings change, app start and restart. They ignore the
+  alert hours (an event can't wait) and don't touch the watch's own alerts. Price alerts, watches, check-in changes and
+  Schedule is up already post to the phone, with alert hours and Mute. Log lines (kind `reminders`): `planned (why): N in
+  the next 48 h (...)`, `fired: reminder for 9:45 AM, 2 s late`, `test reminder set for ...`, `off: 0 planned`.
+- **Ship Wi-Fi test** (Settings > Ship Wi-Fi test; `ShipWifiPage.kt`, requests in `royal/.../ShipWifiTest.kt`):
+  a diagnostic to find out on board whether the Royal app's calendar address (`api.rccl.com`, GraphQL
+  `MobileAppCalendarScheduledActivities`, cut down to count entries) answers on ship Wi-Fi without an internet
+  package. One request per address per tap: sign-in on `www.royalcaribbean.com`, bookings on
+  `aws-prd.api.rccl.com`, then the calendar with the public web AppKey and app-style headers.
+  The token and booking ids are kept (Keystore-encrypted, `PasswordVault`) so a run where sign-in is blocked
+  can still ask the calendar. The test itself is not part of any sync; nothing writes to the Royal account.
+- **Ship Wi-Fi mode** (the switch on that page, off; `CalendarSync.kt`, `royal/.../RoyalCalendar.kt`, matching
+  in `settings/CalendarStars.kt`): `RoyalSync.run` also reads the calendar for the shown sailing, whether the
+  download worked, failed or was skipped as fresh. One calendar request, plus one bookings request when the
+  saved ids don't fit. Stars the matching events; removes only its own untouched stars.
+  `settings/CalendarMarks.kt` keeps which events (and unmatched entries) the last read found, plus hand marks,
+  apart from the stars; the Events cards show them (`EventsTab.kt`).
+- **Two-way stars** (a second switch under Ship Wi-Fi mode, off; `TwoWayStars.kt`, `settings/StarSync*.kt`,
+  `settings/RoyalReminderWriter.kt`, `royal/.../RoyalReminders.kt`): stars go to Royal's calendar as reminders
+  (the Royal app's own add and delete reminder requests; a reminder is a calendar note, never a booking) and
+  Royal's calendar and reminders come back as stars. Turning it on is three steps: the switch runs a **check**
+  (reads Royal, shows what would change, sends nothing); the button then runs a **self-test** (adds one
+  throwaway reminder, reads the calendar back and requires the right day and time, deletes it), a first full
+  sync, and a read back that must find the plan settled; only then is it on. Rules: Royal's own entries are
+  never deleted, only reminders recorded in the `royalPushed` ledger, and only once their star is off; nothing
+  is added twice (same match as the read, titles cut to Royal's 35 characters); a ledger reminder deleted on
+  Royal unstars its event; a hollow read plans nothing; more than 40 writes at once is shown, not sent; the
+  first failed write stops the run. Excursions and events after midnight are not sent. Log lines (`twoway`):
+  `check: ...; plan ...`, `self-test: passed|failed: ...` (a failure carries the outline of Royal's answers: counts and masked dates, no text; the read-back is tried 3 times, and a delete that Royal answers with the old list is checked against a fresh read), `first sync: plan ...; done: ...`, `verify: plan ..., settled=true`,
+  `on`, `<who>: plan ...; done: ...` per refresh, `off`. Off stops sending and deletes nothing.
+  **Pull every 15/30/60 min** (same page; `CalendarSync.PullWorker`, rules in `settings/CalendarPullRules.kt`):
+  a WorkManager periodic job (Android's floor is 15 minutes; Doze may delay it) that reads only the calendar,
+  keeps its own sign-in in memory for up to 45 minutes so a pull doesn't sign in each time, and drops it when a
+  read fails. Off by default; stops when the switch goes off. Log lines `calendar  pull interval set: ...` and
+  `calendar  scheduled pull (every N min, M min since the last pull): synced from Royal: ...`.
+- **Install latest watch app** (Settings > About > Watch app; `WatchAppInstall.kt`): asks `releases/latest`
+  for the `.pbw`, downloads it into `cache/logs/pbw` (the log FileProvider's folder) and opens it with
+  ACTION_VIEW so the Pebble app can install it on the watch. If the download fails or no app takes the file,
+  the release's `.pbw` link opens in the browser instead. No install permission. Log lines (`watchapp  ...`):
+  `latest release`, `download`, `handed to the Pebble app`, `no app opens .pbw files`, `fallback`.
 - **App updates** (Settings > About, 1.6.31; `AppUpdate.kt`, rules in `royal/.../update/UpdateCheck.kt`): Check
   for updates asks GitHub's `releases/latest` for MrArron/royal-pebble (one anonymous request, no account or
   cruise data) and compares the release tag with the Royal Pebble version bundled in the app (the APK's own
@@ -65,6 +129,10 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   `tools/store/gen_launcher_icon.py`), `mipmap-anydpi-v26/ic_launcher*.xml`.
 - Background price checks pause while On board (log line `prices  background check skipped: on board`)
   unless Prices > Checks > **Keep checking while on board** is on.
+- With no current or future sailing booked, background checks don't run (`CheckGate`, log line `prices
+  background check skipped: no current or future sailing booked and no sailing watch`); with a sailing fare
+  watch they price only those watches, anonymously (`PythonBridge.run(watchesOnly = true)`: the runtime config
+  keeps `cruises` and drops `accountInfo` and `watchList`). Pull down always runs the full check.
 - **Also refresh the schedule** (Prices > Checks, on; 1.6.26, `cruise/ScheduleRefresh.kt`, rules in
   `royal/.../settings/RefreshRules.kt`): after each background price check, Download with login for the saved
   sailing with the remembered Royal Caribbean login, then star reconciling and a push to the watch (when the app
@@ -119,6 +187,10 @@ button; a changed check-in label; a failed check).
   is not changed) and `rcp_runner.summarize` returns their rows as `watched`, not as drops. The app
   decides when one alerts: **Any drop** below the price when the watch was set (default), **% below**
   that price, or **Below my price**. The price when set is the one you type, or the next check's.
+  A **sailing fare watch** (Watch a sailing's fare, or Share a royalcaribbean.com booking link) is a
+  `PriceWatch` with `kind = sailing` and the link (`CruiseLink`): it goes to the runtime config's `cruises`
+  (`PriceWatches.cruiseJson`, priced by the script without a login) and comes back as `cruiseWatched`
+  rows (`cabin_fare`, no reservation, matched on ship, sail date and `<packageCode>/<category>`).
   A further drop alerts again; a price back above the trigger is forgotten.
 - **Mute**: the notification's Mute button, Prices > Summary's Mute on a drop, or Mute on a watch's
   card. Muted alerts go to neither the phone nor the watch; Prices > Watches lists them with
@@ -130,6 +202,26 @@ button; a changed check-in label; a failed check).
 - Test log lines: `watches  check: ...`, `watches  hit: ...`, `watches  added/removed ...`,
   `alerts  sent: ...`, `alerts  quiet hours (...): held N phone ...; out at 8:00 AM`,
   `alerts  released at 8:00 AM: ...`, `alerts  muted: ...` / `unmuted: ...`, `alerts  alert hours set to ...`.
+
+## Ready to sail, the watch check and the reinstall kit (1.6.36)
+
+- **Ready to sail** on Trip now has up to 11 rows (`Readiness.checks` with `ReadyExtras`; the settings page uses the same
+  titles): every day downloaded, stateroom, fits on the watch, **Dining room set**, **Ship clock confirmed** (the Cabin
+  screen's new *Ship clock note*; turns into **Phone clock changed** when the phone's UTC offset moved in the last 24 h,
+  `ClockWatch`), **Watch has this data**, **Alerts tested**, **Usage log on**, **Backup saved**, and the Android-only
+  **Notifications allowed** and **Runs in the background** (battery use not restricted; the button opens the battery settings
+  list, not the request dialog, so no extra permission is needed).
+- **The app's own watch check** (`watch/WatchSeenStore.kt`, parser `settings/WatchSeen.kt`): the listener service already gets every
+  watch message even when PebbleKit JS answers, so the app records the watch's SAVED message (bytes saved, cutoff) and the
+  alert-fired entries of its LOG messages. It only listens; the service still ACKs every message. Log lines:
+  `watch  [app] saw from the watch: saved N of M bytes, nothing dropped (this is the app's own check; PebbleKit JS answered)`
+  (only when it changed or every 10 minutes), `watch  [app] saw from the watch: an alert fired N s late, it opened the app|the app was open (K seen so far)[, after Test alerts was pressed]`,
+  `clock  [app] phone clock is UTC-05:00 (zone ...)` at start and `clock  [app] phone clock moved from UTC-05:00 to UTC-04:00 (zone ...)`.
+- **Reinstall kit** (Settings > Watch and logs > Save reinstall kit, `watch/BackupKitSaver.kt`, text in `settings/BackupKit.kt`): writes
+  `Downloads/Royal Pebble reinstall kit/` with `royal-pebble-cruise-data.json` (paste it into Trip > Backup), `royal-pebble-my-plan.txt`
+  (Share my plan, with cabin details), `royal-pebble-app.apk` (a copy of the installed app), `royal-pebble-watch-app.pbw` (only after
+  **Add the watch app file (.pbw)** picked one) and `READ-ME-FIRST.txt`. It holds the stateroom number and goes nowhere by itself. Log lines:
+  `backup  [app] saved reinstall kit: N files, X MB to Downloads/Royal Pebble reinstall kit`, `backup  FAILED saving the reinstall kit: ...`.
 
 ## Watch alerts
 
@@ -168,7 +260,7 @@ Plain Kotlin, no Android, so `./gradlew :royal:test` runs offline on any JVM.
 
 - `RoyalParse` / `RoyalClient`: the parsing and every request of `src/pkjs/royal.js` (ships,
   sail dates, itinerary, schedule pages, sign-in, booking, voyage, order history, catalog
-  times). `tools/cruise-sync/cruise_sync.py` is the reference for headers and retries: browser
+  times). `tools/dev/cruise_sync.py` is the reference for headers and retries: browser
   user agent on every call, up to 3 tries with 2 s and 4 s pauses for network trouble and 5xx
   on GETs, never for 4xx or the sign-in. Error texts are the JS's fixed wording.
 - `CruiseStore`: the sailing (bundle, with the booking's `mine`), stars and reserved marks,

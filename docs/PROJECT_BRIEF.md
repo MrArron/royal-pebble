@@ -26,7 +26,7 @@ direction.
   code HM). It is also the app's test cruise: the usage log and map notes
   collected on board drive the next round of fixes.
 - Version `1.X.Y`: X is the v1.1 phase in progress, Y counts PRs in it
-  (`CLAUDE.md`). Current: **1.6.33**, phase 6 (`PLAN.md`). The Android app is
+  (`CLAUDE.md`). Current: **1.7.7**, phase 6 (`PLAN.md`). The Android app is
   versioned on its own (`0.1.0-<commit>`, `BUILD_AND_TEST.md`).
 
 ## Constraints
@@ -70,7 +70,17 @@ direction.
   the watch itself by running `src/pkjs/index.js` in QuickJS
   (`WATCH_PROTOCOL.md`, App serves the watch). It keeps its own cruise,
   separate from PebbleKit JS's. One-page overview: `BUILD_AND_TEST.md`.
-- **Windows sync tool** (`tools/cruise-sync/`, Python): the reference
+- **Windows price watch** (`windows/`, optional; `windows/README.md`):
+  an Electron app with Material 3 for people without the watch or an Android
+  phone. Cabin fare and Cruise Planner price watches with Windows
+  notifications, on the shared `src/pkjs/royal.js`, the Android app's Cruise
+  Planner query and price watch rules, and an optional Royal login kept like
+  the Android app's (memory, or encrypted with Windows DPAPI when remembered).
+  Its installer comes from the Windows app workflow. Its **Cruise data** tab
+  downloads the cruise data bundle (with the booking when signed in; copy or
+  save) with the shared `royal.js`, which replaces the sync tool below.
+- **Windows sync tool** (`tools/cruise-sync/`, Python, being retired once the
+  Windows app's Cruise data tab is confirmed on a real sailing): the reference
   implementation of every Royal request and the backup data path. Its output
   is pasted into the settings page (or the app's Trip screen).
 - **Build tools** (PC only): `tools/shipmap/` (ship map data), `tools/voice/`
@@ -165,7 +175,7 @@ tags, (9) Mark reserved and the evening reminder to reserve. Paid classes
 **Ship GPS** (19) walking distance on place pages, (20) closest restroom and
 elevator banks, (21) step-by-step Route screen, Select on Home routes to the
 next event, button hints, Help screen. Two ships are mapped
-(`tools/shipmap/`). Harmony: 2,855 cabins, venue spots, both elevator banks, 26
+(`tools/shipmap/`). Harmony: 2,856 cabins, venue spots, both elevator banks, 26
 stairwells, a walkway graph per deck with 23 restrooms (58 links marked
 uncertain). Explorer (deck plans profile 2372): 1,667 cabins, 59 venue spots,
 the forward and aft elevator banks, 39 stairwells, 27 restrooms (34 links
@@ -225,8 +235,26 @@ was built later for other reasons.
   overnight until the hours open.
 - **Explorer of the Seas map** (1.6.36; phone only, no watch change): venue table, Ship GPS, voice words and Map check entries for Explorer (`EX`), built with the ship-map tools made to handle a ship whose deck plans are each drawn to their own scale. Not yet checked on board.
 - **Price watch picker** (1.6.33, PRs #139 and #140): items are picked from a list instead of pasted: shore excursions from the schedule, and drinks, internet, dining, activities and spa loaded from the Cruise Planner with the saved login. No watch change; the version bump only lets the update check see the release.
+- **Harmony map corrections** (1.6.37, phone-side data only, no watch change): cabin 14146 moved about 6.4 m aft to sit between 14144 and 14148, and inside cabin 11677 (deck 11 starboard) added, both from Royal's newer plan. They live in `tools/shipmap/cabins-HM.overrides.json`, applied by `tools/shipmap/apply_cabin_overrides.js` after `extract_cabins.py`, with `likely` entries in `conflicts-HM.json`; any on-board sighting still overrides them. Routes from those two cabins change; no other route moves.
+- **Ship Wi-Fi test** (1.7.2; Android app only, no watch code change, the bump lets the update check see it): Settings > Ship Wi-Fi test asks the Royal app's
+  calendar address once, on a tap, to learn on board whether it answers without an internet package. A
+  diagnostic only; the app's cruise data does not come from it. On the same page, **Ship Wi-Fi mode** (off
+  by default) stars the events in your Royal calendar on every refresh. Read only: nothing is written to the
+  Royal account, and only stars it added itself are ever removed. A second switch, **Two-way stars** (off), also
+  puts the stars on the Royal calendar as reminders and brings Royal's calendar back as stars: it checks first
+  (sends nothing), tests with one throwaway reminder, syncs both ways and verifies before it is on, and deletes
+  only reminders this app added (`android/README.md`).
+- **Royal calendar marker** (1.7.3; Android app only): the Plan > Events cards show `✓ On my Royal calendar` for events
+  the last calendar read found, kept apart from the stars (taking a star off no longer hides it); `Mark on my Royal
+  calendar` marks one by hand. A `On my Royal calendar` filter chip, and a day card for calendar entries that match no
+  schedule event (dinner, spa). Phone only, read only toward Royal; nothing reaches the watch.
+- **Calendar pull, share planner, phone alerts, two-way stars** (1.7.6; Android app only, the bump lets the update check see it): Ship Wi-Fi page gains `Read my calendar on its own` (Off / 15 / 30 / 60 min, calendar-only pulls); the planner can be shared as a file and Settings > Phone alerts gives event reminders on the phone; and an optional **Two-way stars** switch (off by default) writes starred events to the Royal calendar as reminders after a check, a throwaway-reminder self-test and a first sync. Two-way sync has not been tested against live Royal yet.
+- **Voice notes and one retry** (1.6.38): say `note ...` or `bug report ...` to the watch and the words go into the usage log with a time stamp (phone side only, no watch bytes; `docs/WATCH_PROTOCOL.md`, Voice). A background schedule refresh or price check that fails with "Could not reach Royal Caribbean" is retried once, 5 minutes later, never more (`RetryPolicy.kt`, `CheckWorker.kt`); both attempts are logged as `prices` lines.
+- **1.7.0, the sailing build** (version bump only, no code change): the pre-sailing work (My Info scroll fix, sailing watches, voice notes, one retry, map corrections, Ready to sail, free time, reinstall kit, Windows price watch app, dining reservations placed on the ship with "where is dinner" voice answers) rolled into one number for the Jun 13 sailing.
+- **Ready to sail grown to nine checks, free time, reinstall kit** (1.6.39; no watch change, 0 watch bytes): the card on the settings page and the Android Trip screen now also checks the dining room, the ship clock (note set, phone UTC offset, a phone clock jump in the last 24 hours), that the watch itself reported saving this data (its own storage report, with the time), that an alert fired on the watch, that the usage log is on and that a backup exists; the Android Trip screen adds notifications allowed and background use. The phone script keeps the evidence (`watchSaved`, `alertFired`, `phoneClock`, `backupAt`) and logs `clock` lines. Starred shows a muted `Free 2:00p to 3:30p` row for gaps of 30 minutes or more. The Android app passively watches the messages the watch sends (the Pebble app hands it every one even while PebbleKit JS serves) and logs its own `[app]` lines as a second, independent check that the watch received data; Settings > Watch and logs > Save reinstall kit writes the cruise data, the plan, the app's own APK, an optional watch app file and a READ-ME-FIRST note to Downloads for an offline reinstall. PebbleKit JS serves both watches; the app's serving switch stays off. Decisions: 2026-06-04 pre-sailing plan (N1, N7, M3, M4, M7).
 - **Sailings kept separately, pull down to refresh** (1.6.35, PRs #145, #146 and #147; no watch change, the bump lets the update check see the release): price watches run only for their own sailing; every downloaded sailing is kept on its own (Trip > Your sailings) and a sailing picker on Prices chooses which one the app and watch follow; pull down on Trip, Today and Prices replaces Run now and Refresh from Royal with one refresh on one shared sign-in, limited to one refresh per 10 minutes.
 - **Prices in one place, one Royal sync** (1.6.34, PRs #142 and #143; no watch change, the bump lets the update check see the release): the Prices tab holds Summary, Watches, Checks and Report (price watches and price check settings left Settings), and Trip's download, the background schedule refresh and Prices > Refresh from Royal share one sign-in and one copy of the schedule, bookings and Cruise Planner list (`RoyalSync.kt`), with a Royal data card on Trip and Prices showing when each was fetched. The price check script still signs in by itself.
+- **Booked sailings added on their own, past sailings, safer logs** (Android app only, no watch change): a Download with login (or pull-down refresh) keeps the account's other booked sailings it finds, without switching the one shown, and remembers removed ones; ended sailings move to Past sailings and the soonest one still to come is shown; each sailing keeps its own Cruise Planner list, a failed category is retried once and otherwise keeps the last good copy (marked partial); the shared log hides emails, guest names and loyalty, booking and stateroom numbers by default; rapid saves become one watch push. Background checks with nothing current or future booked ask Royal nothing, unless a sailing's fare is watched: Prices > Watches can now watch a sailing's cruise fare before booking (a royalcaribbean.com booking link, handed to the price script's own `cruises` list), priced without signing in.
 - **Pull down to refresh, one sign-in** (Android app, stacked on #145/#146; no watch change): Run now and Refresh from Royal are gone; pulling down on Trip, Today or Prices refreshes the shown sailing's schedule and bookings, the planner list when it's 6 hours old, then the price check, all on one sign-in to Royal (`SignInCache`; the unchanged price script is handed the app's sign-in by `rcp_runner`). At most one refresh every 10 minutes, and data pulled in the last 10 minutes is kept rather than pulled again (`PullRules`). Background runs refresh the schedule first, then check prices on that sign-in. The price script is not forked.
 - **Watch launcher icon** (1.6.32): the C3b ship as a 25x25 menu icon (`resources/images/menu-icon.png`).
 - **In-app update** (1.6.31): Settings > About checks this repo's newest GitHub release (once a day if left on, or on
@@ -291,7 +319,7 @@ consent).
 - **Which side (1.6.22):** with the Android app able to serve the watch, every
   line about serving it starts `[js]` (PebbleKit JS) or `[app]` (the Android
   app): slices (with their data: `demo N`, `no cruise` or `cruise HM
-  2026-12-12`), notices, directory pages, routes, voice answers, star changes,
+  2026-06-13`), notices, directory pages, routes, voice answers, star changes,
   data requests and the watch's storage report (which names the data too, since
   its size follows the slice: demo and real data differ by a few dozen bytes).
   Each start logs who serves, the build and the switch it read: PebbleKit JS
@@ -514,7 +542,7 @@ Git history has the detail; one line per stretch:
 ## Testing
 
 Schedules exist only for sailings about two weeks out, so develop against any
-Harmony sailing in that window (`py tools/cruise-sync/cruise_sync.py --ship HM`,
+Harmony sailing in that window (`py tools/dev/cruise_sync.py --ship HM`,
 pick the nearest date) or the built-in demo data. Re-test with the owner's
 sailing once its schedule appears (the freeze, `PLAN.md`). Commands, emulator
 tips and test files: `CLAUDE.md`.

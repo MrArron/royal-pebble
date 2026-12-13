@@ -41,12 +41,12 @@ class RoyalParseTest {
     fun itineraryLikeTheJs() {
         // Expected text from src/pkjs/royal.js parseItinerary on the same reply (node, 2026-11-13).
         val reply = Json.parseToJsonElement("""{"payload":{"sailingInfo":[{"itinerary":{"events":[
-            {"day":1,"port":{"portName":"Orlando (Port Canaveral), Fl","portCode":"PCN","portType":"EMBARK","arrivalDateTime":"20261212T000000","departureDateTime":"20261212T160000"}},
-            {"day":2,"port":{"portName":"Cruising","portType":"CRUISING","arrivalDateTime":"20261213T000000","departureDateTime":"20261213T235900"}},
-            {"day":3,"port":{"portName":"Nassau, Bahamas","portCode":"NAS","portType":"PORT","arrivalDateTime":"20261214T070000","departureDateTime":"20261214T170000"}},
+            {"day":1,"port":{"portName":"Orlando (Port Canaveral), Fl","portCode":"PCN","portType":"EMBARK","arrivalDateTime":"20260613T000000","departureDateTime":"20260613T160000"}},
+            {"day":2,"port":{"portName":"Cruising","portType":"CRUISING","arrivalDateTime":"20260614T000000","departureDateTime":"20260614T235900"}},
+            {"day":3,"port":{"portName":"Nassau, Bahamas","portCode":"NAS","portType":"PORT","arrivalDateTime":"20260615T070000","departureDateTime":"20260615T170000"}},
             {"port":{"portName":"Perfect Day at CocoCay\u00ae","portCode":"CCY","portType":"PORT","arrivalDateTime":"2026121","departureDateTime":null}},
-            {"day":8,"port":{"portName":"Orlando","portCode":"PCN","portType":"DEBARK","arrivalDateTime":"20261219T063000","departureDateTime":"20261219T000000"}}]}}]}}""")
-        assertEquals("""[{"day":1,"date":"2026-12-12","port":"Orlando (Port Canaveral), Fl","code":"PCN","type":"EMBARK","arrive":null,"depart":"16:00"},{"day":2,"date":"2026-12-13","port":"Cruising","type":"CRUISING","arrive":null,"depart":null},{"day":3,"date":"2026-12-14","port":"Nassau, Bahamas","code":"NAS","type":"PORT","arrive":"07:00","depart":"17:00"},{"date":null,"port":"Perfect Day at CocoCay","code":"CCY","type":"PORT","arrive":null,"depart":null},{"day":8,"date":"2026-12-19","port":"Orlando","code":"PCN","type":"DEBARK","arrive":"06:30","depart":null}]""",
+            {"day":8,"port":{"portName":"Orlando","portCode":"PCN","portType":"DEBARK","arrivalDateTime":"20260620T063000","departureDateTime":"20260620T000000"}}]}}]}}""")
+        assertEquals("""[{"day":1,"date":"2026-06-13","port":"Orlando (Port Canaveral), Fl","code":"PCN","type":"EMBARK","arrive":null,"depart":"16:00"},{"day":2,"date":"2026-06-14","port":"Cruising","type":"CRUISING","arrive":null,"depart":null},{"day":3,"date":"2026-06-15","port":"Nassau, Bahamas","code":"NAS","type":"PORT","arrive":"07:00","depart":"17:00"},{"date":null,"port":"Perfect Day at CocoCay","code":"CCY","type":"PORT","arrive":null,"depart":null},{"day":8,"date":"2026-06-20","port":"Orlando","code":"PCN","type":"DEBARK","arrive":"06:30","depart":null}]""",
             RoyalParse.parseItinerary(reply).toString())
         assertEquals(0, RoyalParse.parseItinerary(Json.parseToJsonElement("{}")).size)
     }
@@ -59,8 +59,8 @@ class RoyalParseTest {
         assertEquals(listOf(RoyalParse.Ship("HM", "Harmony of the Seas"), RoyalParse.Ship("IC", "Icon of the Seas")), ships)
         // As the JS: tabs and newlines go with the other non-printing characters.
         assertEquals("Cafe \"Latte\" - tabherenew...", RoyalParse.clean("Caf\u00e9 \u201cLatte\u201d\u00a0\u2014 tab\there\nnew\u2026 \u2122"))
-        assertEquals(listOf("2026-12-12", "2027-01-02"), RoyalParse.parseSailDates(
-            """{"a":[{"sailDate":"20270102"},{"sailDate" : "20261212"},{"sailDate":"20261212"},{"sailDate":"20250101"}]}""", "2026-01-01"))
+        assertEquals(listOf("2026-06-13", "2027-01-02"), RoyalParse.parseSailDates(
+            """{"a":[{"sailDate":"20270102"},{"sailDate" : "20260613"},{"sailDate":"20260613"},{"sailDate":"20250101"}]}""", "2026-01-01"))
     }
 
     @Test

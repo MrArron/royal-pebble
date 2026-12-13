@@ -42,6 +42,7 @@ fun MeTab(vm: CruiseViewModel) {
     var stairs by remember(me["stairs"]) { mutableStateOf(me["stairs"] ?: "") }
     var muster by remember(me["muster"]) { mutableStateOf(me["muster"] ?: "") }
     var dining by remember(me["dining"]) { mutableStateOf(me["dining"] ?: "") }
+    var clockNote by remember(me["clockNote"]) { mutableStateOf(me["clockNote"] ?: "") }
     var units by remember(settings) { mutableStateOf(SettingsRules.units(settings)) }
     var theme by remember(settings) { mutableStateOf(SettingsRules.theme(settings)) }
     var lead by remember(settings) { mutableStateOf(SettingsRules.reminderLead(settings)) }
@@ -53,7 +54,8 @@ fun MeTab(vm: CruiseViewModel) {
     val control = LocalSave.current
     val doSave = {
         vm.edit("Me settings saved") {
-            saveMe(mapOf("stateroom" to stateroom, "deck" to deck, "stairs" to stairs, "muster" to muster, "dining" to dining))
+            saveMe(mapOf("stateroom" to stateroom, "deck" to deck, "stairs" to stairs, "muster" to muster, "dining" to dining,
+                "clockNote" to clockNote))
             saveBasics(theme, lead, reserveAt, units, hints)
         }
         saved = true
@@ -85,6 +87,9 @@ fun MeTab(vm: CruiseViewModel) {
             SwitchRow("Always show button hints", hints, { hints = it; saved = false }, "On Home, at every open.")
         }
         Section("Alerts") {
+            OutlinedTextField(clockNote, { clockNote = it.take(38); saved = false }, label = { Text("Ship clock note") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                supportingText = { Text("e.g. Ship stays on Eastern time. Shown on the watch's My info; confirming it clears Ready to sail's clock row.") })
             Text("Reminder lead time")
             Choice(SettingsRules.REMINDER_LEADS, lead, { "$it min" }) { lead = it; saved = false }
             Text("Evening reminder to reserve")

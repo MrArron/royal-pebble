@@ -69,6 +69,12 @@ object Prefs {
     fun watchAlerts(c: Context) = sp(c).getBoolean("watch_alerts", true)
     fun setWatchAlerts(c: Context, v: Boolean) = sp(c).edit().putBoolean("watch_alerts", v).apply()
 
+    /** Settings > Phone alerts: event reminders, all-aboard and to-reserve alerts on the phone, for someone without a watch (off unless turned on). */
+    fun phoneReminders(c: Context) = sp(c).getBoolean("phone_reminders", false)
+    fun setPhoneReminders(c: Context, v: Boolean) = sp(c).edit().putBoolean("phone_reminders", v).apply()
+    fun phoneReminderCodes(c: Context): Set<String> = sp(c).getStringSet("phone_reminder_codes", emptySet()) ?: emptySet()
+    fun setPhoneReminderCodes(c: Context, v: Set<String>) = sp(c).edit().putStringSet("phone_reminder_codes", v).apply()
+
     /** Settings > About: look for a newer release when the app opens, at most once a day (on unless turned off). */
     fun updateCheckAuto(c: Context) = sp(c).getBoolean("update_check_auto", true)
     fun setUpdateCheckAuto(c: Context, v: Boolean) = sp(c).edit().putBoolean("update_check_auto", v).apply()
@@ -83,11 +89,19 @@ object Prefs {
     fun priceWatches(c: Context): List<PriceWatch> = PriceWatches.decode(sp(c).getString("price_watches", null))
     fun setPriceWatches(c: Context, list: List<PriceWatch>) = sp(c).edit().putString("price_watches", PriceWatches.encode(list)).apply()
 
-    /** Prices > Watches: the Cruise Planner's drinks, internet, dining, activities and spa, loaded from Royal (public listing data, no personal data). */
-    fun catalogItems(c: Context): List<io.github.mrarron.royalpebble.royal.CatalogItem> =
-        io.github.mrarron.royalpebble.royal.RoyalCatalog.decode(sp(c).getString("planner_catalog", null))
-    fun setCatalogItems(c: Context, list: List<io.github.mrarron.royalpebble.royal.CatalogItem>) =
-        sp(c).edit().putString("planner_catalog", io.github.mrarron.royalpebble.royal.RoyalCatalog.encode(list)).apply()
+    /**
+     * Prices > Watches: the Cruise Planner's drinks, internet, dining, activities and spa for one sailing
+     * ([sailingKey], SailingView.key), loaded from Royal (public listing data, no personal data). Each sailing keeps
+     * its own list: ships and cruise lengths list different products.
+     */
+    fun catalogItems(c: Context, sailingKey: String): List<io.github.mrarron.royalpebble.royal.CatalogItem> =
+        io.github.mrarron.royalpebble.royal.RoyalCatalog.decode(sp(c).getString("planner_catalog|$sailingKey", null))
+    fun setCatalogItems(c: Context, sailingKey: String, list: List<io.github.mrarron.royalpebble.royal.CatalogItem>) =
+        sp(c).edit().putString("planner_catalog|$sailingKey", io.github.mrarron.royalpebble.royal.RoyalCatalog.encode(list)).apply()
+
+    /** The one list earlier builds kept (for whichever sailing was downloaded last), or null once moved. */
+    fun legacyCatalog(c: Context): String? = sp(c).getString("planner_catalog", null)
+    fun dropLegacyCatalog(c: Context) = sp(c).edit().remove("planner_catalog").apply()
 
     /** Muted alerts (a booked item's price alert or a watch), shown with Unmute in Prices > Watches. */
     fun mutes(c: Context): List<Muted> = AlertMutes.decode(sp(c).getString("alert_mutes", null))
@@ -108,6 +122,13 @@ object Prefs {
     /** The time held alerts go out (epoch ms), 0 when nothing waits. */
     fun heldUntil(c: Context) = sp(c).getLong("held_until", 0)
     fun setHeldUntil(c: Context, at: Long) = sp(c).edit().putLong("held_until", at).apply()
+
+    /** Last real check-in label per reservation (null before the first run with this feature). */
+    fun checkinLabels(c: Context): Map<String, String>? = sp(c).getString("checkin_labels", null)?.let { t ->
+        runCatching { org.json.JSONObject(t).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }.getOrNull()
+    }
+    fun setCheckinLabels(c: Context, m: Map<String, String>) =
+        sp(c).edit().putString("checkin_labels", org.json.JSONObject(m).toString()).apply()
 
     fun notifiedKeys(c: Context): Set<String> = sp(c).getStringSet("notified", emptySet()) ?: emptySet()
     fun setNotifiedKeys(c: Context, keys: Set<String>) = sp(c).edit().putStringSet("notified", keys).apply()

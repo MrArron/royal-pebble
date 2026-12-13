@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SailingViewTest {
-    private val dec1 = BookingRef("1001", "XX", "Test Ship", "20261212")
-    private val dec2 = BookingRef("1002", "XX", "Test Ship", "20261212")   // a linked guest's booking, same sailing
-    private val mar = BookingRef("2001", "YY", "Other Ship", "20270319")
+    private val dec1 = BookingRef("1001", "XX", "Test Ship", "20260613")
+    private val dec2 = BookingRef("1002", "XX", "Test Ship", "20260613")   // a linked guest's booking, same sailing
+    private val mar = BookingRef("2001", "YY", "Other Ship", "20270918")
 
     private fun watch(id: String, res: String = "", ship: String = "", date: String = "") =
         PriceWatch(id, id, "pt_a", id, reservationId = res, shipCode = ship, sailDate = date)
@@ -17,10 +17,10 @@ class SailingViewTest {
     @Test
     fun linkedBookingsOfOneSailingAreOneOption() {
         val o = SailingView.options(listOf(mar, dec1, dec2))
-        assertEquals(listOf("2026-12-12", "2027-03-19"), o.map { it.sailDate })   // soonest first
+        assertEquals(listOf("2026-06-13", "2027-09-18"), o.map { it.sailDate })   // soonest first
         assertEquals(setOf("1001", "1002"), o[0].reservationIds)
         assertTrue(o[0].booked)
-        assertEquals("Test Ship · 2026-12-12", o[0].label)
+        assertEquals("Test Ship · 2026-06-13", o[0].label)
     }
 
     @Test
@@ -30,16 +30,16 @@ class SailingViewTest {
         assertEquals(2, o.size)
         assertFalse(o[1].booked)
         assertEquals("Third Ship · 2027-05-01 (added)", o[1].label)
-        assertEquals(1, SailingView.options(listOf(dec1), listOf(BookingRef("", "xx", "Test Ship", "2026-12-12"))).size)
+        assertEquals(1, SailingView.options(listOf(dec1), listOf(BookingRef("", "xx", "Test Ship", "2026-06-13"))).size)
     }
 
     @Test
     fun watchesFollowTheirSailingNotJustOneBooking() {
         val o = SailingView.options(listOf(dec1, dec2, mar))
         val dec = o[0]
-        val fromSchedule = watch("a", ship = "XX", date = "2026-12-12")
+        val fromSchedule = watch("a", ship = "XX", date = "2026-06-13")
         val onLinked = watch("b", res = "1002")
-        val march = watch("c", ship = "YY", date = "2027-03-19")
+        val march = watch("c", ship = "YY", date = "2027-09-18")
         val marchBooking = watch("d", res = "2001")
         val legacy = watch("e")
         val all = listOf(fromSchedule, onLinked, march, marchBooking, legacy)

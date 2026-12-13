@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // The Royal Caribbean client and the cruise store, ported from src/pkjs/royal.js
-// (tools/cruise-sync/cruise_sync.py is the reference for every request). Plain
+// (tools/dev/cruise_sync.py is the reference for every request). Plain
 // Kotlin with no Android dependencies, so `./gradlew :royal:test` runs offline
 // on any JVM against the shared fixtures in test/fixtures/.
 plugins {
@@ -28,6 +28,6 @@ dependencies {
 
 tasks.test {
     // The same made-up replies and expected outputs that test/pkjs/royal.test.js
-    // and tools/cruise-sync/test_cruise_sync.py use, so the three can't drift.
+    // and tools/dev/test_cruise_sync.py use, so the three can't drift.
     systemProperty("fixtures", projectDir.resolve("../../test/fixtures").absolutePath)
 }

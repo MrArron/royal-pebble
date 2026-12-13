@@ -69,6 +69,10 @@ installed browser instead. The commands below are Harmony's.
 2. `python tools/shipmap/extract_cabins.py tools/shipmap/decks/HM HM 362.1 src/pkjs/data/cabins-HM.js`
    builds the cabins. It checks every cabin is within about 1.2 m of the plan and
    writes a `.check.json` beside the output; don't commit that file.
+   Then `node tools/shipmap/apply_cabin_overrides.js` applies the hand-checked
+   position fixes in `cabins-HM.overrides.json` (cabins the plan misplaces or
+   leaves out, each tied to a `conflicts-HM.json` entry). Skip it and the
+   fixes are lost; `shipmap-data.test.js` fails if the file isn't current.
 3. `python tools/shipmap/extract_places.py tools/shipmap/decks/HM HM 362.1 tools/shipmap/out`
    reads the venue labels. They are drawn as letter shapes, so the script renders
    them in Chromium and reads them with Tesseract OCR. It writes

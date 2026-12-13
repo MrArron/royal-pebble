@@ -38,6 +38,7 @@ import io.github.mrarron.royalpebble.alerts.WatchRule
 @Composable
 internal fun PriceWatchesPage(vm: MainViewModel) {
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SailingWatchForm(vm)
         Text("Watch an item you haven't bought", style = MaterialTheme.typography.titleMedium)
         Text(
             "Pick it from the list below (shore excursions, drinks, internet, dining, activities, spa), or open the item " +
@@ -150,7 +151,11 @@ private fun CatalogLoader(vm: MainViewModel) {
     when {
         vm.refreshing || vm.syncMessage != null -> RefreshHint(vm)
         vm.catalog.isEmpty() -> Text("Drinks, internet, dining, activities and spa aren't loaded yet: pull down to refresh (needs a downloaded sailing and a saved Royal login). Shore excursions below come from your schedule.", style = MaterialTheme.typography.bodySmall)
-        else -> Text("${vm.catalog.size} planner items, loaded ${RoyalSync.stamp(RoyalSync.status(androidx.compose.ui.platform.LocalContext.current).catalogAt)}. Pull down to refresh.", style = MaterialTheme.typography.bodySmall)
+        else -> {
+            val st = RoyalSync.status(androidx.compose.ui.platform.LocalContext.current)
+            Text("${vm.catalog.size} planner items for the sailing shown, loaded ${RoyalSync.stamp(st.catalogAt)}. Pull down to refresh.", style = MaterialTheme.typography.bodySmall)
+            st.catalogPartial?.let { Text("Partial: $it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        }
     }
 }
 
@@ -162,11 +167,70 @@ private fun candidateLine(c: io.github.mrarron.royalpebble.alerts.WatchCandidate
     return listOfNotNull(c.place.takeIf { it.isNotBlank() }, days, sessions, price).joinToString(" · ")
 }
 
+/**
+ * A watch on a sailing's cruise fare before you book it, the price checker's original job: paste the booking
+ * page's link from royalcaribbean.com. Background checks keep pricing it even when nothing is booked.
+ */
+@Composable
+private fun SailingWatchForm(vm: MainViewModel) {
+    var link by rememberSaveable { mutableStateOf("") }
+    // A booking link shared to the app fills this form instead of the Cruise Planner one.
+    androidx.compose.runtime.LaunchedEffect(vm.sharedLink) {
+        vm.sharedLink?.takeIf { io.github.mrarron.royalpebble.alerts.CruiseLink.parse(it) != null }?.let { link = it; vm.sharedLink = null }
+    }
+    var priceNow by rememberSaveable { mutableStateOf("") }
+    var ruleCode by rememberSaveable { mutableStateOf(WatchRule.ANY_DROP.code) }
+    var percent by rememberSaveable { mutableStateOf("10") }
+    var target by rememberSaveable { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
+    val rule = WatchRule.of(ruleCode)
+    val money = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    val parsed = remember(link) { io.github.mrarron.royalpebble.alerts.CruiseLink.parse(link) }
+
+    Text("Watch a sailing's fare", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "For a cruise you haven't booked: on royalcaribbean.com choose the sailing, the guests and the cabin type, " +
+            "then share or copy that page's link here. Each check prices that cabin type for those guests, even when you " +
+            "have nothing booked, and you get an alert when the fare drops.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+    OutlinedTextField(link, { link = it; message = null }, label = { Text("Booking page link") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    if (link.isNotBlank()) {
+        Text(
+            parsed?.let { "${it.shipCode} · sails ${it.sailDate} · ${it.roomType ?: "cabin type not in the link"}" +
+                (it.category?.let { c -> " $c" } ?: "") + " · ${it.adults} adults" + if (it.children > 0) ", ${it.children} children" else "" }
+                ?: "Not a booking page link yet: it needs shipCode, sailDate and packageCode.",
+            style = MaterialTheme.typography.bodySmall,
+            color = if (parsed == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+    OutlinedTextField(priceNow, { priceNow = it }, label = { Text("Fare now (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = money)
+    Text("Leave Fare now empty and the next check sets it.", style = MaterialTheme.typography.bodySmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(rule == WatchRule.ANY_DROP, { ruleCode = WatchRule.ANY_DROP.code }, label = { Text("Any drop") })
+        FilterChip(rule == WatchRule.PERCENT, { ruleCode = WatchRule.PERCENT.code }, label = { Text("% below") })
+        FilterChip(rule == WatchRule.BELOW, { ruleCode = WatchRule.BELOW.code }, label = { Text("Below my price") })
+    }
+    when (rule) {
+        WatchRule.ANY_DROP -> Unit
+        WatchRule.PERCENT -> OutlinedTextField(percent, { percent = it }, label = { Text("Percent below the fare when set") }, singleLine = true, keyboardOptions = money)
+        WatchRule.BELOW -> OutlinedTextField(target, { target = it }, label = { Text("My price") }, singleLine = true, keyboardOptions = money)
+    }
+    Button({
+        val err = vm.addSailingWatch(link, priceNow, rule, percent, target)
+        message = err ?: "Sailing watch added. The next check prices it (pull down to check now)."
+        if (err == null) { link = ""; priceNow = ""; target = "" }
+    }) { Text("Watch this fare") }
+    message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+}
+
 @Composable
 private fun AddWatchForm(vm: MainViewModel) {
     var link by rememberSaveable { mutableStateOf("") }
     // A link shared to the app fills the form.
-    androidx.compose.runtime.LaunchedEffect(vm.sharedLink) { vm.sharedLink?.let { link = it } }
+    androidx.compose.runtime.LaunchedEffect(vm.sharedLink) {
+        vm.sharedLink?.takeIf { io.github.mrarron.royalpebble.alerts.ProductLink.parse(it) != null }?.let { link = it }
+    }
     var name by rememberSaveable { mutableStateOf("") }
     var priceNow by rememberSaveable { mutableStateOf("") }
     var ruleCode by rememberSaveable { mutableStateOf(WatchRule.ANY_DROP.code) }
@@ -216,6 +280,8 @@ private fun WatchCardRow(vm: MainViewModel, w: PriceWatch, muted: Boolean) {
             val price = w.lastPrice
             val status = when {
                 price != null -> "Now " + Notifier.money(price, w.currency) + if (w.isHit(price)) " · below your trigger" else ""
+                w.isSailing && w.lastStatus == "not_for_sale" -> "That cabin type isn't for sale on this sailing right now"
+                w.isSailing && w.lastStatus == "no_price_data" -> "Royal gave no fare last time; the next check tries again"
                 w.lastStatus == "not_available_for_passenger" -> "Not available for this guest or sailing"
                 w.lastStatus == "no_longer_for_sale" -> "Not for sale, or already booked"
                 else -> "Last check: ${w.lastStatus.replace('_', ' ')}"
@@ -224,7 +290,8 @@ private fun WatchCardRow(vm: MainViewModel, w: PriceWatch, muted: Boolean) {
             if (w.lastCheckedAt > 0) {
                 Text("Checked " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(w.lastCheckedAt)), style = MaterialTheme.typography.bodySmall)
             }
-            Text(w.code + (if (w.reservationId.isNotBlank()) " · booking ${w.reservationId}" else "") + " · ${w.guestAge}", style = MaterialTheme.typography.bodySmall)
+            Text(if (w.isSailing) "Sailing fare · ${w.shipCode} ${w.sailDate} · ${w.code} · checked even with nothing booked"
+                else w.code + (if (w.reservationId.isNotBlank()) " · booking ${w.reservationId}" else "") + " · ${w.guestAge}", style = MaterialTheme.typography.bodySmall)
             if (muted) Text("Muted: no alerts until you unmute it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({ vm.setMuted(w.muteKey, w.name.ifBlank { w.code }, !muted) }) { Text(if (muted) "Unmute" else "Mute") }

@@ -58,19 +58,19 @@ class ScheduleAlertTest {
 
     @Test
     fun textsSayItIsUpAndWhatIsFree() {
-        val name = ScheduleAlert.sailingName("Harmony of the Seas", "2026-12-12")
-        assertEquals("Harmony of the Seas Dec 12", name)
-        assertEquals("Schedule is up: Harmony of the Seas Dec 12", ScheduleAlert.phoneTitle("first", name))
-        assertEquals("More of the schedule is up: Harmony of the Seas Dec 12", ScheduleAlert.phoneTitle("grew", name))
+        val name = ScheduleAlert.sailingName("Harmony of the Seas", "2026-06-13")
+        assertEquals("Harmony of the Seas Jun 13", name)
+        assertEquals("Schedule is up: Harmony of the Seas Jun 13", ScheduleAlert.phoneTitle("first", name))
+        assertEquals("More of the schedule is up: Harmony of the Seas Jun 13", ScheduleAlert.phoneTitle("grew", name))
         assertEquals("412 events posted, 380 free, 45 free shows and activities to reserve. Reserve them in the Royal app before they fill up.",
             ScheduleAlert.phoneText("first", counts(412, 380, 45), 0))
         assertTrue(ScheduleAlert.phoneText("grew", counts(412, 380, 45), 300).startsWith("Now 412 events (was 300), "))
-        assertEquals("schedule|HM|2026-12-12", ScheduleAlert.muteKey("HM", "2026-12-12"))
+        assertEquals("schedule|HM|2026-06-13", ScheduleAlert.muteKey("HM", "2026-06-13"))
     }
 
     @Test
     fun theWatchNoticeFitsAndPacks() {
-        val n = ScheduleAlert.watchNotice("Harmony of the Seas Dec 12", counts(1412, 1380, 145))
+        val n = ScheduleAlert.watchNotice("Harmony of the Seas Jun 13", counts(1412, 1380, 145))
         assertEquals(NoticeKind.SCHEDULE, n.kind)
         assertEquals("1412 events, 1380 free", n.first)
         assertEquals("145 to reserve", n.second)

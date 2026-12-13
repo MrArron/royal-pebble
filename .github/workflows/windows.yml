@@ -1,0 +1,85 @@
+# Builds Royal Pebble Price Watch (windows/) on a real Windows machine: its
+# tests, then the installer and the portable exe, kept as a download on the
+# workflow run (Actions > Windows app > the run > Artifacts). The exe isn't
+# code-signed.
+#
+# Run by hand with a **release tag** (Actions > Windows app > Run workflow >
+# release_tag, for example `v1.7.1`) to build the version in windows/package.json
+# and attach to that existing release: both exes, latest.yml and the installer's
+# blockmap. The installed app finds the newest full release that has a latest.yml
+# (windows/src/main/updater.js), so Windows files ride along with the main
+# release and there is no separate windows-v* release. The release's pre-release
+# and Latest flags are left alone.
+name: Windows app
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing release to attach the Windows files to (for example v1.7.1); empty = build only'
+        required: false
+        default: ''
+  pull_request:
+    paths:
+      - 'windows/**'
+      - 'src/pkjs/royal.js'
+      - 'test/fixtures/login-HM-sample.json'
+      - 'tools/store/icon_c.js'
+      - '.github/workflows/windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Build installer and portable exe
+        run: |
+          npx electron-builder --win --x64 --publish never -c.win.signAndEditExecutable=true
+          ls -l release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: royal-pebble-price-watch-windows
+          path: |
+            windows/release/*.exe
+            windows/release/*.blockmap
+            windows/release/latest.yml
+          retention-days: 30
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: royal-pebble-price-watch-windows
+          path: dist
+      - name: Attach to the release
+        run: |
+          ls -l dist
+          VERSION=$(node -p "require('./windows/package.json').version")
+          grep -q "^version: ${VERSION}$" dist/latest.yml || { echo "latest.yml is not for $VERSION"; cat dist/latest.yml; exit 1; }
+          gh release view "$TAG" --repo "$REPO" >/dev/null
+          gh release upload "$TAG" dist/latest.yml dist/*.exe dist/*.blockmap --repo "$REPO" --clobber

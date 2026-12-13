@@ -262,13 +262,25 @@ class RoyalClientTest {
     }
 
     @Test
+    fun aRefusedEnrichedBookingListFallsBackToThePlainListAndKeepsTheOrders() {
+        val plain = """{"payload":{"profileBookings":[{"shipCode":"HM","sailDate":"20270306","bookingId":"R1","passengerId":"P1"}]}}"""
+        val fake = FakeRoyal(script = mapOf(1 to 403, 2 to plain))
+        val mine = client(fake).fetchMine(auth, "HM", "20270306", null)
+        assertEquals("/v1/profileBookings/ACC1", fake.calls[1].path)
+        assertNull(fake.calls[1].query.takeIf { "enriched" in it })
+        assertNull((mine["stateroom"] as? JsonPrimitive)?.takeIf { it.isString })
+        assertNull(mine["ordersError"])
+        assertTrue(fake.calls.any { it.path == "/calendar/v1/HM/orderHistory" })
+    }
+
+    @Test
     fun shipsAndSailDates() {
         val fake = FakeRoyal(script = mapOf(
             1 to """{"payload":{"ships":[{"brand":"R","shipCode":"WN","name":"WONDER OF THE SEAS"},{"brand":"R","shipCode":"HM","name":"Harmony of the Seas"}]}}""",
-            2 to """{"payload":{"voyages":[{"sailDate":"20270306"},{"sailDate":"20261212"},{"sailDate":"20250102"}]}}"""))
+            2 to """{"payload":{"voyages":[{"sailDate":"20270306"},{"sailDate":"20260613"},{"sailDate":"20250102"}]}}"""))
         val c = client(fake)
         assertEquals(listOf("HM", "WN"), c.fetchShips().map { it.code })
-        assertEquals(listOf("2026-12-12", "2027-03-06"), c.fetchSailDates("HM", "2026-01-01"))
+        assertEquals(listOf("2026-06-13", "2027-03-06"), c.fetchSailDates("HM", "2026-01-01"))
         assertEquals(listOf("/v2/ships", "/v3/ships/HM/voyages"), fake.calls.map { it.path })
     }
 

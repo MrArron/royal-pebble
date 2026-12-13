@@ -72,7 +72,11 @@ object PythonBridge {
         }
     }
 
-    fun run(context: Context, onLine: (String) -> Unit): RunResult {
+    /**
+     * Runs the price check. With [watchesOnly] (a background check with nothing booked, CheckGate) only the
+     * sailing watches run, anonymously: the script gets no account, so it neither signs in nor reads a booking.
+     */
+    fun run(context: Context, watchesOnly: Boolean = false, onLine: (String) -> Unit): RunResult {
         val config = Prefs.configFile(context)
         if (!config.exists()) {
             return RunResult.failure("No configuration yet. Open Settings > Royal account and enter your account.")
@@ -94,7 +98,7 @@ object PythonBridge {
             dir.mkdirs()
             dir.listFiles { f -> f.name.startsWith("injected-config") }?.forEach { it.delete() }
             val temp = File(dir, "injected-config.yaml")
-            val shared = sharedSignIn(context, config.readText())
+            val shared = if (watchesOnly) Shared("", "sailing watches only, no sign-in") else sharedSignIn(context, config.readText())
             if (shared.stop != null) {
                 io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(context, "prices", "check not started: ${shared.note}")
                 return@synchronized RunResult.failure(shared.stop)
@@ -110,6 +114,8 @@ object PythonBridge {
                     Prefs.useLatestScript(context),
                     io.github.mrarron.royalpebble.alerts.PriceWatches.scriptJson(assignSailing(context)),
                     shared.json,
+                    io.github.mrarron.royalpebble.alerts.PriceWatches.cruiseJson(Prefs.priceWatches(context)),
+                    watchesOnly,
                 ).toString()
                 val result = RunResult.parse(json, System.currentTimeMillis())
                 if (shared.json.isNotEmpty()) {

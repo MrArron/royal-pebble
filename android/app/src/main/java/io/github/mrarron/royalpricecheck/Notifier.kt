@@ -1,5 +1,7 @@
 package io.github.mrarron.royalpricecheck
 
+import io.github.mrarron.royalpebble.alerts.CheckinChanges
+import io.github.mrarron.royalpricecheck.watch.WatchHost
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -55,12 +57,14 @@ object Notifier {
     const val CH_CHECKIN = "checkin"
     const val CH_STATUS = "status"
     const val CH_SCHEDULE = "schedule_posted"
+    const val CH_REMINDER = "event_reminders"
 
     fun createChannels(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_PRICE, "Price drops", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_WATCH, "Price watches", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_SCHEDULE, "Schedule posted", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_REMINDER, "Event reminders", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_CHECKIN, "Check-in changes", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_STATUS, "Check problems", NotificationManager.IMPORTANCE_LOW))
     }
@@ -122,13 +126,19 @@ object Notifier {
         // same price alerts again). A failed check keeps the old list, so the next good one doesn't repeat them.
         if (current.ok) Prefs.setNotifiedKeys(c, (drops.map { it.key } + hits.map { it.key }).toSet())
 
-        val before = previous?.bookings?.associate { it.reservationId to it.checkinLabel } ?: emptyMap()
-        current.bookings.forEachIndexed { i, b ->
-            val old = before[b.reservationId]
-            if (old != null && old != b.checkinLabel) {
-                out.add(PhoneNotice(CH_CHECKIN, 100 + i, "${b.shipName} ${prettyDate(b.sailDate)}", "Check-in: $old → ${b.checkinLabel}", kind = "checkin"))
-            }
+        // Check-in changes: only real labels count ("TBD" means the lookup failed), compared with the last
+        // real label remembered per booking, so a failed or partial run can't flip the label and alert.
+        val known = Prefs.checkinLabels(c) ?: previous?.bookings.orEmpty()
+            .filter { CheckinChanges.isReal(it.checkinLabel) }.associate { it.reservationId to it.checkinLabel }
+        val diff = CheckinChanges.diff(known, current.bookings.associate { it.reservationId to it.checkinLabel })
+        Prefs.setCheckinLabels(c, diff.known)
+        diff.changes.forEachIndexed { i, ch ->
+            val b = current.bookings.first { it.reservationId == ch.reservationId }
+            WatchHost.logApp(c, "alerts", "check-in label changed: ${ch.old} -> ${ch.new}")
+            out.add(PhoneNotice(CH_CHECKIN, 100 + i, "${b.shipName} ${prettyDate(b.sailDate)}", "Check-in: ${ch.old} → ${ch.new}", kind = "checkin"))
         }
+        val skipped = current.bookings.count { !CheckinChanges.isReal(it.checkinLabel) }
+        if (skipped > 0) WatchHost.logApp(c, "alerts", "check-in: $skipped booking(s) had no label this run (lookup failed), no alert")
 
         if (background && current.exitCode == 1) {
             out.add(PhoneNotice(CH_STATUS, 2, "Price check failed", current.error ?: "Open the app and look at the log."))
@@ -145,8 +155,9 @@ object Notifier {
             else -> "at or below ${money(h.trigger, h.currency)}"
         }
         return PhoneNotice(
-            CH_WATCH, PhoneNotice.idFor(h.muteKey), "Price watch: ${h.name}",
-            "${h.name} is $now, $why. Book it in the Royal app's Cruise Planner.",
+            CH_WATCH, PhoneNotice.idFor(h.muteKey), if (h.sailing) "Sailing fare: ${h.name}" else "Price watch: ${h.name}",
+            "${h.name} is $now, $why. " + if (h.sailing) "Book it on royalcaribbean.com (the price is for the cabin type and guests in your link)."
+            else "Book it in the Royal app's Cruise Planner.",
             h.muteKey, h.name, "watch",
         )
     }

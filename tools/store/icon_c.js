@@ -16,10 +16,11 @@
 // chosen icon (C3b, owner 2026-11-21) as the store art: store/art/icon-144.png,
 // store/art/icon-80.png and store/art/banner-720x320.png.
 // Run: node tools/store/icon_c.js
+// The Windows price watch draws its app icon from C3B (`windows/scripts/make-icon.js`
+// requires this file for `svg` and `C3B`; nothing runs then).
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('playwright');
 
 const OUT = path.join(__dirname, '..', '..', 'store', 'concepts');
 const ART = path.join(__dirname, '..', '..', 'store', 'art');
@@ -135,7 +136,10 @@ function svg(body, px) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 100 100">${body}</svg>`;
 }
 
-(async () => {
+module.exports = { svg, C3B };
+
+if (require.main === module) (async () => {
+  const { chromium } = require('playwright');
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ deviceScaleFactor: 1 });

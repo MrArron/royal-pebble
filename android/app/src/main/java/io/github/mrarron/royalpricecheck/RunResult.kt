@@ -47,9 +47,12 @@ data class RunResult(
     val guestCheckin: List<GuestCheckin>,
     val itemsChecked: Int,
     val raw: String,
-    /** Rows for the app's own price watches (Prices > Watches). */
+    /** Rows for the app's own price watches (Prices > Watches), sailing watches included. */
     val watched: List<WatchedRow> = emptyList(),
 ) {
+    /** True when this check only priced the sailing watches (nothing booked: CheckGate). */
+    val watchesOnly: Boolean get() = runCatching { JSONObject(raw).optBoolean("watchesOnly") }.getOrDefault(false)
+
     val ok: Boolean get() = exitCode == 0
     val alerts: List<PriceDrop> get() = drops.filter { it.alert }
 
@@ -103,7 +106,9 @@ data class RunResult(
                 },
                 itemsChecked = o.optInt("itemsChecked"),
                 raw = o.toString(),
-                watched = o.optJSONArray("watched").objects().map {
+                // The app's item watches, then its sailing (cruise fare) watches: both are folded into the watches
+                // by item code and sailing (PriceWatches.apply); a sailing watch's rows have no booking.
+                watched = (o.optJSONArray("watched").objects() + o.optJSONArray("cruiseWatched").objects()).map {
                     WatchedRow(
                         reservationId = it.optString("reservation_id"),
                         code = it.optString("item_code"),

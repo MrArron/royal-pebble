@@ -200,7 +200,7 @@ object CruiseData {
         val unmatched = mutableListOf<String>()
         var matched = 0
         for (o in timed) {
-            if (o["category"].str() == "pt_shoreX") continue
+            if (o["category"].str() == "pt_shoreX" || o["category"].str() == "pt_dining") continue  // dining goes at its venue (slice.js)
             val key = titleKey(o["title"].str())
             if (events.any { it.date == o["date"].str() && it.time == o["time"].str() && titleKey(it.title) == key }) matched++
             else unmatched += o["title"].str()!!
