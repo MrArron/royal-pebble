@@ -20,7 +20,8 @@ var SHIPS = {
     onDeck: function(n, d) { return n.indexOf(String(d)) === 0; },
     // The Perfect Storm's launch area is on 18; its deck 15 spot is the slide run.
     otherDeck: ['The Perfect Storm Waterslides'],
-    sources: ['svg', 'app']    // every conflict says what each of these shows
+    sources: ['svg', 'app'],   // every conflict says what each of these shows
+    needsHow: false
   },
   EX: {
     decks: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
@@ -34,7 +35,8 @@ var SHIPS = {
       return d === (n >= 1800 && n < 1900 ? 12 : n >= 1200 && n < 1700 ? 10 : Math.floor(n / 1000));
     },
     otherDeck: [],
-    sources: ['svg']           // no Royal app plan to compare yet
+    sources: ['svg'],          // no Royal app plan to compare yet
+    needsHow: true             // every open entry says what to do on board
   }
 };
 
@@ -149,11 +151,27 @@ Object.keys(SHIPS).forEach(function(ship) {
       ['kind', 'using', 'check'].concat(S.sources).forEach(function(k) {
         assert.ok(typeof c[k] === 'string' && c[k], c.id + ' ' + k);
       });
-      assert.ok(c.venues || c.deck, c.id + ' names venues or a deck');
+      assert.ok(c.venues || c.deck || c.whole, c.id + ' names venues, a deck or the whole ship');
       if (c.deck) { assert.ok(DECKS.indexOf(c.deck) !== -1, c.id + ' deck'); }
       (c.venues || []).forEach(function(v) { assert.ok(TABLE.venues[v], c.id + ': ' + v + ' not in the venue table'); });
       if (c.status === 'confirmed') { assert.ok(c.truth, c.id + ' confirmed without the truth'); }
     });
+  });
+
+  shipTest('conflicts: open entries are testable on board (how to check, a yes/no question)', function() {
+    var cf = require('../../tools/shipmap/conflicts-' + ship + '.json');
+    cf.conflicts.filter(function(c) { return c.status === 'open'; }).forEach(function(c) {
+      if (S.needsHow) {
+        assert.ok(/\?$/.test(c.check), c.id + ': check is a question');
+        assert.ok(typeof c.how === 'string' && c.how.length >= 40, c.id + ' says how to check it on board');
+        assert.ok(/Map right/.test(c.how), c.id + ' says what Map right means');
+      }
+      // The card shows the deck for deck entries; a whole-ship entry names none.
+      if (c.kind === 'restroom') { assert.ok(c.deck, c.id + ' restroom entry names its deck'); }
+    });
+    var bundled = require('../../src/pkjs/data/conflicts-' + ship).conflicts;
+    assert.strictEqual(bundled.length, cf.conflicts.filter(function(c) { return c.status === 'open'; }).length);
+    if (S.needsHow) { bundled.forEach(function(c) { assert.ok(c.how, c.id + ' how reaches the card'); }); }
   });
 
   shipTest('conflicts: the phone script\'s copy is up to date (node tools/shipmap/build_conflicts.js)', function() {

@@ -191,6 +191,14 @@ the question to answer on board.
   `now`, and it leaves the Map check card. Anything seen on board still wins:
   reopen or confirm it. App-only disagreements stay `open`, even when `using`
   is `app`.
+- **`how` and `whole`** (a ship with no Royal app plan to compare, like EX):
+  `how` is what to do on board, in a sentence or two, ending with what *Map
+  right* means; the card shows it first as "How to check". The test requires it
+  for every open entry of such a ship. `whole: true` marks an entry about the
+  whole ship, not one deck or venue. The card asks "Is the map right?" with
+  Map right / Map wrong / Not checked; the saved answers stay `website right` /
+  `neither` / `not checked`, so Map right = `website right`, Map wrong =
+  `neither` in a notes export.
 - **After any change here**, run `node tools/shipmap/build_conflicts.js`: it
   bundles the open entries into `src/pkjs/data/conflicts-<SHIP>.js` for the card
   (the data test fails until it's up to date).

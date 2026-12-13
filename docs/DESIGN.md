@@ -1190,6 +1190,10 @@ period is 60 minutes today. Make it longer if you like.`
   `website right` / `app right` / `neither` / `not checked`, an optional
   where and a note; `Flagged on watch – add details` rows; `Found by the app`
   rows; **Add a problem**; **Copy notes**; Clear notes. Brief: "Map check".
+  An entry with a `how` (Explorer) shows **How to check** first, and, with no
+  Royal app plan to compare, asks "Is the map right?" with Map right / Map wrong
+  / Not checked (saved as `website right` / `neither` / `not checked`); an entry
+  about the whole ship shows "Whole ship" under its question.
 - **Usage log:** entry count and size, **Copy part 1 of N**, Clear log, on/off.
   Brief: "Usage log".
 - **Help** card opens the Help screen (§12.7).

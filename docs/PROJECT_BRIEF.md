@@ -233,7 +233,7 @@ was built later for other reasons.
   see `docs/ROYAL_LOGIN_DATA.md`)), the same alerts on the watch (Watch alerts now on by default),
   and alert hours (default 8 AM to 9 PM) that hold background-check alerts
   overnight until the hours open.
-- **Explorer of the Seas map** (1.6.36; phone only, no watch change): venue table, Ship GPS, voice words and Map check entries for Explorer (`EX`), built with the ship-map tools made to handle a ship whose deck plans are each drawn to their own scale. Not yet checked on board.
+- **Explorer of the Seas map** (1.6.36, polished in 1.7.8; phone only, no watch change): venue table, Ship GPS, voice words and Map check entries for Explorer (`EX`), built with the ship-map tools made to handle a ship whose deck plans are each drawn to their own scale. Not yet checked on board (1.7.8: its 23 Map check entries each say how to check them on board and ask "Is the map right?").
 - **Price watch picker** (1.6.33, PRs #139 and #140): items are picked from a list instead of pasted: shore excursions from the schedule, and drinks, internet, dining, activities and spa loaded from the Cruise Planner with the saved login. No watch change; the version bump only lets the update check see the release.
 - **Harmony map corrections** (1.6.37, phone-side data only, no watch change): cabin 14146 moved about 6.4 m aft to sit between 14144 and 14148, and inside cabin 11677 (deck 11 starboard) added, both from Royal's newer plan. They live in `tools/shipmap/cabins-HM.overrides.json`, applied by `tools/shipmap/apply_cabin_overrides.js` after `extract_cabins.py`, with `likely` entries in `conflicts-HM.json`; any on-board sighting still overrides them. Routes from those two cabins change; no other route moves.
 - **Ship Wi-Fi test** (1.7.2; Android app only, no watch code change, the bump lets the update check see it): Settings > Ship Wi-Fi test asks the Royal app's
@@ -361,7 +361,9 @@ day).
   `src/pkjs/data/conflicts-<SHIP>.js` by `tools/shipmap/build_conflicts.js`), with
   its question and what each source says. Answers: `website right` / `app
   right` / `neither` / `not checked`, an optional where and a note. **Add a
-  problem** covers anything else.
+  problem** covers anything else. Explorer's entries also carry `how` (what to
+  do on board) and, with no app plan, ask "Is the map right?" (Map right / Map
+  wrong / Not checked, stored as `website right` / `neither`).
 - **Flag a map problem** is the last row of every place page on a mapped
   ship: Select saves the time, place, what the page showed and the route start
   (`Flagged on watch – add details` on the card). The watch can't take notes:
