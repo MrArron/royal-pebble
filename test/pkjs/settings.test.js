@@ -489,8 +489,8 @@ test('Events rows: age, arrive-early and a Notes toggle (§12.5)', function() {
   new Function(script);
   assert.ok(html.indexOf('function ageText(') !== -1, 'age wording embedded');
   assert.ok(script.indexOf("'Arrive ' + e.early + ' min early'") !== -1, 'arrive-early text');
-  assert.ok(script.indexOf('data-act="notes" aria-expanded="false">Notes &middot; ') !== -1, 'notes toggle');
-  assert.ok(script.indexOf('<ul class="notes" hidden>') !== -1, 'notes collapsed');
+  assert.ok(script.indexOf('data-act="notes" aria-expanded="'  + "' + !!open + '" + '">Notes &middot; ') !== -1, 'notes toggle');
+  assert.ok(script.indexOf("<ul class=\"notes\"' + (open ? '' : ' hidden') + '>") !== -1, 'notes collapsed unless open');
 });
 
 test('Events rows: details line of whole items, final tag first, top-aligned (C1)', function() {
@@ -515,7 +515,7 @@ test('Events rows: details line of whole items, final tag first, top-aligned (C1
   assert.ok(html.indexOf('.ev{display:flex;gap:14px;align-items:flex-start;') !== -1, 'top-aligned row');
   assert.ok(html.indexOf('margin-top:-10px;') !== -1, 'star on the first line');
   // Order under the title: details, Notes, reservation line, other chips.
-  assert.ok(script.indexOf("'</b>' + metaLine(bits) + notesBlock(e) + eventExtras(e)") !== -1, 'line order');
+  assert.ok(script.indexOf("'</b>' + metaLine(bits) + notesBlock(e, notesOpen) + eventExtras(e)") !== -1, 'line order');
   assert.ok(script.indexOf('return e ? resBlock(e) + eventTags(e) :') !== -1, 'reservation before chips');
   // Excursion rows use the same items.
   assert.ok(script.indexOf("return metaLine(['All day from '") !== -1, 'all-day rental items');
@@ -644,6 +644,25 @@ test('Ready to sail card on the page: nine checks in order, jump buttons, backup
     assert.ok(script.indexOf("act === '" + a + "'") !== -1, a + ' button');
   });
   assert.ok(script.indexOf('r.backupAt = backupAt;') !== -1, 'copy time returned');
+});
+
+test('Bring view: which events need preparing, and the chip is on the Events page (§12.5)', function() {
+  assert.strictEqual(config.needsBringing({notes: ['Wear closed shoes']}), true);
+  assert.strictEqual(config.needsBringing({notes: [], age: 'Ages 18+'}), true);
+  assert.strictEqual(config.needsBringing({notes: [], age: '', early: 15}), true);
+  assert.strictEqual(config.needsBringing({notes: [], age: '', early: 0}), false);
+  assert.strictEqual(config.needsBringing({}), false);
+  assert.strictEqual(config.needsBringing(null), false);
+  var state = {ships: [], status: {}, me: {}, theme: 'light', reminderLead: 15,
+    cruise: {shipCode: 'HM', shipName: 'Harmony of the Seas', sailDate: '2027-03-06', days: 4, nights: 3,
+             published: true, events: 2, lastSync: 'today'},
+    dayLoad: [], maxEvents: 160, api: royal.API, appKey: royal.APPKEY};
+  var script = pageScript(config.buildPage(state, new Date(2027, 2, 6, 12, 0)));
+  new Function(script);
+  assert.ok(script.indexOf("['bring', 'Bring &middot; ' + bringCount]") !== -1, 'chip label Bring · N');
+  assert.ok(script.indexOf('function needsBringing(') !== -1, 'helper embedded');
+  assert.ok(script.indexOf("(isStarred(e.key) || e.booked) && needsBringing(e)") !== -1, 'starred or booked only');
+  assert.ok(script.indexOf("evDay === 'bring'") !== -1, 'view handled');
 });
 
 var failed = 0;

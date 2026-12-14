@@ -12,7 +12,7 @@ the freeze.
 
 | Weeks before sailing | Work |
 |---|---|
-| 10 - 9 | Phase 6 P1 (Bring view); Phase 5 V6 tuning sessions start |
+| 10 - 9 | Phase 5 V6 tuning sessions start |
 | 9 - 7 | Phase 6 G1 (two dining pulls on one sailing), P2 |
 | 7 - 5 | Phase 6 P3 (or the typed fallback only, if G1 fails) |
 | 5 - 4 | Phase 6 P4, after the last Phase 5 watch change; one evening on the watch |
@@ -20,7 +20,7 @@ the freeze.
 | last 2 | **Freeze** (§5) |
 | 0 | Sailing (the test cruise) |
 
-If P4 slips past 3 weeks out, drop it: P1 still covers item 17 without the watch.
+If P4 slips past 3 weeks out, drop it: the Bring view (built, 1.7.8) still covers item 17 without the watch.
 
 **Status, 2026-11-15:** the weeks above have passed. The sailing is about
 four weeks out, so the freeze starts in about two. None of Phase 6 (P1-P4,
@@ -194,11 +194,10 @@ sneakers.
 
 | Option | Watch static | Notifies | Work |
 |---|---|---|---|
-| **17-A** `Bring · N` chip on the Events tab beside `★ Starred`, `To reserve`, `Clashes`: upcoming starred and booked events with notes, an age limit or an arrive-early time, grouped by day, notes open | 0 B | no | small, phone |
 | **17-B** The evening alert becomes a tomorrow alert that also lists what to bring | ~150-250 B | yes, evening buzz | medium, phone + watch |
 | 17-C `Bring: SeaPass · Sneakers` line on the morning and tomorrow cards (new message key, storage version bump) | ~200-300 B | no | medium, phone + watch + storage |
 
-**Recommendation: 17-A, then 17-B; skip 17-C** (costs more and only shows if
+**17-A (the Bring view) is built (1.7.8). Recommendation: 17-B; skip 17-C** (costs more and only shows if
 the card is opened).
 
 17-B in detail:
@@ -285,13 +284,12 @@ the typed fallback only.
 | PR | What | Version | Watch static |
 |---|---|---|---|
 | D1 | Docs: design notes for the Bring view, the tomorrow alert and the dining line in `DESIGN.md` (this plan and the brief changes are done) | none | - |
-| P1 | 17-A: `Bring · N` chip on the Events tab; Help line | 1.6.0 | 0 B |
 | G1 | Dining probe on a sailing two weeks out (§4.2) | none | - |
 | P2 | `schedule.dining` in both producers, `DATA_FORMAT.md`, shared fixture | 1.6.1 | 0 B |
 | P3 | 18-B line, Me tab fallback, 18-A text on My info (fallback only if G1 fails) | 1.6.2 | 0 B |
 | P4 | 17-B: tomorrow alert lists what to bring (`WATCH_PROTOCOL.md` alarm kind 3, `slice.js` `buildAlarms`, `alert_window.c`, Me switch, Test alerts adds one item) | 1.6.3 | ~150-250 B, ≤ 600 B |
 
-P1-P3 are phone and PC only and can run alongside Phase 5 tuning. P4 is the
+P2-P3 are phone and PC only and can run alongside Phase 5 tuning. P4 is the
 only watch PR and lands after the last Phase 5 watch change.
 
 **Tests:** P1 settings-page logic (which events show: starred, booked,
@@ -355,7 +353,7 @@ Bug fixes only; no new features.
 ## 7. Open questions for the owner
 
 1. **17-B:** is an evening buzz for what to bring wanted, or is the settings
-   page's Bring view (17-A, no watch bytes) enough?
+   page's Bring view (17-A, built in 1.7.8) enough?
 2. **17-B wording:** heading `BRING`, top label `Tomorrow`, switch `Also list
    what to bring`. Change any?
 3. **18-B:** a phone-made `Last dinner seating` line in Today and Home's NEXT
@@ -368,7 +366,7 @@ Bug fixes only; no new features.
    passports, safe) aren't planned; personal entries cover them. Want a
    one-tap "Add debark-night entries" on the settings page (phone only)?
 7. **Phase 6 before the freeze** (2026-11-15): with about two weeks left
-   before the freeze, which of P1 (Bring view), P2-P3 (dining) and P4 (the
+   before the freeze, which of P2-P3 (dining) and P4 (the
    tomorrow alert, the only watch PR) still go in, if any?
 8. **Who serves the watch on the sailing:** PebbleKit JS (the default) or the
    Android app, on each phone? The app needs the star reconciler (§3b) first.

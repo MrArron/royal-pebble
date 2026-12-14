@@ -1145,8 +1145,11 @@ period is 60 minutes today. Make it longer if you like.`
 
 - Search across every day (results grouped under day headers with a count
   line, first 150; finds personal entries and booked orders too), day chips,
-  and view chips `★ Starred`, `To reserve · N`, `Clashes · N` (each hidden at
-  0).
+  and view chips `★ Starred`, `To reserve · N`, `Clashes · N`, `Bring · N` (each
+  hidden at 0). **Bring** lists upcoming starred and booked events that have
+  notes, an age limit or an arrive-early time, grouped under day headers in
+  time order, with the notes already open, so sneakers and the SeaPass are
+  not a surprise. Page only, 0 bytes on the watch.
 - **Event row:** the time and a 48 px star sit at the top of the row, level
   with the title's first line. Under the title, in order: the details line,
   the `Notes · 2 ▾` toggle with the full notes, the reservation line, then
