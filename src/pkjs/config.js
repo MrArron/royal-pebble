@@ -656,6 +656,12 @@ var BODY = [
 // lasts 30 minutes; back-to-back isn't a clash. `items` are {at, minutes}, with
 // `at` in minutes on one clock (null when untimed). Returns, for each item, the
 // indexes of the items it clashes with, earliest first. Also runs in the page.
+// Bring view (docs/DESIGN.md 12.5): does an event carry something to prepare,
+// notes, an age limit or an arrive-early time? Embedded in the page as well.
+function needsBringing(e) {
+  return !!(e && ((e.notes && e.notes.length) || e.age || e.early));
+}
+
 function findClashes(items) {
   var end = function(x) { return x.at + (x.minutes > 0 ? x.minutes : 30); };
   return items.map(function(x, i) {
@@ -1939,7 +1945,7 @@ function pageMain(S, V, CL, SH) {
   var editing = null;    // index in personal, -1 for a new entry, null when closed
   var allEvents = [];
   var evDates = [];
-  var evDay = null;      // a date, 'starred', 'reserve' or 'clashes'
+  var evDay = null;      // a date, 'starred', 'reserve', 'clashes' or 'bring'
   var CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
   var evByKey = {};
   var STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 ' +
@@ -2097,9 +2103,21 @@ function pageMain(S, V, CL, SH) {
   }
 
   var toReserve = 0;
+  var bringCount = 0;
+
+  // Bring view: upcoming starred or booked events with notes, an age limit or an
+  // arrive-early time, so the sneakers and the SeaPass are not a surprise.
+  function bringList() {
+    return allEvents.filter(function(e) {
+      return (isStarred(e.key) || e.booked) && needsBringing(e) && !isFinished(e.date, e.time, e.minutes);
+    }).sort(function(a, b) {
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.time || '') < (b.time || '') ? -1 : (a.time || '') > (b.time || '') ? 1 : 0;
+    });
+  }
 
   function countToReserve() {
     toReserve = allEvents.filter(needsReserving).length;
+    bringCount = bringList().length;
   }
 
   // The reservation line under an event (§12.5): a chip and a button while
@@ -2251,16 +2269,16 @@ function pageMain(S, V, CL, SH) {
   }
 
   // An event's notes behind a "Notes · 2 ▾" toggle, collapsed (§12.5).
-  function notesBlock(e) {
+  function notesBlock(e, open) {
     if (!e.notes || !e.notes.length) {
       return '';
     }
-    return '<button class="notesbtn" data-act="notes" aria-expanded="false">Notes &middot; ' + e.notes.length +
-      ' <span aria-hidden="true">&#9662;</span></button><ul class="notes" hidden>' +
+    return '<button class="notesbtn" data-act="notes" aria-expanded="' + !!open + '">Notes &middot; ' + e.notes.length +
+      ' <span aria-hidden="true">&#9662;</span></button><ul class="notes"' + (open ? '' : ' hidden') + '>' +
       e.notes.map(function(n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>';
   }
 
-  function eventRow(e, withDate) {
+  function eventRow(e, withDate, notesOpen) {
     var on = isStarred(e.key);
     var bits = [finalTag(e)];
     if (withDate) {
@@ -2289,7 +2307,7 @@ function pageMain(S, V, CL, SH) {
         esc(shortClock(c.time)) : esc(c.venue)) + '</span>');
     }
     return '<div class="ev"><span class="tm">' + shortClock(e.time) + '</span><span class="t"><b>' + esc(e.title) +
-      '</b>' + metaLine(bits) + notesBlock(e) + eventExtras(e) + '</span>' +
+      '</b>' + metaLine(bits) + notesBlock(e, notesOpen) + eventExtras(e) + '</span>' +
       '<button class="star" data-act="star" data-key="' + esc(e.key) + '" aria-pressed="' + on + '" aria-label="' +
       (on ? 'Unstar ' : 'Star ') + esc(e.title) + '">' + STAR_SVG + '</button></div>';
   }
@@ -2304,6 +2322,9 @@ function pageMain(S, V, CL, SH) {
     }
     if (clashes.count) {
       lead.push(['clashes', 'Clashes &middot; ' + clashes.count]);
+    }
+    if (bringCount || evDay === 'bring') {
+      lead.push(['bring', 'Bring &middot; ' + bringCount]);
     }
     $('evDays').innerHTML = lead.concat(evDates.map(function(d) {
       return [d, esc(dayLabel(d))];
@@ -2355,7 +2376,7 @@ function pageMain(S, V, CL, SH) {
   function renderMine() {
     // Personal entries never need reserving, so the To reserve list leaves them
     // out. While searching they're in the results; only an open form stays here.
-    if (!evDates.length || evDay === 'reserve' || (searchText() && editing === null)) {
+    if (!evDates.length || evDay === 'reserve' || evDay === 'bring' || (searchText() && editing === null)) {
       $('evMine').innerHTML = '';
       return;
     }
@@ -2717,6 +2738,8 @@ function pageMain(S, V, CL, SH) {
         list.forEach(function(e) { shownToReserve[e.key] = true; });
       } else if (evDay === 'clashes') {
         list = upcoming.filter(function(e) { return !!clashes.byKey[e.key]; });
+      } else if (evDay === 'bring') {
+        list = bringList();
       } else {
         list = upcoming.filter(function(e) {
           if (e.date !== evDay) {
@@ -2731,8 +2754,13 @@ function pageMain(S, V, CL, SH) {
       }
       var shown = list.slice(0, 150);
       var gapAt = evDay === 'starred' ? freeGaps() : [];
+      var bringDay = '';
       html = shown.length ? '<div class="ev-list">' + shown.map(function(e) {
-        var row = eventRow(e, evDates.indexOf(evDay) === -1);
+        var row = eventRow(e, evDates.indexOf(evDay) === -1 && evDay !== 'bring', evDay === 'bring');
+        if (evDay === 'bring' && e.date !== bringDay) {
+          bringDay = e.date;
+          row = '<div class="mine-head"><small>' + esc(dayLabel(e.date).toUpperCase()) + '</small></div>' + row;
+        }
         var at = e.time ? atMinutes(e.date, e.time) : null;
         var before = '';
         while (at !== null && gapAt.length && gapAt[0].from < at) {
@@ -2740,6 +2768,7 @@ function pageMain(S, V, CL, SH) {
         }
         return before + row;
       }).join('') + gapAt.map(gapRow).join('') + '</div>' : '<div class="card"><p class="muted">' + (evDay === 'clashes' ? 'No clashes left.' :
+        evDay === 'bring' ? 'Nothing to bring. Starred or booked events with notes, an age limit or an arrive-early time show here.' :
         evDay === 'reserve' ? 'Every starred event that needs a reservation is marked reserved.' : evDay === 'starred' ? 'Nothing starred coming up. Tap the star next to an event, here or on the watch ' +
           '(hold Select).' : 'No events this day.') + '</p></div>';
       if (list.length > shown.length) {
@@ -4199,7 +4228,7 @@ function buildPage(state, now) {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<title>Royal Pebble</title><style>' + CSS + '</style></head><body>' + BODY +
-    '<script>' + findClashes.toString() + ';' + findGaps.toString() + ';' + readyMore.toString() + ';' + splitLog.toString() + ';' + mapExport.toString() + ';' +
+    '<script>' + needsBringing.toString() + ';' + findClashes.toString() + ';' + findGaps.toString() + ';' + readyMore.toString() + ';' + splitLog.toString() + ';' + mapExport.toString() + ';' +
     slice.isCasino.toString() + ';' + slice.eventCat.toString() + ';' + slice.ageText.toString() + ';' +
     slice.isFamily.toString() + ';' + slice.ageMask.toString() + ';(' +
     pageMain.toString() + ')(' + json + ', (' + venues.venueLib.toString() + ')(), (' +
@@ -4254,4 +4283,4 @@ function pageUrl(state, now) {
 }
 
 module.exports = {buildPage: buildPage, pageUrl: pageUrl, meRef: meRef, findClashes: findClashes, splitLog: splitLog,
-                  mapExport: mapExport, findGaps: findGaps, readyMore: readyMore};
+                  mapExport: mapExport, findGaps: findGaps, readyMore: readyMore, needsBringing: needsBringing};
