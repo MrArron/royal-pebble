@@ -859,6 +859,9 @@ connection), closes an Ask screen that has nothing on it yet.
 the log's usual time stamp (day and minute). Notes are cut at 330 characters.
 With nothing after the word, the card says `Say note, then the words` and
 nothing is logged. The note shows in the exported log and the settings page log.
+Since 1.7.8 the word may also come in the first few words (`make a note that`,
+`please note`, `new note`, `note to self`) or last (`... cutting me off, note.`),
+unless the rest is a place question the matcher can route.
 
 `voice_card`, little-endian:
 

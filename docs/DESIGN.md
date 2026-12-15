@@ -786,6 +786,11 @@ the behavior they produce is below.
   (`Say a place on Deck N`), `Which place?`, `No place matched`, `No place
   "word"` (the side that matched nothing), `Not something I know`, and `NOT
   YET` for schedule and opening-time questions, each with a `TRY` example.
+- **Misheard places (1.7.8):** a name with the right consonants and the wrong
+  vowels (`Vanda Jammer`, `Windjimmer`) matches the place outright. A span that
+  matches nothing but is close to one place (a quarter of the letters, or the
+  consonants one off) gets `No place "word"` plus `DID YOU MEAN  <place>?`
+  instead of the `TRY` row; it never routes there unasked. Nothing close, no guess.
 - A spoken cabin is checked against the plans (`No cabin N on Harmony`, `Say
   all 4 or 5 digits`) and kept only as the route start.
 - **Usage log:** a `voice` line per turn on the phone (heard, matched, the
