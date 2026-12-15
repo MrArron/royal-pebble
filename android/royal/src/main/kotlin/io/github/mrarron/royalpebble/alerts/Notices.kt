@@ -14,7 +14,11 @@ object NoticeKind {
 }
 
 /** One booking notice as the watch shows it: a title and two lines of text made on the phone. */
-data class BookingNotice(val kind: Int, val title: String, val first: String, val second: String)
+data class BookingNotice(
+    val kind: Int, val title: String, val first: String, val second: String,
+    /** Cruise minutes for the schedule-change kinds 0-2 (moved, cancelled, check); -1 (no time) for the booking kinds. */
+    val from: Int = -1, val to: Int = -1,
+)
 
 /** Turns detected alerts into the packed NOTICE bytes of docs/WATCH_PROTOCOL.md. */
 interface NoticePacker {
@@ -116,11 +120,14 @@ object NoticeEncoder : NoticePacker {
         return out.toByteArray()
     }
 
-    /** One notice, little-endian: kind, int32 from, int32 to (both -1), title, line 1, line 2 (uint8 length + bytes). */
+    private fun int32(out: ByteArrayOutputStream, v: Int) = repeat(4) { out.write((v ushr (8 * it)) and 255) }
+
+    /** One notice, little-endian: kind, int32 from, int32 to (both -1 for booking notices), title, line 1, line 2 (uint8 length + bytes). */
     fun encode(n: BookingNotice): ByteArray {
         val out = ByteArrayOutputStream()
         out.write(n.kind and 255)
-        repeat(8) { out.write(255) } // from and to: int32 -1 twice
+        int32(out, n.from)
+        int32(out, n.to)
         for ((text, max) in listOf(n.title.ifEmpty { "Your cruise" } to TITLE_MAX, n.first to LINE_MAX, n.second to LINE_MAX)) {
             val b = utf8(text, max)
             out.write(b.size)

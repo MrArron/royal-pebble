@@ -869,7 +869,28 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   shown sailing also reads the Royal calendar and stars the matching events, apart from the rest of the
   refresh, so it can work where only `api.rccl.com` answers (with a saved sign-in, about an hour). A button
   `Bring in my calendar now` and a result line. Log lines `calendar  <who>: synced from Royal: N planned
-  items, M matched, ...` or `calendar  <who>: skipped: <reason>`.
+  items, M matched, ...` or `calendar  <who>: skipped: <reason>`. A 401 on a sign-in kept from an earlier
+  request is answered once with a new sign-in (`calendar  <who>: sign-in: 401 on a kept sign-in, signed in
+  again: ok`); a 401 line now adds the refusal's challenge, server and error code, never its text.
+  While Ship Wi-Fi mode is on and the app is on board, an hourly **at-sea refresh** downloads the shown
+  sailing's schedule and bookings (no planner list, no prices; `at-sea  refreshed ...`), because the
+  price check's refresh pauses on board.
+- **Calendar probe** (1.7.8; Settings > Ship Wi-Fi, read only): asks the calendar in different ways one at a time and
+  logs one `probe` line per request (status, time, header NAMES, bot-protection hints, ship marker, body size and
+  shape; never a body, token or name): `1 A/B` over each network (default, Wi-Fi, cellular), `2 reads` a harmless
+  GraphQL read and two REST bookmark reads, `4 shape` ten request changes, `5 sign-in` a brand-new sign-in with the
+  calendar on both Royal hosts, `6 net` DNS, TCP and TLS facts. With Repeat on, step 7 asks again every 5 minutes for
+  an hour. Anything that works where the normal request is refused is flagged (notification, banner, `calendar-fix  FLAG`
+  line, `probe  FOUND <key>`) with **Lock in these settings**; locked in, the pulls ask that way, and if it later fails
+  while the default works the app goes back to the default and flags that. **Reset to default** clears it. A 401 in a
+  scheduled pull logs `net=`, token minutes left and `lock=`.
+- **Moved and cancelled alerts** (1.7.8): after any download of the sailing, a starred or booked event Royal
+  moved or dropped gives one phone notification (Mute, alert hours) and the watch's own MOVED or CANCELLED
+  notice (no watch change; Watch alerts must be on). Royal hides a booked slot from the schedule listing, so
+  bookings are compared on their own: a booking gone from the list is cancelled, one back at another day or
+  time is moved. A download with an empty or failed booking list alerts nothing. Log lines `changes  after
+  <who>: 1 moved, 0 cancelled, 0 to check (0 starred, 1 booked); 1 new, 0 already alerted` or `nothing moved
+  or cancelled`; the same change is never alerted twice.
   Under it (Ship Wi-Fi mode on), the switch **Two-way stars: also put my stars on my Royal calendar** (off). Switching
   on shows what would change and sends nothing (`Would change: N to star here, ... to add to Royal, ...`); the
   button `Run the test and bring both sides together` adds and deletes one throwaway reminder, syncs both ways and

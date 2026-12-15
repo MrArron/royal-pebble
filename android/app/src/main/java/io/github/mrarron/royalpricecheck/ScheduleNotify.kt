@@ -48,6 +48,12 @@ object ScheduleNotify {
 
     /** Sends the waiting watch notice, if any. Blocks; returns a log line or null when nothing waits. */
     fun sendPendingWatch(c: Context): String? {
+        val changes = ScheduleChangeNotify.sendPendingWatch(c)
+        val own = sendOwnPending(c)
+        return listOfNotNull(own, changes).joinToString(", ").ifEmpty { null }
+    }
+
+    private fun sendOwnPending(c: Context): String? {
         val o = sp(c).getString("watch_pending", null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return null
         if (!Prefs.watchAlerts(c)) { clearPending(c); return null }
         if (o.optString("mute") in Prefs.mutedKeys(c)) { clearPending(c); return "Schedule watch alert: muted" }
