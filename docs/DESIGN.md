@@ -1169,6 +1169,15 @@ period is 60 minutes today. Make it longer if you like.`
 
 ### 12.5 Events
 
+- **Days read as the sailing's own day numbers** (Android app): the day chips,
+  the day headers in search and star lists, Today, and Settings > Days say
+  `Day 3 · Tue 15 Dec`. On `By day` a card at the top gives the day label,
+  the port (`At sea` when blank) and `Dress code: ...`. The dress code is read
+  only from words in Royal's schedule data for that date ("Dress code: Smart
+  casual", "Formal Night" in an event's notes or title; shore-excursion gear
+  advice is skipped) and is never guessed; with no such words the line says
+  `not in Royal's schedule data`. Royal's product data has no dress-code
+  field, so expect that line unless the schedule spells it out.
 - Search across every day (results grouped under day headers with a count
   line, first 150; finds personal entries and booked orders too), day chips,
   and view chips `★ Starred`, `To reserve · N`, `Clashes · N` (each hidden at
