@@ -22,6 +22,8 @@ class ShipWifiTest(
     private val transport: Transport,
     private val now: () -> Long = System::currentTimeMillis,
     private val requestId: () -> String = { UUID.randomUUID().toString() },
+    /** Which calendar address worked last ([CalendarHosts]); null asks api.rccl.com only. */
+    private val hosts: CalendarHosts.Store? = null,
 ) {
     companion object {
         const val CALENDAR_URL = "https://api.rccl.com/en/royal/mobile/graphql"
@@ -53,6 +55,41 @@ class ShipWifiTest(
             last = Sent(0, emptyMap(), "", e.javaClass.simpleName)
             throw e
         }
+    }
+
+    /** The calendar request's answer, and which address gave it. [notes] say which addresses refused first. */
+    internal class OnHost(val reply: Sent, val url: String, val notes: List<String>)
+
+    /**
+     * Sends a calendar-address request ([build] makes it for an address) to the address that worked last, and on a
+     * refusal (401 or 403) to the other one. The one that answers 200 is remembered. [tryOther] false asks only [only].
+     */
+    internal fun sendOnHosts(build: (String) -> HttpRequest, only: String? = null): OnHost {
+        val order = if (only != null) listOf(only) else CalendarHosts.order(hosts, now())
+        val notes = ArrayList<String>()
+        var reply: Sent? = null
+        var used = order.first()
+        for ((i, url) in order.withIndex()) {
+            used = url
+            val r = send(build(url))
+            if (i > 0 && r.failure != null && reply != null) {
+                // The other address did not answer at all: the first one's refusal is what gets reported.
+                notes += "${CalendarHosts.label(url)} ${r.label}"
+                used = order[i - 1]
+                break
+            }
+            reply = r
+            if (r.failure == null && r.status == 200) {
+                CalendarHosts.worked(hosts, url, now())
+                break
+            }
+            if (i < order.lastIndex && r.failure == null && CalendarHosts.refused(r.status)) {
+                notes += "${CalendarHosts.label(url)} ${r.label}"
+                continue
+            }
+            break
+        }
+        return OnHost(reply!!, used, notes)
     }
 
     internal fun send(request: HttpRequest): Sent {
@@ -101,16 +138,21 @@ class ShipWifiTest(
         val use = fresh ?: kept
         val source = if (fresh != null) "new" else if (use != null) "saved" else "none"
 
-        val reply = send(if (use != null) calendarRequest(use) else HttpRequest("GET", CALENDAR_URL,
+        val on = if (use != null) sendOnHosts({ CalendarHosts.at(calendarRequest(use), it) }) else null
+        val reply = on?.reply ?: send(HttpRequest("GET", CALENDAR_URL,
             linkedMapOf("Accept" to "application/json", "User-Agent" to RoyalClient.USER_AGENT), followRedirects = false))
         val (items, note) = if (use != null) count(reply) else null to null
+        val hostNote = on?.let { (it.notes + "answered by ${CalendarHosts.label(it.url)}").takeIf { n -> n.size > 1 || it.url != CalendarHosts.API }?.joinToString("; ") }
 
         return ShipWifiResult(
             signIn = signIn,
             bookings = bookings,
             calendar = reply.label,
-            calendarNote = note ?: redirectHost(reply)?.let { "redirected to $it" }
-                ?: if (use != null && reply.failure == null && reply.status == 401) refusedDetail(reply) else null,
+            calendarNote = listOfNotNull(
+                note ?: redirectHost(reply)?.let { "redirected to $it" }
+                    ?: if (use != null && reply.failure == null && reply.status == 401) refusedDetail(reply) else null,
+                hostNote?.let { "hosts: $it" },
+            ).joinToString(", ").ifEmpty { null },
             items = items,
             marker = word(reply.headers[MARKER_HEADER]),
             shipCode = word(reply.headers[SHIP_HEADER]),
@@ -163,13 +205,13 @@ class ShipWifiTest(
     })
 
     /** One GraphQL request to the Royal app's address, with the app's headers. [variables] are the operation's. */
-    internal fun graphql(s: ShipSession, operation: String, query: String, variables: JsonObject): HttpRequest {
+    internal fun graphql(s: ShipSession, operation: String, query: String, variables: JsonObject, url: String = CALENDAR_URL): HttpRequest {
         val body = obj {
             str("operationName", operation)
             str("query", query)
             raw("variables", variables)
         }.toString()
-        return HttpRequest("POST", CALENDAR_URL, linkedMapOf(
+        return HttpRequest("POST", url, linkedMapOf(
             "appKey" to RoyalClient.APPKEY, "brand" to "royal", "platform" to "mobile", "accept-language" to "en",
             "x-request-id" to requestId(), "Account-Id" to s.accountId, "vds-id" to s.accountId,
             "Access-Token" to s.token, "Authorization" to "bearer ${s.token}",
@@ -295,7 +337,7 @@ data class ShipWifiResult(
         if (passed) "PASS: the calendar answered with $items items." else "FAIL: no calendar.",
         "Sign-in (www.royalcaribbean.com): $signIn",
         "Bookings (aws-prd.api.rccl.com): $bookings",
-        "Calendar (api.rccl.com): $calendar" + (calendarNote?.let { ", $it" } ?: ""),
+        "Calendar (api.rccl.com, then aws-prd.api.rccl.com if refused): $calendar" + (calendarNote?.let { ", $it" } ?: ""),
         "Ship label: " + (marker?.let { it + (shipCode?.let { c -> " ($c)" } ?: "") } ?: "none"),
         "Sign-in used: " + when (session) {
             "new" -> "new" + (expiry()?.let { ", $it" } ?: "")

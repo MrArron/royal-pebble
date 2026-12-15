@@ -42,7 +42,7 @@ class CalendarProbe(
             "https://api.rccl.com/en/royal/mobile/v1/ships/{ship}/sailDate/{date8}/id/{acct}/bookmarks",
             "${RoyalClient.COMMERCE}/v1/ships/{ship}/sailDate/{date8}/id/{acct}/bookmarks",
         )
-        const val OTHER_HOST_CALENDAR = "https://aws-prd.api.rccl.com/en/royal/mobile/graphql"
+        const val OTHER_HOST_CALENDAR = CalendarHosts.AWS
     }
 
     private val lines = ArrayList<String>()
