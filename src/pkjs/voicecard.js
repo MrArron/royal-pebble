@@ -729,7 +729,7 @@ function answer(text, ctx, isDemo, state, platform) {
 // question. The words after it are the note, logged with a time stamp (index.js).
 // Returns {kind: 'note' | 'bug', text} or null.
 var NOTE_START = /^\s*(?:(note)s?|(bug[\s,.\-]*reports?))\b[\s,:;.\-]*([\s\S]*)$/i;
-var NOTE_MAX = 330;  // log lines hold 400 characters (log.js DETAIL_MAX), with the prefix and turn
+var NOTE_MAX = 1000;  // the log keeps a note whole up to this (log.js NOTE_MAX)
 
 function parseNote(text) {
   var m = NOTE_START.exec(text || '');
@@ -773,12 +773,61 @@ function parseText(text, ctx) {
   return voice.parse(text, {ship: ship, isCabin: function(n) { return !!cabins.find(ship, n); }});
 }
 
+// "What is the next event in the Royal Theater", "what's next at the Schooner
+// Bar", "what's on in Studio B tonight": the venue's next events from the
+// schedule on the phone. Returns the venue words, or null.
+var VENUE_NEXT = [
+  /\bnext (?:events?|shows?|things?|activit(?:y|ies)|performances?)(?: (?:is|are))? (?:in|at|on|inside|over at) (.+)$/,
+  /\bwhat ?(?:'? ?s| is| are)? (?:the )?(?:next|up next|on|happening|playing|showing|coming up|going on|scheduled) (?:in|at|on|inside|over at) (.+)$/,
+  /\bwhat ?(?:'? ?s| is| are)? (?:in|at) (.+?) (?:next|tonight|today)$/
+];
+
+function venueNextSpan(t) {
+  var s = t.replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  for (var i = 0; i < VENUE_NEXT.length; i++) {
+    var m = VENUE_NEXT[i].exec(s);
+    if (m) {
+      var span = m[1].replace(/ (?:tonight|today|now|please|next|later)$/, '').replace(/^(?:the|a) /, '');
+      return span || null;
+    }
+  }
+  return null;
+}
+
+function venueNextCard(heard, span, ctx, state) {
+  var c = withoutSpoken(ctx);
+  c.shipCode = shipCode(ctx);
+  var p = parseText('where is the ' + span, ctx);
+  var place = p.intent === 'ROUTE' && p.B_target ? placeOf(p.B_target, ctx) : null;
+  if (!place) {
+    return note(heard, ['No place ' + quoted(pack.cutText(span, VALUE_MAX - 15)), tryRow('Next event in the Royal Theater')],
+                'Short phrases work best in noisy places');
+  }
+  var name = shortName(place.v.name, ctx);
+  var nowMin = slice.cruiseMinutes(slice.daysFromIso(ctx.bundle.sailDate), ctx.now || new Date());
+  var list = directory.eventsAt(place.v, c).filter(function(e) { return e.start !== slice.NO_TIME; });
+  if (!list.length) {
+    return {action: ACT_ROUTE, ref: place.ref, rows: [heard, {label: name.toUpperCase(), value: 'Nothing more today'}],
+            hint: 'Select: route to ' + name, title: place.v.name, header: ''};
+  }
+  var e = list[0];
+  var rows = [heard, {label: e.start <= nowMin ? 'NOW AT ' + name.toUpperCase() : 'NEXT AT ' + name.toUpperCase(),
+                      value: clock(e.start, state) + ' ' + e.title}];
+  if (list[1]) {
+    rows.push({label: 'THEN', value: clock(list[1].start, state) + ' ' + list[1].title});
+  }
+  if (list[2]) {
+    rows.push({label: 'AND', value: clock(list[2].start, state) + ' ' + list[2].title});
+  }
+  return {action: ACT_ROUTE, ref: place.ref, rows: rows, hint: 'Select: route to ' + name, title: place.v.name, header: ''};
+}
+
 // The commands that need no place names (the top of this file), or null.
 function fixedAnswer(t, heard, ctx, state) {
   var card = null, log = '';
   var on = onboardIntent(t);
   var hasCruise = !!(ctx.bundle && ctx.bundle.sailDate);
-  var p;
+  var p, span;
   if (on !== null) {
     card = onboardCard(on, heard, ctx, state);
     log = on ? 'on board' : 'ashore';
@@ -796,6 +845,9 @@ function fixedAnswer(t, heard, ctx, state) {
       p.intent === 'LOCATION_REFUSED' ? refusedCard(heard, p, ctx) : restroomCard(heard, ctx);
     log = 'restroom' + (card.rest ? ' from A=' + p.A_target + ' (' + p.A_how + ')' : card.start ? ' A=' + card.start.name : '') +
       (p.deck && !p.A ? ' deck ' + p.deck : '');
+  } else if (hasCruise && (span = venueNextSpan(t))) {
+    card = venueNextCard(heard, span, ctx, state);
+    log = 'venue next ' + span;
   } else if (hasCruise && (p = diningWant(t, slice.diningList(ctx.bundle, ctx.settings, ctx.now)))) {
     card = diningCard(heard, p, ctx, state);
     log = 'dining' + (p.meal ? ' ' + p.meal.toLowerCase() : '') + (p.venue ? ' venue' : '');

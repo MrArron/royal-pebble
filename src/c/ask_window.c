@@ -56,7 +56,7 @@ typedef struct {
   char hint[HINT_LEN];
   char title[VALUE_LEN / 2];   // ACT_ROUTE: shown on the Route screen until its page comes
   char header[VALUE_LEN / 2];
-  char heard[VALUE_LEN * 4];   // the transcript, kept to resend
+  char heard[VALUE_LEN * 8];   // the transcript, kept to resend (heap; voice notes run long)
 } Card;
 
 // On the heap while the screen is open (static data must stay under 64 KB).
@@ -260,7 +260,7 @@ static void close_empty(void *context) {
 }
 
 static void dictated(DictationSession *session, DictationSessionStatus status, char *text, void *context) {
-  usage_add(USAGE_VOICE, (uint8_t)status, (int16_t)(status == DictationSessionStatusSuccess ? codec_str_len(text, 255) : 0),
+  usage_add(USAGE_VOICE, (uint8_t)status, (int16_t)(status == DictationSessionStatusSuccess ? codec_str_len(text, 511) : 0),
             (int32_t)heap_bytes_free(), s_seq + 1);
   if (!s_card) {
     return;

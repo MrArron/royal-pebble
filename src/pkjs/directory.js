@@ -1110,7 +1110,7 @@ function message(page, opts) {
 }
 
 module.exports = {
-  REF_DECKS: REF_DECKS, REF_AREAS: REF_AREAS, REF_DECK: REF_DECK, REF_AREA: REF_AREA, REF_PLACE: REF_PLACE,
+  eventsAt: eventsAt, REF_DECKS: REF_DECKS, REF_AREAS: REF_AREAS, REF_DECK: REF_DECK, REF_AREA: REF_AREA, REF_PLACE: REF_PLACE,
   REF_ELEVATORS: REF_ELEVATORS, REF_BANK: REF_BANK, REF_FLAG: REF_FLAG, REF_CABIN: REF_CABIN, REF_REST_HERE: REF_REST_HERE,
   REF_TO_CABIN: REF_TO_CABIN, REF_REST_DECK: REF_REST_DECK, stateroomOf: stateroom, spokenStart: spokenStart,
   spokenEnded: spokenEnded, startNow: startNow, nearestRef: nearestRef, refOf: refOf, bankRefs: bankRefs,

@@ -95,11 +95,15 @@ test('before sailing and with no cruise saved', function() {
 
 test('details are one line and capped', function() {
   var l = makeTestLog(memStorage());
-  l.add('note', 'a\nb\t c  ' + new Array(600).join('z'));
+  l.add('other', 'a\nb\t c  ' + new Array(600).join('z'));
   var line = l.pageState('').text;
   assert.ok(line.indexOf('\n') === -1);
-  assert.ok(/  note  a b c zz/.test(line));
+  assert.ok(/  other  a b c zz/.test(line));
   assert.ok(/\.\.\.$/.test(line) && line.length < 460, line.length);
+  // A voice note is kept whole up to about 1000 characters.
+  var n = makeTestLog(memStorage());
+  n.add('note', 'NOTE: ' + new Array(1000).join('y'));
+  assert.ok(n.pageState('').text.length > 1000 && !/\.\.\.$/.test(n.pageState('').text));
 });
 
 test('entries persist on flush and load back', function() {
