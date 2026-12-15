@@ -188,7 +188,7 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
         val account = RoyalAccount.current(app)
         val sailing = CruiseHome.store(app).sailing()
         val saved = ShipSession.decode(PasswordVault.shipTestSession(app))
-        val r = ShipWifiTest(UrlConnectionTransport(20_000)).run(
+        val r = ShipWifiTest(UrlConnectionTransport(20_000), hosts = CalendarHostMemory(app)).run(
             account?.email, account?.password, sailing?.shipCode, sailing?.sailDate?.replace("-", ""),
             LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE), saved,
         )

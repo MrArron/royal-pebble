@@ -55,7 +55,7 @@ object CalendarSync {
             val got = runCatching { RoyalSync.signIn.get(email, password) { RoyalClient(UrlConnectionTransport(20_000)).login(email, password) } }.getOrNull()
             return got?.first to (got?.second == true)
         }
-        fun request(a: RoyalAuth?, useLock: Boolean) = RoyalCalendar(if (useLock) ProbeNet.transportFor(app, lockKey) else UrlConnectionTransport(20_000)).read(
+        fun request(a: RoyalAuth?, useLock: Boolean) = RoyalCalendar(if (useLock) ProbeNet.transportFor(app, lockKey) else UrlConnectionTransport(20_000), hosts = CalendarHostMemory(app)).read(
             a, email, sailing.shipCode, date8, ShipSession.decode(PasswordVault.shipTestSession(app)), withReminders,
             variant = lock?.takeIf { useLock && (it.key.startsWith("shape:") || it.key.startsWith("host:")) },
         )
@@ -169,6 +169,7 @@ object CalendarSync {
                 if (held?.first !== got.signedIn) held = Triple(got.signedIn, started, email.lowercase())
             }
             val items = read.items
+            if (read.hostNote.isNotEmpty()) log("calendar address: ${read.hostNote}")
             got.retry?.let { log("sign-in: $it") }
             if (items == null) {
                 synchronized(this) { held = null }   // the next pull signs in afresh

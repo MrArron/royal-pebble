@@ -18,8 +18,8 @@ class PlannedItem(
  * Reads the guest's own Royal calendar from the address the Royal app uses (api.rccl.com), the request the
  * Ship Wi-Fi test tries ([ShipWifiTest]). Read only: one query, no retries.
  */
-class RoyalCalendar(transport: Transport, private val now: () -> Long = System::currentTimeMillis) {
-    private val wire = ShipWifiTest(transport, now)
+class RoyalCalendar(transport: Transport, hosts: CalendarHosts.Store? = null, private val now: () -> Long = System::currentTimeMillis) {
+    private val wire = ShipWifiTest(transport, now, hosts = hosts)
 
     class Read(
         /** The calendar, or null when it could not be read ([problem] says why: a status or a short reason). */
@@ -33,6 +33,10 @@ class RoyalCalendar(transport: Transport, private val now: () -> Long = System::
         val used: ShipSession? = null,
         /** What the reply looked like (counts and masked shapes, no text), for the log. */
         val shape: String = "",
+        /** The address that answered ([CalendarHosts.API] or [CalendarHosts.AWS]); the writes go to the same one. */
+        val hostUrl: String = CalendarHosts.API,
+        /** Which addresses refused before this one answered, for the log ("" when the first answered). */
+        val hostNote: String = "",
     )
 
     /**
@@ -61,12 +65,21 @@ class RoyalCalendar(transport: Transport, private val now: () -> Long = System::
         if (fresh == null && RoyalParse.expiresAtMs(use.token)?.let { it <= now() } == true) {
             return Read(null, "the saved sign-in has run out", null, source)
         }
-        val reply = wire.send(wire.calendarRequest(use).let { variant?.apply?.invoke(it) ?: it })
+        // A locked-in host variant names its address; otherwise api.rccl.com and aws-prd.api.rccl.com are tried by turns.
+        val fixed = if (variant?.key?.startsWith("host:") == true) variant.apply(wire.calendarRequest(use)).url else null
+        val on = wire.sendOnHosts({ url ->
+            val base = if (fixed != null) wire.calendarRequest(use) else CalendarHosts.at(wire.calendarRequest(use), url)
+            variant?.apply?.invoke(base) ?: base
+        }, only = fixed)
+        val reply = on.reply
+        val note = (on.notes + if (on.notes.isNotEmpty() || on.url != CalendarHosts.API) listOf("answered by " + CalendarHosts.label(on.url)) else emptyList()).joinToString("; ")
         if (reply.failure != null || reply.status != 200) {
-            return Read(null, "calendar ${reply.label}" + if (reply.status == 401) " (${wire.refusedDetail(reply)})" else "", fresh, source)
+            return Read(null, "calendar ${reply.label}" + (if (reply.status == 401) " (${wire.refusedDetail(reply)})" else "") +
+                (if (on.notes.isNotEmpty()) " [hosts: ${on.notes.joinToString("; ")}; ${CalendarHosts.label(on.url)} ${reply.label}]" else ""),
+                fresh, source, hostUrl = on.url, hostNote = note)
         }
-        val items = parse(reply.body, withReminders) ?: return Read(null, "no calendar in the reply", fresh, source)
-        return Read(items, null, fresh, source, use, shape(reply.body))
+        val items = parse(reply.body, withReminders) ?: return Read(null, "no calendar in the reply", fresh, source, hostUrl = on.url, hostNote = note)
+        return Read(items, null, fresh, source, use, shape(reply.body), on.url, note)
     }
 
     companion object {

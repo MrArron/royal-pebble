@@ -890,6 +890,12 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   line, `probe  FOUND <key>`) with **Lock in these settings**; locked in, the pulls ask that way, and if it later fails
   while the default works the app goes back to the default and flags that. **Reset to default** clears it. A 401 in a
   scheduled pull logs `net=`, token minutes left and `lock=`.
+- **Calendar address fallback** (Android app): the calendar read, the Ship Wi-Fi test and the two-way star writes
+  ask `api.rccl.com` and, when it answers 401 or 403 (as it did on ship Wi-Fi, where it resolves to a private
+  address), `aws-prd.api.rccl.com` with the same sign-in. The address that answered is remembered (settings
+  `calendar_host`), goes first from then on, and `api.rccl.com` is asked first again every 6 hours; the writes go to
+  the address that answered the read. The log says which one was used (`calendar address: ...` after a switch,
+  `calendar-host  calendar address is now ...`). A locked-in `host:*` way still asks only its own address.
 - **Moved and cancelled alerts** (1.7.8): after any download of the sailing, a starred or booked event Royal
   moved or dropped gives one phone notification (Mute, alert hours) and the watch's own MOVED or CANCELLED
   notice (no watch change; Watch alerts must be on). Royal hides a booked slot from the schedule listing, so
