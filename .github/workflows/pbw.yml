@@ -1,0 +1,142 @@
+# Builds the Royal Pebble watch app (.pbw for the Pebble Time 2 and Pebble
+# Round 2) on a GitHub-hosted Linux runner, so a build no longer needs the
+# owner's PC. Same steps as the PC: pebble-tool 5.2.0 with SDK 4.44,
+# `pebble clean && pebble build`, then tools/watch_size.py (fails over the
+# 62 KB budget) and the phone-companion Node tests.
+#
+# Runs on pull requests that touch the watch app and by hand (Actions > Watch
+# app (pbw) > Run workflow). The pbw is kept as a download on the run
+# (artifact `royal-pebble-pbw`, file `royal-pebble-<version>.pbw`).
+#
+# Run by hand with a **release_tag** (an existing release such as `v1.7.7`) to
+# attach the pbw to that release, like the Windows app workflow does.
+# Every release carries pbw + APK + Windows files.
+name: Watch app (pbw)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing release to attach the pbw to (for example v1.7.7); empty = build only'
+        required: false
+        default: ''
+      ref:
+        description: 'Branch, tag or commit to build (empty = the ref the workflow was started on)'
+        required: false
+        default: ''
+  pull_request:
+    paths:
+      - 'src/c/**'
+      - 'src/pkjs/**'
+      - 'resources/**'
+      - 'package.json'
+      - 'wscript'
+      - 'test/pkjs/**'
+      - 'test/fixtures/**'
+      - 'tools/watch_size.py'
+      - '.github/workflows/pbw.yml'
+
+permissions:
+  contents: read
+
+env:
+  PEBBLE_TOOL_VERSION: '5.2.0'
+  PEBBLE_SDK_VERSION: '4.44'
+
+jobs:
+  pbw:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Phone companion tests
+        run: |
+          for t in test/pkjs/*.test.js; do
+            echo "== $t"
+            node "$t"
+          done
+
+      - name: Sync tool tests
+        run: python3 tools/dev/test_cruise_sync.py
+
+      # The SDK (with its ARM toolchain) lives in ~/.pebble-sdk; cache it by the
+      # pinned versions so a run does not download it every time.
+      - name: Cache Pebble SDK
+        id: sdkcache
+        uses: actions/cache@v4
+        with:
+          path: ~/.pebble-sdk
+          key: pebble-sdk-${{ env.PEBBLE_SDK_VERSION }}-tool-${{ env.PEBBLE_TOOL_VERSION }}-${{ runner.os }}
+
+      - name: Install pebble-tool and the SDK
+        run: |
+          uv tool install "pebble-tool==${PEBBLE_TOOL_VERSION}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          pebble --version
+          if [ ! -d "$HOME/.pebble-sdk/SDKs/${PEBBLE_SDK_VERSION}" ]; then
+            pebble sdk install "${PEBBLE_SDK_VERSION}"
+          fi
+          pebble sdk activate "${PEBBLE_SDK_VERSION}"
+          pebble sdk list
+
+      - name: Build
+        run: |
+          pebble clean
+          pebble build 2>&1 | tee build.log
+          ls -l build/*.pbw
+
+      - name: Size check (budget 62 KB, both watches)
+        run: |
+          python3 tools/watch_size.py | tee size.txt
+          { echo '### Watch size'; echo '```'; cat size.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Name the pbw
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist
+          cp build/royal-pebble.pbw "dist/royal-pebble-${VERSION}.pbw" 2>/dev/null \
+            || cp build/*.pbw "dist/royal-pebble-${VERSION}.pbw"
+          # Every watch binary and the manifest must be in it
+          unzip -l "dist/royal-pebble-${VERSION}.pbw"
+          unzip -p "dist/royal-pebble-${VERSION}.pbw" appinfo.json | node -e "
+            const a = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+            console.log('versionLabel', a.versionLabel, 'targetPlatforms', a.targetPlatforms);
+            if (!a.targetPlatforms.includes('emery') || !a.targetPlatforms.includes('gabbro')) process.exit(1);
+          "
+          cp size.txt dist/size.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: royal-pebble-pbw
+          path: dist/
+          retention-days: 30
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    needs: pbw
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: royal-pebble-pbw
+          path: dist
+      - name: Attach to the release
+        run: |
+          ls -l dist
+          gh release view "$TAG" --repo "$REPO" >/dev/null
+          gh release upload "$TAG" dist/*.pbw --repo "$REPO" --clobber
