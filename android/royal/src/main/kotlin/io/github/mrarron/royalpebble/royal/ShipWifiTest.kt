@@ -109,7 +109,8 @@ class ShipWifiTest(
             signIn = signIn,
             bookings = bookings,
             calendar = reply.label,
-            calendarNote = note ?: redirectHost(reply)?.let { "redirected to $it" },
+            calendarNote = note ?: redirectHost(reply)?.let { "redirected to $it" }
+                ?: if (use != null && reply.failure == null && reply.status == 401) refusedDetail(reply) else null,
             items = items,
             marker = word(reply.headers[MARKER_HEADER]),
             shipCode = word(reply.headers[SHIP_HEADER]),
@@ -194,6 +195,25 @@ class ShipWifiTest(
         null
     }
 
+    /**
+     * What a refused reply looked like, for the log: its server's and challenge's short names and the error
+     * code in its body, each only when it is a plain code. Never any text of the reply.
+     */
+    internal fun refusedDetail(reply: Sent): String {
+        fun header(name: String) = reply.headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
+        val parts = ArrayList<String>()
+        word(header("www-authenticate")?.trim()?.substringBefore(' '))?.let { parts += "challenge=$it" }
+        word(header("server"))?.let { parts += "server=$it" }
+        word(header(MARKER_HEADER))?.let { parts += "marker=$it" }
+        val root = json(reply) as? JsonObject
+        val err = ((root?.get("errors") as? JsonArray)?.firstOrNull() as? JsonObject)
+        val code = listOf(err?.get("extensions").objOrEmpty()["code"], err?.get("code"), root?.get("code"), root?.get("error"))
+            .firstNotNullOfOrNull { word((it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content) }
+        code?.let { parts += "code=$it" }
+        parts += "body ${reply.body.length} B"
+        return parts.joinToString(", ")
+    }
+
     /** A short code from a header or a schema name; anything else is dropped. */
     private fun word(value: String?): String? = value?.trim()?.takeIf { Regex("[A-Za-z0-9_-]{1,40}").matches(it) }
 
@@ -218,6 +238,14 @@ class ShipSession(
         str("reservationId", reservationId); str("shipCode", shipCode); str("date8", date8)
         str("savedAt", savedAtMs.toString())
     }.toString()
+
+    /** True when this sign-in is [email]'s, for this sailing, and has not run out at [nowMs]. */
+    fun usableFor(email: String, ship: String, date8: String, nowMs: Long): Boolean =
+        this.email.equals(email, ignoreCase = true) && shipCode == ship && this.date8 == date8 &&
+            (RoyalParse.expiresAtMs(token)?.let { it > nowMs } ?: true)
+
+    /** Minutes since this sign-in was saved. */
+    fun ageMinutes(nowMs: Long): Long = (nowMs - savedAtMs).coerceAtLeast(0) / 60_000
 
     override fun toString(): String = "ShipSession(<private>)"
 

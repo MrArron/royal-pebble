@@ -787,6 +787,11 @@ the behavior they produce is below.
   (`Say a place on Deck N`), `Which place?`, `No place matched`, `No place
   "word"` (the side that matched nothing), `Not something I know`, and `NOT
   YET` for schedule and opening-time questions, each with a `TRY` example.
+- **Misheard places (1.7.8):** a name with the right consonants and the wrong
+  vowels (`Vanda Jammer`, `Windjimmer`) matches the place outright. A span that
+  matches nothing but is close to one place (a quarter of the letters, or the
+  consonants one off) gets `No place "word"` plus `DID YOU MEAN  <place>?`
+  instead of the `TRY` row; it never routes there unasked. Nothing close, no guess.
 - A spoken cabin is checked against the plans (`No cabin N on Harmony`, `Say
   all 4 or 5 digits`) and kept only as the route start.
 - **Usage log:** a `voice` line per turn on the phone (heard, matched, the
@@ -870,7 +875,28 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   shown sailing also reads the Royal calendar and stars the matching events, apart from the rest of the
   refresh, so it can work where only `api.rccl.com` answers (with a saved sign-in, about an hour). A button
   `Bring in my calendar now` and a result line. Log lines `calendar  <who>: synced from Royal: N planned
-  items, M matched, ...` or `calendar  <who>: skipped: <reason>`.
+  items, M matched, ...` or `calendar  <who>: skipped: <reason>`. A 401 on a sign-in kept from an earlier
+  request is answered once with a new sign-in (`calendar  <who>: sign-in: 401 on a kept sign-in, signed in
+  again: ok`); a 401 line now adds the refusal's challenge, server and error code, never its text.
+  While Ship Wi-Fi mode is on and the app is on board, an hourly **at-sea refresh** downloads the shown
+  sailing's schedule and bookings (no planner list, no prices; `at-sea  refreshed ...`), because the
+  price check's refresh pauses on board.
+- **Calendar probe** (1.7.8; Settings > Ship Wi-Fi, read only): asks the calendar in different ways one at a time and
+  logs one `probe` line per request (status, time, header NAMES, bot-protection hints, ship marker, body size and
+  shape; never a body, token or name): `1 A/B` over each network (default, Wi-Fi, cellular), `2 reads` a harmless
+  GraphQL read and two REST bookmark reads, `4 shape` ten request changes, `5 sign-in` a brand-new sign-in with the
+  calendar on both Royal hosts, `6 net` DNS, TCP and TLS facts. With Repeat on, step 7 asks again every 5 minutes for
+  an hour. Anything that works where the normal request is refused is flagged (notification, banner, `calendar-fix  FLAG`
+  line, `probe  FOUND <key>`) with **Lock in these settings**; locked in, the pulls ask that way, and if it later fails
+  while the default works the app goes back to the default and flags that. **Reset to default** clears it. A 401 in a
+  scheduled pull logs `net=`, token minutes left and `lock=`.
+- **Moved and cancelled alerts** (1.7.8): after any download of the sailing, a starred or booked event Royal
+  moved or dropped gives one phone notification (Mute, alert hours) and the watch's own MOVED or CANCELLED
+  notice (no watch change; Watch alerts must be on). Royal hides a booked slot from the schedule listing, so
+  bookings are compared on their own: a booking gone from the list is cancelled, one back at another day or
+  time is moved. A download with an empty or failed booking list alerts nothing. Log lines `changes  after
+  <who>: 1 moved, 0 cancelled, 0 to check (0 starred, 1 booked); 1 new, 0 already alerted` or `nothing moved
+  or cancelled`; the same change is never alerted twice.
   Under it (Ship Wi-Fi mode on), the switch **Two-way stars: also put my stars on my Royal calendar** (off). Switching
   on shows what would change and sends nothing (`Would change: N to star here, ... to add to Royal, ...`); the
   button `Run the test and bring both sides together` adds and deletes one throwaway reminder, syncs both ways and
@@ -1144,6 +1170,15 @@ period is 60 minutes today. Make it longer if you like.`
 
 ### 12.5 Events
 
+- **Days read as the sailing's own day numbers** (Android app): the day chips,
+  the day headers in search and star lists, Today, and Settings > Days say
+  `Day 3 · Tue 15 Dec`. On `By day` a card at the top gives the day label,
+  the port (`At sea` when blank) and `Dress code: ...`. The dress code is read
+  only from words in Royal's schedule data for that date ("Dress code: Smart
+  casual", "Formal Night" in an event's notes or title; shore-excursion gear
+  advice is skipped) and is never guessed; with no such words the line says
+  `not in Royal's schedule data`. Royal's product data has no dress-code
+  field, so expect that line unless the schedule spells it out.
 - Search across every day (results grouped under day headers with a count
   line, first 150; finds personal entries and booked orders too), day chips,
   and view chips `★ Starred`, `To reserve · N`, `Clashes · N` (each hidden at

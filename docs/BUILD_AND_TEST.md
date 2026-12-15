@@ -93,7 +93,7 @@ Measurements and limits.
 
 | What | Where it can be built | How |
 |---|---|---|
-| Watch app `.pbw` | Only the owner's PC (Pebble SDK in WSL); not in CI, not in a cloud session | `pebble clean && pebble build` (WSL, `CLAUDE.md` Commands), then `python3 tools/watch_size.py`. Output `build/royal-pebble.pbw` |
+| Watch app `.pbw` | GitHub Actions (Linux runner), no PC needed; also the owner's PC (Pebble SDK in WSL) for emulator work. Not in a cloud session (its proxy blocks the SDK download) | Workflow **Watch app (pbw)** (`.github/workflows/pbw.yml`): runs on PRs touching `src/c/**`, `src/pkjs/**`, `resources/**`, `package.json`, `wscript` or the tests, or by hand (Actions > Watch app (pbw) > Run workflow, optional `ref`). It installs pebble-tool 5.2.0 + SDK 4.44 (pinned, cached), runs the Node and sync-tool tests, `pebble clean && pebble build`, `tools/watch_size.py` (fails over the 62 KB budget) and checks the pbw holds emery and gabbro. Artifact `royal-pebble-pbw` holds `royal-pebble-<version>.pbw` and `size.txt`. Run by hand with a `release_tag` (an existing release such as `v1.7.7`) to attach the pbw to that release. On the PC: `pebble clean && pebble build` (WSL, `CLAUDE.md` Commands), then `python3 tools/watch_size.py`; output `build/royal-pebble.pbw` |
 | Android `.apk` | Only GitHub Actions (a cloud container can't reach Google's Maven) | Workflow **Android app**: runs on PRs touching `android/**`, `src/pkjs/**`, `test/fixtures/**`, `package.json`. After a merge, run it by hand on `main` (Actions > Android app > Run workflow); merges haven't started it by themselves. Artifact `royal-pebble-android` holds `royal-pebble-android-0.1.0-<commit>.apk` |
 | Link test app | Its own Gradle project, `android/linktest/` | See its README (Phase 0 only) |
 | Windows price watch installer and portable `.exe` | GitHub Actions (Windows runner); a zip of the app on Linux without Wine | Workflow **Windows app**: runs on PRs touching `windows/**`, `src/pkjs/royal.js` or `tools/store/icon_c.js`, or by hand (Actions > Windows app > Run workflow). Running it by hand with a `release_tag` (an existing release such as `v1.7.1`) attaches both exes, `latest.yml` and the blockmap to that release; the installed app updates from the newest full release that has a `latest.yml` (`windows/README.md`, Releasing a version). Artifact `royal-pebble-price-watch-windows` holds `Royal-Pebble-Price-Watch-Setup-<version>.exe` and the portable exe. Not code-signed |
@@ -103,7 +103,7 @@ CloudPebble, which drops the `companionApp` entry the Android app needs), and
 sideload the `.apk`. A matched test build is a pbw and an apk from the same
 commit.
 
-SDK version: since 2026-11-21 the owner's PC builds with SDK 4.44 and
+SDK version: since 2026-11-21 the owner's PC, and since the Watch app (pbw) workflow CI, builds with SDK 4.44 and
 pebble-tool 5.2.0, so every `.pbw` is a permissions app (`manifestVersion: 2`)
 that gets only what `package.json` `usesPermissions` declares (Internet for
 Royal Caribbean's domains, 1.6.28). Don't build a commit older than 1.6.28 on
@@ -114,8 +114,8 @@ build: `STORE_READINESS.md` §7.
 
 | Suite | Runs where | Command |
 |---|---|---|
-| Phone companion (Node) | Anywhere with Node, also a cloud session; not in CI | `for t in test/pkjs/*.test.js; do node $t; done` |
-| Sync tool | Anywhere with Python; not in CI | `python3 tools/dev/test_cruise_sync.py` |
+| Phone companion (Node) | Anywhere with Node, also a cloud session; CI (Watch app (pbw) workflow, LF line endings) | `for t in test/pkjs/*.test.js; do node $t; done` |
+| Sync tool | Anywhere with Python; CI (Watch app (pbw) workflow) | `python3 tools/dev/test_cruise_sync.py` |
 | Windows price watch (Node) | Anywhere with Node; CI (Windows app workflow) | `cd windows && npm ci && npm test` |
 | Android bridge (Python) | CI (Android app workflow) | `cd android && python -m pytest tests` |
 | Android Kotlin | CI; `:royal`/`:watch` also locally (Java 21) | `./gradlew :royal:test :watch:test testDebugUnitTest` |
@@ -130,7 +130,7 @@ review and `@claude` workflows.
 ## 6. Handing a build to the owner
 
 1. Merge the PRs; run the Android app workflow on `main` and take its APK.
-2. Build the `.pbw` from the same commit on the PC (a PC session).
+2. Run the Watch app (pbw) workflow on `main` and take its pbw (no PC needed; the artifact is `royal-pebble-<version>.pbw`). Every release carries pbw + APK + Windows files: create the release, then run this workflow and the Windows app workflow with its `release_tag`.
 3. Put both in the project files under `builds/`
    (`royal-pebble-1.X.Y.pbw`, `royal-pebble-android-0.1.0-<commit>.apk`).
 4. Write `builds/TEST-CHECKLIST-1.X.Y.md`. Every item passes or fails on a log

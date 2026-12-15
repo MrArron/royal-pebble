@@ -693,6 +693,12 @@ function matchedCard(heard, p, ctx) {
       if (p.reason === 'no_command') {
         return note(heard, ['Not something I know', tryRow('Closest restroom')]);
       }
+      if (p.suggest) {
+        // The closest place to the words that matched none: say it, don't route there unasked.
+        var said = pack.cutText(p.miss === 'A' ? p.A : p.miss === 'B' ? p.B : p.A || p.B, VALUE_MAX - 15);
+        return note(heard, ['No place ' + quoted(said), {label: 'DID YOU MEAN', value: shortName(p.suggest, ctx) + '?'}],
+                    'Select to ask again, say the name');
+      }
       if ((p.miss === 'A' && p.B) || (p.miss === 'B' && p.A)) {
         // One side matched: say which word didn't ("from the Boardwalk to the sailboat").
         var word = pack.cutText(p.miss === 'A' ? p.A : p.B, VALUE_MAX - 15);
@@ -728,15 +734,23 @@ function answer(text, ctx, isDemo, state, platform) {
 // A voice note: a command that starts with "note" or "bug report" is not a place
 // question. The words after it are the note, logged with a time stamp (index.js).
 // Returns {kind: 'note' | 'bug', text} or null.
-var NOTE_START = /^\s*(?:(note)s?|(bug[\s,.\-]*reports?))\b[\s,:;.\-]*([\s\S]*)$/i;
+var NOTE_START = /^\s*(?:(?:(?:ok|okay|hey|um|uh|please|can you|could you|i want to|i would like to|make|take|add|leave|save|write|record|a|an|the|new|quick|short|voice|log|this is)\s+){0,3}(?:(note)s?|(bug[\s,.\-]*reports?)))\b(?:\s+(?:to (?:self|me|myself)|that|of|about|for later))?[\s,:;.\-]*([\s\S]*)$/i;
+// "...cutting me off, note." (dictation put the word last): everything before it.
+var NOTE_END = /^([\s\S]{12,}?)[\s,;:.\-]+(?:(note)s?|(bug[\s,.\-]*reports?))[\s.!?]*$/i;
 var NOTE_MAX = 1000;  // the log keeps a note whole up to this (log.js NOTE_MAX)
 
 function parseNote(text) {
   var m = NOTE_START.exec(text || '');
-  if (!m) {
+  var end = m ? null : NOTE_END.exec(text || '');
+  if (!m && !end) {
     return null;
   }
-  return {kind: m[1] ? 'note' : 'bug', text: m[3].replace(/\s+/g, ' ').replace(/\s+$/, '').slice(0, NOTE_MAX)};
+  var body = m ? m[3] : end[1];
+  if (!m && !/^(?:NO_MATCH|OUT_OF_SCOPE_KNOWN|INCOMPLETE)$/.test(voice.parse(body).intent)) {
+    return null;  // a place question that happens to end in "note"
+  }
+  return {kind: (m ? m[1] : end[2]) ? 'note' : 'bug',
+          text: body.replace(/\s+/g, ' ').replace(/\s+$/, '').slice(0, NOTE_MAX)};
 }
 
 function noteCard(heard, n) {

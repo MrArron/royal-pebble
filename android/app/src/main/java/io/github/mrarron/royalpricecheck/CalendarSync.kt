@@ -38,21 +38,60 @@ object CalendarSync {
     }
 
     /** One calendar read for the shown sailing: the store, the read, or why not (a line for the screen). */
-    class Fetch(val store: io.github.mrarron.royalpebble.store.CruiseStore, val read: RoyalCalendar.Read?, val problem: String?, val signedIn: RoyalAuth? = null)
+    class Fetch(val store: io.github.mrarron.royalpebble.store.CruiseStore, val read: RoyalCalendar.Read?, val problem: String?, val signedIn: RoyalAuth? = null,
+                /** Set when Royal refused a kept sign-in (401) and a new one was tried: how that went, for the log. */
+                val retry: String? = null)
 
     /** Signs in if allowed and reads the calendar (with the guest's reminders when [withReminders]). Blocks. */
     fun fetch(app: Application, email: String, password: String?, auth: RoyalAuth?, maySignIn: Boolean, withReminders: Boolean): Fetch {
         val store = CruiseHome.store(app)
         val sailing = store.sailing() ?: return Fetch(store, null, "Download your sailing first.")
-        val signedIn = auth ?: if (maySignIn && password != null) {
-            runCatching { RoyalSync.signIn.get(email, password) { RoyalClient(UrlConnectionTransport(20_000)).login(email, password) }.first }.getOrNull()
-        } else null
-        val read = RoyalCalendar(UrlConnectionTransport(20_000)).read(
-            signedIn, email, sailing.shipCode, sailing.sailDate.replace("-", ""),
-            ShipSession.decode(PasswordVault.shipTestSession(app)), withReminders,
+        val date8 = sailing.sailDate.replace("-", "")
+        // A locked-in way of asking (Settings > Ship Wi-Fi > Calendar probe): the first try uses it.
+        val lockKey = CalendarFix.locked(app)
+        val lock = CalendarFix.variant(app)
+        fun signInNow(): Pair<RoyalAuth?, Boolean> {
+            if (!maySignIn || password == null) return null to false
+            val got = runCatching { RoyalSync.signIn.get(email, password) { RoyalClient(UrlConnectionTransport(20_000)).login(email, password) } }.getOrNull()
+            return got?.first to (got?.second == true)
+        }
+        fun request(a: RoyalAuth?, useLock: Boolean) = RoyalCalendar(if (useLock) ProbeNet.transportFor(app, lockKey) else UrlConnectionTransport(20_000)).read(
+            a, email, sailing.shipCode, date8, ShipSession.decode(PasswordVault.shipTestSession(app)), withReminders,
+            variant = lock?.takeIf { useLock && (it.key.startsWith("shape:") || it.key.startsWith("host:")) },
         )
+        // Whether the sign-in used was one kept from an earlier request (handed in, or the shared one reused).
+        var kept = auth != null
+        var signedIn = auth
+        if (lockKey == "signin:new" && maySignIn && password != null) {
+            RoyalSync.signIn.forget(); forgetHeld(); signedIn = null; kept = false
+        }
+        if (signedIn == null) signInNow().let { signedIn = it.first; kept = it.second }
+        var read = request(signedIn, true)
+        var retry: String? = null
+        // Royal ends a sign-in after about an hour. A kept one that is refused is dropped and replaced once.
+        if (read.items == null && CalendarPullRules.retryWithNewSignIn(read.problem, kept) && maySignIn && password != null) {
+            RoyalSync.signIn.forget()
+            forgetHeld()
+            val again = signInNow().first
+            if (again != null) {
+                signedIn = again
+                read = request(again, true)
+                retry = "401 on a kept sign-in, signed in again: " + (if (read.items != null) "ok" else read.problem)
+            } else retry = "401 on a kept sign-in, signing in again failed"
+        }
+        // A locked-in way that fails is dropped once the default works again, and that is flagged.
+        if (read.items == null && lockKey != null && read.problem?.startsWith("calendar") == true) {
+            val plain = request(signedIn, false)
+            if (plain.items != null) {
+                CalendarFix.reset(app, "the locked-in way failed (${read.problem}) and the default works")
+                CalendarFix.flag(app, "Calendar: locked-in setting stopped working", "It was refused (${read.problem}). The app went back to the default way, which works now.")
+                read = plain
+            } else {
+                retry = (retry?.let { "$it; " } ?: "") + "locked-in way and default both refused"
+            }
+        }
         read.keep?.let { PasswordVault.saveShipTestSession(app, it.encode()) }
-        return Fetch(store, read, if (read.items == null) "Your Royal calendar could not be read: ${read.problem}." else null, signedIn)
+        return Fetch(store, read, if (read.items == null) "Your Royal calendar could not be read: ${read.problem}." else null, signedIn, retry)
     }
 
     /** Minutes between the calendar's own pulls (0 = only with refreshes). See [CalendarPullRules]. */
@@ -67,6 +106,7 @@ object CalendarSync {
 
     /** Starts, changes or stops the periodic pull to match the switch and the interval. Safe to call any time. */
     fun reschedule(c: Context) {
+        AtSeaRefresh.reschedule(c)
         val wm = WorkManager.getInstance(c)
         val m = pullMinutes(c)
         if (!enabled(c) || m == 0) {
@@ -82,6 +122,9 @@ object CalendarSync {
     // The sign-in the pulls made, kept in memory only so a pull every 15 minutes doesn't sign in every time.
     private var held: Triple<RoyalAuth, Long, String>? = null
     private var lastPullAt = 0L
+
+    @Synchronized
+    private fun forgetHeld() { held = null }
 
     @Synchronized
     private fun heldFor(email: String, now: Long): RoyalAuth? =
@@ -126,9 +169,14 @@ object CalendarSync {
                 if (held?.first !== got.signedIn) held = Triple(got.signedIn, started, email.lowercase())
             }
             val items = read.items
+            got.retry?.let { log("sign-in: $it") }
             if (items == null) {
                 synchronized(this) { held = null }   // the next pull signs in afresh
-                log("skipped: ${read.problem} (sign-in ${read.signIn})")
+                // On a 401 the facts the probe would want, in one compact line (Settings > Ship Wi-Fi > Calendar probe).
+                val facts = if (read.problem?.contains("HTTP 401") == true)
+                    ", net=${ProbeNet.kind(app)}, token ${got.signedIn?.expiresAtMs?.let { "${(it - System.currentTimeMillis()) / 60_000} min left" } ?: "age unknown"}, lock=${CalendarFix.locked(app) ?: "none"}"
+                else ""
+                log("skipped: ${read.problem} (sign-in ${read.signIn}$facts)")
                 return "Your Royal calendar could not be read: ${read.problem}."
             }
             val r = CalendarStars.apply(store, items)

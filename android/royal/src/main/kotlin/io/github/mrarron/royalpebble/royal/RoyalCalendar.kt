@@ -40,7 +40,7 @@ class RoyalCalendar(transport: Transport, private val now: () -> Long = System::
      * without it, [saved] is, when it is for this sailing and has not run out. The booking ids come from [saved]
      * when they fit, else from one bookings request.
      */
-    fun read(auth: RoyalAuth?, email: String, ship: String, date8: String, saved: ShipSession?, withReminders: Boolean = false): Read {
+    fun read(auth: RoyalAuth?, email: String, ship: String, date8: String, saved: ShipSession?, withReminders: Boolean = false, variant: CalendarVariants.Variant? = null): Read {
         val kept = saved?.takeIf {
             it.email.equals(email.trim(), ignoreCase = true) && it.shipCode == ship && it.date8 == date8
         }
@@ -61,8 +61,10 @@ class RoyalCalendar(transport: Transport, private val now: () -> Long = System::
         if (fresh == null && RoyalParse.expiresAtMs(use.token)?.let { it <= now() } == true) {
             return Read(null, "the saved sign-in has run out", null, source)
         }
-        val reply = wire.send(wire.calendarRequest(use))
-        if (reply.failure != null || reply.status != 200) return Read(null, "calendar ${reply.label}", fresh, source)
+        val reply = wire.send(wire.calendarRequest(use).let { variant?.apply?.invoke(it) ?: it })
+        if (reply.failure != null || reply.status != 200) {
+            return Read(null, "calendar ${reply.label}" + if (reply.status == 401) " (${wire.refusedDetail(reply)})" else "", fresh, source)
+        }
         val items = parse(reply.body, withReminders) ?: return Read(null, "no calendar in the reply", fresh, source)
         return Read(items, null, fresh, source, use, shape(reply.body))
     }

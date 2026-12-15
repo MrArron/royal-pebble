@@ -661,7 +661,16 @@ test('voice notes: note and bug report words are parsed, not matched as places',
   assert.strictEqual(voicecard.parseNote('bug, report map is off').kind, 'bug');
   assert.strictEqual(voicecard.parseNote('  NOTE   two   spaces ').text, 'two spaces');
   assert.strictEqual(voicecard.parseNote('notebook store'), null, 'a word that only starts with note');
-  assert.strictEqual(voicecard.parseNote('how do I get to the theater, note'), null, 'note must start the command');
+  assert.strictEqual(voicecard.parseNote('how do I get to the theater, note'), null, 'a place question ending in note is a place question');
+  // Dec 14 log: the word came last, and a long note was matched as a place.
+  assert.deepStrictEqual(voicecard.parseNote("We also need to see if there's a way to make these notes be a little bit longer as it keeps cutting me off note."),
+    {kind: 'note', text: "We also need to see if there's a way to make these notes be a little bit longer as it keeps cutting me off"});
+  assert.strictEqual(voicecard.parseNote('make a note that the pool deck door sticks').text, 'the pool deck door sticks');
+  assert.strictEqual(voicecard.parseNote('Please note, the buffet line was long').text, 'the buffet line was long');
+  assert.strictEqual(voicecard.parseNote('take a note to self that I need sunscreen').kind, 'note');
+  assert.strictEqual(voicecard.parseNote('the bug report: map is off at the theater').kind, 'bug');
+  assert.strictEqual(voicecard.parseNote('where is the notebook store'), null);
+  assert.strictEqual(voicecard.parseNote('noted'), null);
   assert.strictEqual(voicecard.parseNote('Note ' + new Array(1300).join('x')).text.length, 1000, 'long notes are kept up to 1000');
   assert.strictEqual(voicecard.parseNote('Note ' + new Array(600).join('x')).text.length, 599, 'a 600-character note is whole');
   var c = voicecard.answer('note the buffet line was long', CTX, false, 0);
@@ -674,6 +683,15 @@ test('voice notes: note and bug report words are parsed, not matched as places',
   assert.strictEqual(round.note.text, 'hello there', 'a Round 2 card keeps the note');
   // The note card still packs for the watch.
   unpack(voicecard.packCard(c));
+});
+
+test('voice: a misheard place gets a "Did you mean" card, not a route', function() {
+  var c = voicecard.answer('Directions to the polar bear', CTX, false, 0);
+  assert.strictEqual(c.action, voicecard.ACT_NONE);
+  assert.strictEqual(c.rows[2].label, 'DID YOU MEAN');
+  assert.ok(/^Solarium Bar/.test(c.rows[2].value), c.rows[2].value);
+  var none = voicecard.answer('Directions to the banana stand', CTX, false, 0);
+  assert.ok(none.rows.every(function(r) { return r.label !== 'DID YOU MEAN'; }), 'no guess when nothing is close');
 });
 
 test('voice notes: nothing after the word logs nothing', function() {
