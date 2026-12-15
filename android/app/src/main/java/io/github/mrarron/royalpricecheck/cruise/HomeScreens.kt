@@ -120,7 +120,7 @@ fun TodayScreen(vm: CruiseViewModel, mode: TripPhase.Mode, phase: TripPhase.Phas
             val aa = v.allAboard
             val left = aa?.let { it - now }
             HeroCard(
-                "Day ${day.day} · ${CruiseData.sailText(day.date)} · ${v.port.ifBlank { "At sea" }}",
+                "${CruiseData.dayLabel(day.day, day.date)} · ${v.port.ifBlank { "At sea" }}",
                 when {
                     aa == null -> if (v.type == "CRUISING") "At sea" else v.type.lowercase().replaceFirstChar { it.uppercase() }
                     left != null && left > 0 -> "${left / 60}:${(left % 60).toString().padStart(2, '0')}"
