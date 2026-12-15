@@ -85,6 +85,8 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   `aws-prd.api.rccl.com`, then the calendar with the public web AppKey and app-style headers.
   The token and booking ids are kept (Keystore-encrypted, `PasswordVault`) so a run where sign-in is blocked
   can still ask the calendar. The test itself is not part of any sync; nothing writes to the Royal account.
+- **Calendar probe** (1.7.8; `CalendarProbeApp.kt`, `ProbeNet.kt`, `CalendarFix.kt`, `royal/.../CalendarProbe.kt`,
+  `CalendarVariants.kt`): see docs/DESIGN.md. `CalendarSync.fetch` applies a locked-in variation and falls back.
 - **Moved and cancelled alerts** (1.7.8; `ScheduleChangeNotify.kt`, `royal/.../alerts/ScheduleChanges.kt`,
   hooked in `RoyalSync.run`): compares the sailing's bookings before and after each download and takes the
   star reconciler's change list; one phone notification and one watch notice per new change, remembered per
