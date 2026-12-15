@@ -535,6 +535,14 @@ function distance(a, b, max) {
   return d[a.length][b.length];
 }
 
+// The consonants of a squashed phrase with look-alike sounds folded (w~v, k~c,
+// z~s, ph~f), doubles collapsed: "vandajammer" and "windjammer" are both
+// "vndjmr". Speech-to-text keeps a name's consonants far more often than its vowels.
+function skeleton(c) {
+  return c.replace(/ph/g, 'f').replace(/[wv]/g, 'v').replace(/[kq]/g, 'c').replace(/z/g, 's')
+    .replace(/(?!^)[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
+}
+
 var matchers = {};
 
 // match(span, deck) -> {t: target name, i: index, flags, how: 'exact' | 'part' |
@@ -619,9 +627,58 @@ function makeMatcher(lex) {
     if (best !== -1 && bestD <= max && second > bestD) {
       return best;
     }
-    return unique(keys.filter(function(k) { return k.length >= 7 && c.indexOf(k) === 0 && c.length - k.length <= 3; }));
+    var tail = unique(keys.filter(function(k) { return k.length >= 7 && c.indexOf(k) === 0 && c.length - k.length <= 3; }));
+    if (tail !== -1) {
+      return tail;
+    }
+    // Same consonants ("vanda jammer" for the Windjammer): 7+ letters said, and
+    // one target clearly closest by consonants (identical, or one off from 6+).
+    var sc = skeleton(c);
+    if (c.length < 7 || sc.length < 5) {
+      return -1;
+    }
+    var hits = keys.filter(function(k) {
+      var sk = skeleton(k);
+      return k.length >= 7 && sk.length >= 5 && distance(sc, sk, 1) <= (sc.length >= 6 ? 1 : 0);
+    });
+    return unique(hits);
   }
-  return function(span, deck) {
+
+  // The closest place to a span that matched none, for "Did you mean ...?": a
+  // looser test than fuzzy() (a quarter of the letters, or the consonants one off),
+  // from one target only. Returns the target's name or null.
+  function suggest(span) {
+    var c = squash(span || '');
+    if (c.length < 4) {
+      return null;
+    }
+    var sc = skeleton(c);
+    var best = -1, bestScore = 99, tie = false;
+    keys.forEach(function(k) {
+      if (k.length < 4 || k.indexOf('|') !== -1) {
+        return;
+      }
+      var lim = Math.max(1, Math.floor(Math.min(c.length, k.length) / 4));
+      var d = distance(c, k, lim);
+      var sk = skeleton(k);
+      var ds = sc.length >= 4 && sk.length >= 4 ? distance(sc, sk, 1) : 99;
+      var score = d <= lim ? d / Math.max(c.length, k.length) : 99;
+      if (ds <= 1) {
+        score = Math.min(score, 0.05 + ds * 0.1);
+      }
+      if (score < bestScore) {
+        if (best !== map[k]) {
+          tie = false;
+        }
+        best = map[k];
+        bestScore = score;
+      } else if (score === bestScore && map[k] !== best) {
+        tie = true;
+      }
+    });
+    return best !== -1 && bestScore < 99 && !tie ? lex.t[best] : null;
+  }
+  var run = function(span, deck) {
     var c = squash(span || '');
     if (!c) {
       return null;
@@ -648,6 +705,8 @@ function makeMatcher(lex) {
     i = fuzzy(c);
     return i === -1 ? null : hit(i, 'fuzzy');
   };
+  run.suggest = suggest;
+  return run;
 }
 
 function matcher(ship) {
@@ -1149,6 +1208,13 @@ function parse(text, opts) {
       out[k] = r[k];
     }
   });
+  if (out.intent === 'NO_MATCH' && out.reason === 'no_place' && match.suggest) {
+    // "Did you mean ...?": the closest place to the words that matched none.
+    var guess = (out.miss !== 'B' && out.A && match.suggest(out.A)) || (out.miss !== 'A' && out.B && match.suggest(out.B));
+    if (guess) {
+      out.suggest = guess;
+    }
+  }
   if (out.intent === 'OUT_OF_SCOPE_KNOWN' || out.intent === 'INCOMPLETE' || (out.intent === 'NO_MATCH' && out.reason !== 'not_mapped')) {
     out.A_target = out.B_target = out.A_how = out.B_how = null;
   }
