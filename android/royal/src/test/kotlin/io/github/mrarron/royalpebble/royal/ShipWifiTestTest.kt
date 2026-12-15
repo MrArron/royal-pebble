@@ -88,6 +88,17 @@ class ShipWifiTestTest {
     }
 
     @Test
+    fun aRefusedCalendarSaysWhatKindOfRefusalNeverItsText() {
+        val body = """{"errors":[{"message":"secret words","extensions":{"code":"UNAUTHENTICATED"}}]}"""
+        val refused = HttpResponse(401, body, mapOf("www-authenticate" to "Bearer realm=\"x\"", "server" to "AkamaiGHost"))
+        val r = run(onBoard(refused), saved = run(online()).keep)
+        assertEquals("HTTP 401", r.calendar)
+        val line = r.logLine()
+        assertTrue(line, "challenge=Bearer" in line && "server=AkamaiGHost" in line && "code=UNAUTHENTICATED" in line)
+        assertFalse(line, "secret" in line)
+    }
+
+    @Test
     fun anExpiredSavedSignInIsStillTriedAndSaysSo() {
         val kept = run(online()).keep
         val r = run(onBoard(HttpResponse(401, "{}", ship)), saved = kept, at = nowMs + 26 * 60 * 60_000L)

@@ -28,4 +28,12 @@ object CalendarPullRules {
 
     /** Minutes since the previous pull, for the log, or null for the first one. */
     fun gapMinutes(previous: Long, now: Long): Long? = if (previous <= 0) null else (now - previous) / 60_000
+
+    /**
+     * Whether a refused read (the [problem] the calendar gave) should be tried once more with a new
+     * sign-in: Royal answers 401 to a sign-in that has run out, and only a sign-in kept from an earlier
+     * request can be that. A brand-new sign-in that is refused would be refused again.
+     */
+    fun retryWithNewSignIn(problem: String?, signInWasKept: Boolean): Boolean =
+        signInWasKept && problem?.startsWith("calendar HTTP 401") == true
 }

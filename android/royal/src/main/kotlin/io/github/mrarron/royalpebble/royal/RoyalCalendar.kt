@@ -62,7 +62,9 @@ class RoyalCalendar(transport: Transport, private val now: () -> Long = System::
             return Read(null, "the saved sign-in has run out", null, source)
         }
         val reply = wire.send(wire.calendarRequest(use))
-        if (reply.failure != null || reply.status != 200) return Read(null, "calendar ${reply.label}", fresh, source)
+        if (reply.failure != null || reply.status != 200) {
+            return Read(null, "calendar ${reply.label}" + if (reply.status == 401) " (${wire.refusedDetail(reply)})" else "", fresh, source)
+        }
         val items = parse(reply.body, withReminders) ?: return Read(null, "no calendar in the reply", fresh, source)
         return Read(items, null, fresh, source, use, shape(reply.body))
     }

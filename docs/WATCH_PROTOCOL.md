@@ -449,6 +449,9 @@ events. The phone checks each upcoming star against the new schedule
 rescheduled event and drops the rest, and queues a notice per change (at most 8).
 It sends them in one NOTICE message after the next slice and forgets them once
 delivered; undelivered ones wait for the next slice (e.g. the next app start).
+Since 1.7.8 the Android app also sends moved and cancelled notices (kinds 0 and 1, with real `from`
+and `to` cruise minutes) on its own after a download, for starred or booked events
+(`ScheduleChangeNotify`); the watch shows them like the ones above.
 
 `NOTICE.notices` is packed little-endian:
 

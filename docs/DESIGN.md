@@ -869,7 +869,19 @@ options on the "Royal Pebble Android layouts" design canvas, 2026-11-15):
   shown sailing also reads the Royal calendar and stars the matching events, apart from the rest of the
   refresh, so it can work where only `api.rccl.com` answers (with a saved sign-in, about an hour). A button
   `Bring in my calendar now` and a result line. Log lines `calendar  <who>: synced from Royal: N planned
-  items, M matched, ...` or `calendar  <who>: skipped: <reason>`.
+  items, M matched, ...` or `calendar  <who>: skipped: <reason>`. A 401 on a sign-in kept from an earlier
+  request is answered once with a new sign-in (`calendar  <who>: sign-in: 401 on a kept sign-in, signed in
+  again: ok`); a 401 line now adds the refusal's challenge, server and error code, never its text.
+  While Ship Wi-Fi mode is on and the app is on board, an hourly **at-sea refresh** downloads the shown
+  sailing's schedule and bookings (no planner list, no prices; `at-sea  refreshed ...`), because the
+  price check's refresh pauses on board.
+- **Moved and cancelled alerts** (1.7.8): after any download of the sailing, a starred or booked event Royal
+  moved or dropped gives one phone notification (Mute, alert hours) and the watch's own MOVED or CANCELLED
+  notice (no watch change; Watch alerts must be on). Royal hides a booked slot from the schedule listing, so
+  bookings are compared on their own: a booking gone from the list is cancelled, one back at another day or
+  time is moved. A download with an empty or failed booking list alerts nothing. Log lines `changes  after
+  <who>: 1 moved, 0 cancelled, 0 to check (0 starred, 1 booked); 1 new, 0 already alerted` or `nothing moved
+  or cancelled`; the same change is never alerted twice.
   Under it (Ship Wi-Fi mode on), the switch **Two-way stars: also put my stars on my Royal calendar** (off). Switching
   on shows what would change and sends nothing (`Would change: N to star here, ... to add to Royal, ...`); the
   button `Run the test and bring both sides together` adds and deletes one throwaway reminder, syncs both ways and
