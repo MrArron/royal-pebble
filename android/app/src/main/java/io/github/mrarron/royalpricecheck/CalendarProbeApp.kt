@@ -48,10 +48,7 @@ object CalendarProbeApp {
             login = { account?.password?.let { RoyalClient(UrlConnectionTransport(20_000)).login(email, it) } },
             log = ::log,
         )
-        val useSaved = saved?.takeIf {
-            it.email.equals(email, true) && it.shipCode == sailing.shipCode && it.date8 == date8 &&
-                (io.github.mrarron.royalpebble.royal.RoyalParse.expiresAtMs(it.token)?.let { e -> e > System.currentTimeMillis() } ?: true)
-        }
+        val useSaved = saved?.takeIf { it.usableFor(email, sailing.shipCode, date8, System.currentTimeMillis()) }
         val lines = probe.run(useSaved, email, sailing.shipCode, date8, LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE))
         val worked = probe.worked()
         if (worked.isNotEmpty()) {
@@ -99,7 +96,7 @@ object CalendarProbeApp {
             val line = runCatching {
                 val s = ShipSession.decode(PasswordVault.shipTestSession(app)) ?: return@runCatching "no saved sign-in to ask with"
                 val probe = CalendarProbe(listOf("default(${ProbeNet.kind(app)})" to UrlConnectionTransport(20_000)), login = { null }, log = {})
-                val age = (System.currentTimeMillis() - s.savedAtMs) / 60_000
+                val age = s.ageMinutes(System.currentTimeMillis())
                 val (_, text) = probe.once("7 repeat #$n at +$minutes min (sign-in ${age} min old) calendar", s)
                 val found = CalendarFix.found(app).firstOrNull()?.let { CalendarVariants.byKey(it.key) }
                     ?.takeIf { it.key.startsWith("shape:") || it.key.startsWith("host:") }

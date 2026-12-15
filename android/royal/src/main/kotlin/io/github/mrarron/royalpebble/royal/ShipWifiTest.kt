@@ -239,6 +239,14 @@ class ShipSession(
         str("savedAt", savedAtMs.toString())
     }.toString()
 
+    /** True when this sign-in is [email]'s, for this sailing, and has not run out at [nowMs]. */
+    fun usableFor(email: String, ship: String, date8: String, nowMs: Long): Boolean =
+        this.email.equals(email, ignoreCase = true) && shipCode == ship && this.date8 == date8 &&
+            (RoyalParse.expiresAtMs(token)?.let { it > nowMs } ?: true)
+
+    /** Minutes since this sign-in was saved. */
+    fun ageMinutes(nowMs: Long): Long = (nowMs - savedAtMs).coerceAtLeast(0) / 60_000
+
     override fun toString(): String = "ShipSession(<private>)"
 
     companion object {
