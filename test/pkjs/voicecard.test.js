@@ -607,6 +607,52 @@ test('settings test box: a card as text lines', function() {
   assert.strictEqual(lines[lines.length - 2], 'Select asks again');
 });
 
+// Next event at a named venue (made-up events on the demo cruise).
+function venueCtx(now) {
+  var d = demo.make(now, 0);
+  var b = JSON.parse(JSON.stringify(d.bundle));
+  var date = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+  var s = b.schedule;
+  var ti = s.venues.indexOf('Royal Theater');
+  if (ti < 0) { s.venues.push('Royal Theater'); ti = s.venues.length - 1; if (s.venueCodes) { s.venueCodes.push(null); } }
+  s.events = s.events.filter(function(e) { return e[1] !== ti; });
+  var f = s.fields, row = function(title, time) {
+    var e = f.map(function() { return null; });
+    e[f.indexOf('title')] = title; e[f.indexOf('venue')] = ti; e[f.indexOf('cat')] = 0;
+    e[f.indexOf('date')] = date; e[f.indexOf('time')] = time; e[f.indexOf('minutes')] = 45;
+    ['featured', 'reservation', 'paid'].forEach(function(k) { if (f.indexOf(k) >= 0) { e[f.indexOf(k)] = 0; } });
+    return e;
+  };
+  s.events.push(row('Test Show One', '19:00'), row('Test Show Two', '21:00'), row('Test Show Three', '22:30'));
+  return {bundle: b, settings: d.settings, stars: d.stars, now: now};
+}
+
+test('"next event in the Royal Theater": the next three, with a route', function() {
+  var t = new Date(), day = [t.getFullYear(), t.getMonth() + 1, t.getDate()];
+  var c = venueCtx(new Date(+day[0], +day[1] - 1, +day[2], 17, 0));
+  ['what is the next event in the Royal Theater', "what's next in the Royal Theater?", 'next event at the royal theater tonight',
+   "What's on in the Royal Theater"].forEach(function(q) {
+    var a = voicecard.answer(q, c, false, 0);
+    assert.strictEqual(a.action, voicecard.ACT_ROUTE, q);
+    assert.strictEqual(a.rows[1].label.indexOf('NEXT AT'), 0, q);
+    assert.strictEqual(a.rows[1].value, '7:00p Test Show One', q);
+    assert.strictEqual(a.rows[2].value, '9:00p Test Show Two', q);
+    assert.strictEqual(a.rows[3].value, '10:30p Test Show Three', q);
+    assert.strictEqual(a.ref, voicecard.placeRef('Royal Theater', c), q);
+    unpack(voicecard.packCard(a));
+  });
+  // Running now, then nothing after it is over.
+  var now = voicecard.answer('what is next in the Royal Theater', venueCtx(new Date(+day[0], +day[1] - 1, +day[2], 19, 10)), false, 0);
+  assert.strictEqual(now.rows[1].label.indexOf('NOW AT'), 0);
+  var late = voicecard.answer('next event in the Royal Theater', venueCtx(new Date(+day[0], +day[1] - 1, +day[2], 23, 50)), false, 0);
+  assert.strictEqual(late.rows[1].value, 'Nothing more today');
+  var nope = voicecard.answer('what is next in the Zorblax lounge', c, false, 0);
+  assert.strictEqual(nope.action, voicecard.ACT_NONE);
+  assert.ok(/^No place/.test(nope.rows[1].value));
+  // Route questions are untouched.
+  assert.strictEqual(voicecard.answer('how do I get to the Royal Theater', c, false, 0).action, voicecard.ACT_ROUTE);
+});
+
 test('voice notes: note and bug report words are parsed, not matched as places', function() {
   var n = voicecard.parseNote('Note, the pool deck door sticks near the theater');
   assert.deepStrictEqual(n, {kind: 'note', text: 'the pool deck door sticks near the theater'});
@@ -625,7 +671,8 @@ test('voice notes: note and bug report words are parsed, not matched as places',
   assert.strictEqual(voicecard.parseNote('the bug report: map is off at the theater').kind, 'bug');
   assert.strictEqual(voicecard.parseNote('where is the notebook store'), null);
   assert.strictEqual(voicecard.parseNote('noted'), null);
-  assert.strictEqual(voicecard.parseNote('Note ' + new Array(600).join('x')).text.length, 330);
+  assert.strictEqual(voicecard.parseNote('Note ' + new Array(1300).join('x')).text.length, 1000, 'long notes are kept up to 1000');
+  assert.strictEqual(voicecard.parseNote('Note ' + new Array(600).join('x')).text.length, 599, 'a 600-character note is whole');
   var c = voicecard.answer('note the buffet line was long', CTX, false, 0);
   assert.strictEqual(c.action, voicecard.ACT_NONE);
   assert.deepStrictEqual(c.note, {kind: 'note', text: 'the buffet line was long'});

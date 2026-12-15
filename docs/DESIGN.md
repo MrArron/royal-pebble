@@ -774,6 +774,7 @@ the behavior they produce is below.
 | `What's tomorrow?` / `Where are we tomorrow?` | `TOMORROW` port, `ARRIVES`, `ALL ABOARD` or `DEPARTS` |
 | `Where's my muster station?` (also `mustard`) | `MUSTER STATION`; Select routes there when it's on the map |
 | `Where is dinner?` / `When's lunch?` / `What time is my dinner reservation?` / `When is my Samba Grill reservation?` | the next dining reservation (login data, §7.7): `DINNER` venue, `TODAY` / `TOMORROW` / weekday and time, `THEN` the one after; Select routes to it. `No dinner reservation found` when none is left. A named venue with a reservation answers this way too (`Where is Samba Grill`); without one it's a place question |
+| `What is the next event in the Royal Theater?` / `What's next at the Schooner Bar?` / `What's on in Studio B?` (1.7.9) | `NEXT AT <venue>` (`NOW AT` while one runs) with the next time and title, then `THEN` and `AND`; `Nothing more today` after the last; Select routes to the venue; from the phone's schedule, so it works offline |
 
 - **A location must be one spot:** a place, a big one-spot venue (Royal
   Promenade, Boardwalk, Central Park, Pool Deck) or a cabin. Restrooms, bars,
