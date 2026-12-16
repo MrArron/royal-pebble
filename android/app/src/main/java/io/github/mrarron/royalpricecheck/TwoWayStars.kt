@@ -43,7 +43,7 @@ object TwoWayStars {
         val read = got.read ?: return null
         val used = read.used ?: return null
         val known = read.items.orEmpty().mapNotNull { it.reminderId.ifEmpty { null } }.toSet()
-        return RoyalReminderWriter(RoyalReminders(UrlConnectionTransport(20_000), used), got.store.sailing()!!.sailDate, known, confirmGone = { id ->
+        return RoyalReminderWriter(RoyalReminders(UrlConnectionTransport(20_000), used, url = read.hostUrl), got.store.sailing()!!.sailDate, known, confirmGone = { id ->
             // Ask the calendar afresh, twice, before a delete is called a failure.
             var gone: Boolean? = null
             for (i in 0 until 2) {

@@ -116,7 +116,7 @@ buffers.
 | 15 | DIR_REQUEST | `dir_ref`: the ship directory page to send (0 = the decks). |
 | 16 | ROUTE_REQUEST | `dir_ref`: a place page (a venue or an elevator bank), or from a voice card 400 for the route to your stateroom, 401 for the route to the closest restroom from where you are, 500 + D for the closest one on deck D (1.5.9) and 100000 + N for the route to cabin N said by voice; `route_rest`: bit 0 set for the route to its closest restroom; bit 1 set when the watch shows 24-hour time (1.6.3, for the times the phone writes on the page). Or, from Home, `route_start` (the event's start, cruise minutes) `route_venue` (its venue as the watch has it) and `route_title` (its title as the watch has it, 1.6.8) for the route to that event, with `route_rest` carrying only bit 1. |
 | 18 | LOG | `log_entries` (bytes, see Usage log), `log_dropped` (entries lost since the last LOG because the watch's queue was full). |
-| 19 | VOICE | `voice_seq` (the watch's turn number), `voice_text` (what dictation heard, ≤ 255 bytes) and `voice_state` (bit 0: today's `I'm on board` flag is set; bit 1: the watch shows 24-hour time, so card times match it). Without `voice_text`, Select confirmed that turn's card (`I'm at...`). See Voice. |
+| 19 | VOICE | `voice_seq` (the watch's turn number), `voice_text` (what dictation heard, ≤ 511 bytes since 1.7.9; the watch's buffer was 255, which cut long voice notes) and `voice_state` (bit 0: today's `I'm on board` flag is set; bit 1: the watch shows 24-hour time, so card times match it). Without `voice_text`, Select confirmed that turn's card (`I'm at...`). See Voice. |
 
 (11 was an index-based STAR message, replaced by STAR_CHANGES.)
 
@@ -449,6 +449,9 @@ events. The phone checks each upcoming star against the new schedule
 rescheduled event and drops the rest, and queues a notice per change (at most 8).
 It sends them in one NOTICE message after the next slice and forgets them once
 delivered; undelivered ones wait for the next slice (e.g. the next app start).
+Since 1.7.8 the Android app also sends moved and cancelled notices (kinds 0 and 1, with real `from`
+and `to` cruise minutes) on its own after a download, for starred or booked events
+(`ScheduleChangeNotify`); the watch shows them like the ones above.
 
 `NOTICE.notices` is packed little-endian:
 
@@ -856,6 +859,9 @@ connection), closes an Ask screen that has nothing on it yet.
 the log's usual time stamp (day and minute). Notes are cut at 330 characters.
 With nothing after the word, the card says `Say note, then the words` and
 nothing is logged. The note shows in the exported log and the settings page log.
+Since 1.7.8 the word may also come in the first few words (`make a note that`,
+`please note`, `new note`, `note to self`) or last (`... cutting me off, note.`),
+unless the rest is a place question the matcher can route.
 
 `voice_card`, little-endian:
 

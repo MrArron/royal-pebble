@@ -51,12 +51,40 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
     var twoWayText by mutableStateOf(""); private set
     var canGoOn by mutableStateOf(false); private set
     var pullMin by mutableStateOf(0); private set
+    var probeLines by mutableStateOf<List<String>>(emptyList()); private set
+    var probeRepeat by mutableStateOf(false)
+    var repeating by mutableStateOf(false); private set
+    var foundText by mutableStateOf<String?>(null); private set
+    var lockedText by mutableStateOf<String?>(null); private set
+
+    fun runProbe() {
+        if (running) return
+        running = true
+        probeLines = listOf("Running the probe\u2026 about a minute. Nothing is written to your account.")
+        scope.launch {
+            probeLines = withContext(Dispatchers.IO) {
+                runCatching { CalendarProbeApp.run(app, probeRepeat) }.getOrElse {
+                    WatchHost.logApp(app, "probe", "could not run: ${it.javaClass.simpleName}")
+                    listOf("The probe could not run (${it.javaClass.simpleName}).")
+                }
+            }
+            load()
+            running = false
+        }
+    }
+
+    fun lockIn() { CalendarFix.lock(app); load() }
+    fun resetFix() { CalendarFix.reset(app); load() }
+    fun stopRepeat() { CalendarProbeApp.stopRepeat(app); load() }
 
     fun load() {
         hasSaved = PasswordVault.shipTestSession(app) != null
         mode = CalendarSync.enabled(app)
         twoWay = TwoWayStars.mode(app)
         pullMin = CalendarSync.pullMinutes(app)
+        foundText = CalendarFix.foundText(app)
+        lockedText = CalendarFix.lockedLabel(app)
+        repeating = CalendarProbeApp.repeating(app)
     }
 
     /** Switch on: only the check, which sends nothing. Switch off: stops sending; Royal's reminders stay. */
@@ -160,7 +188,7 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
         val account = RoyalAccount.current(app)
         val sailing = CruiseHome.store(app).sailing()
         val saved = ShipSession.decode(PasswordVault.shipTestSession(app))
-        val r = ShipWifiTest(UrlConnectionTransport(20_000)).run(
+        val r = ShipWifiTest(UrlConnectionTransport(20_000), hosts = CalendarHostMemory(app)).run(
             account?.email, account?.password, sailing?.shipCode, sailing?.sailDate?.replace("-", ""),
             LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE), saved,
         )
@@ -175,6 +203,14 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
 internal fun ShipWifiPage(test: ShipWifiRun) {
     androidx.compose.runtime.LaunchedEffect(Unit) { test.load() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (test.foundText != null && test.lockedText == null) {
+            Text("The probe found a way that works: ${test.foundText}.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Button(onClick = test::lockIn, enabled = !test.running) { Text("Lock in these settings") }
+        }
+        if (test.lockedText != null) {
+            Text("Locked in: ${test.lockedText}. The calendar pulls ask this way. If it stops working the app goes back to the default and tells you.", style = MaterialTheme.typography.titleSmall)
+            OutlinedButton(onClick = test::resetFix, enabled = !test.running) { Text("Reset to default") }
+        }
         Text("Checks whether your Royal calendar answers over the ship's Wi-Fi without an internet package. It only reads, and changes nothing on your account or in this app's cruise data.")
         Text("1. At home, run it once with internet.\n2. On board: airplane mode on, then Wi-Fi back on, join the ship's Wi-Fi, and run it.\n3. Run it again a day later, to see if the saved sign-in still works.")
         Button(onClick = test::run, enabled = !test.running) { Text(if (test.running) "Testing…" else "Run test") }
@@ -187,6 +223,22 @@ internal fun ShipWifiPage(test: ShipWifiRun) {
             style = MaterialTheme.typography.bodySmall,
         )
         if (test.hasSaved) OutlinedButton(onClick = test::forget, enabled = !test.running) { Text("Delete the saved sign-in") }
+        HorizontalDivider()
+        Text("Calendar probe", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "If the calendar is refused, this asks it in different ways, one at a time: other network, other address, other " +
+                "request shapes, a brand-new sign-in, and some connection facts. It only reads, takes about a minute, and the " +
+                "log gets one `probe` line per step with statuses, header names and sizes, never a token or any of your details. " +
+                "If something works where the normal request doesn't, you are told and can lock it in.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Repeat every 5 minutes for an hour afterwards", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Switch(checked = test.probeRepeat, onCheckedChange = { test.probeRepeat = it }, enabled = !test.running)
+        }
+        Button(onClick = test::runProbe, enabled = !test.running) { Text(if (test.running) "Working\u2026" else "Run the calendar probe") }
+        if (test.repeating) OutlinedButton(onClick = test::stopRepeat) { Text("Stop the repeat") }
+        if (test.probeLines.isNotEmpty()) SelectionContainer { Text(test.probeLines.joinToString("\n"), style = MaterialTheme.typography.bodySmall) }
         HorizontalDivider()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Ship Wi-Fi mode: star my Royal calendar", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

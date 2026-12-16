@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mrarron.royalpebble.settings.CalendarMarks
 import io.github.mrarron.royalpebble.settings.CruiseData
 import io.github.mrarron.royalpebble.settings.Event
+import io.github.mrarron.royalpebble.settings.ItineraryDay
 import io.github.mrarron.royalpebble.settings.SettingsRules
 import io.github.mrarron.royalpebble.settings.isHhmm
 import io.github.mrarron.royalpebble.store.CruiseStore
@@ -49,11 +50,9 @@ internal fun shortClock(time: String?): String {
     return "${if (h % 12 == 0) 12 else h % 12}:${(m % 60).toString().padStart(2, '0')}${if (h < 12) "a" else "p"}"
 }
 
-private fun dayText(date: String): String {
-    val p = date.split("-")
-    val d = runCatching { LocalDate.of(p[0].toInt(), p[1].toInt(), p[2].toInt()) }.getOrNull() ?: return date
-    return d.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() } + " " + d.dayOfMonth
-}
+/** `Day 3 · Mon 14 Dec`, from the sailing's own day numbers (a date outside the itinerary shows without one). */
+private fun dayText(days: List<ItineraryDay>, date: String): String =
+    CruiseData.dayLabel(days.firstOrNull { it.date == date }?.day ?: 0, date)
 
 private fun detail(e: Event): String = listOfNotNull(
     shortClock(e.time),
@@ -120,7 +119,19 @@ fun EventsTab(vm: CruiseViewModel) {
         if (view == "day" && q.isEmpty()) {
             item {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    days.forEach { d -> FilterChip(d.date == selected, { day = d.date }, label = { Text(dayText(d.date)) }) }
+                    days.forEach { d -> FilterChip(d.date == selected, { day = d.date }, label = { Text(CruiseData.dayLabel(d.day, d.date)) }) }
+                }
+            }
+            val dayInfo = days.firstOrNull { it.date == selected }
+            if (dayInfo != null) item {
+                val dress = CruiseData.dressCode(events, selected)
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(CruiseData.dayLabel(dayInfo.day, dayInfo.date), style = MaterialTheme.typography.labelLarge)
+                        Text(dayInfo.port.ifBlank { "At sea" }, style = MaterialTheme.typography.titleMedium)
+                        Text(if (dress != null) "Dress code: $dress" else "Dress code: not in Royal's schedule data",
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
             val res = reservations.filter { it.date == selected }
@@ -157,7 +168,7 @@ fun EventsTab(vm: CruiseViewModel) {
         }
         if (listed.isEmpty()) item { Note(if (q.isNotEmpty()) "No events match." else if (view == "day") "No events on this day." else "Nothing here yet.") }
         itemsIndexed(listed) { i, e ->
-            if (showDays && (i == 0 || listed[i - 1].date != e.date)) Text(dayText(e.date), style = MaterialTheme.typography.labelLarge)
+            if (showDays && (i == 0 || listed[i - 1].date != e.date)) Text(dayText(days, e.date), style = MaterialTheme.typography.labelLarge)
             EventRow(e, starred(e), reserved(e), calendar(e), CruiseData.hiddenByFilters(e, settings) && !starred(e),
                 onStar = { vm.edit(if (it) "star added" else "star removed") { setStar(e.key, it) } },
                 onCalendar = { vm.edit(if (it) "calendar mark added" else "calendar mark removed") { CalendarMarks.setByHand(store, e.key, it) } },

@@ -15,7 +15,9 @@ class ReminderRow(val id: String, val dateTime: String, val title: String)
  *
  * Royal answers with the whole list of reminders, so a new reminder's id is the one not seen before.
  */
-class RoyalReminders(transport: Transport, private val session: ShipSession, now: () -> Long = System::currentTimeMillis) {
+class RoyalReminders(transport: Transport, private val session: ShipSession, now: () -> Long = System::currentTimeMillis,
+                     /** The calendar address that answered the read ([CalendarHosts]); the writes go to the same one. */
+                     private val url: String = CalendarHosts.API) {
     private val wire = ShipWifiTest(transport, now)
 
     /** [rows] is the reminder list after the request, or null with a short [problem] (a status or a code, never Royal's text). */
@@ -79,7 +81,7 @@ class RoyalReminders(transport: Transport, private val session: ShipSession, now
     }
 
     private fun send(operation: String, query: String, variables: JsonObject, name: String): Reply {
-        val reply = wire.send(wire.graphql(session, operation, query, variables))
+        val reply = wire.send(wire.graphql(session, operation, query, variables, url))
         if (reply.failure != null || reply.status != 200) return Reply(null, reply.label)
         return parse(reply.body, name)
     }

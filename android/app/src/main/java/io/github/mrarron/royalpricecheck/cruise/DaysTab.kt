@@ -59,7 +59,7 @@ private fun DayCard(vm: CruiseViewModel, d: ItineraryDay, v: SettingsRules.DayVi
     }
     Card(Modifier.fillMaxWidth().clickable { onToggle() }) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Day ${d.day} · ${CruiseData.sailText(d.date)}", style = MaterialTheme.typography.labelLarge)
+            Text(CruiseData.dayLabel(d.day, d.date), style = MaterialTheme.typography.labelLarge)
             Text(v.port.ifBlank { "Day ${d.day}" } + if (v.tender) "  (tender)" else "", style = MaterialTheme.typography.titleMedium)
             val summary = when {
                 v.allAboard != null -> "All aboard ${mmText(v.allAboard)}"

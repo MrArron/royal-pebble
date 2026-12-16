@@ -61,6 +61,8 @@ data class Event(
     val fee: Boolean = false,
     /** Royal's productID (the same for every session of an activity), or null. */
     val pid: String? = null,
+    /** The text of Royal's notes on this event (the bundle's `notes`), for reading dress code. */
+    val noteTexts: List<String> = emptyList(),
 ) {
     /** slice.js starKey: how stars and reserved marks name this event. */
     val key: String get() = "$title|$date|${time ?: ""}|$venue"
@@ -120,6 +122,9 @@ object CruiseData {
                     notes.getOrNull(i.num()?.toInt() ?: -1).arr()?.getOrNull(0).str() == FEE_NOTE_ID
                 },
                 pid = at("pid").str()?.takeIf { it.isNotBlank() },
+                noteTexts = info?.getOrNull(2).arr().orEmpty().mapNotNull {
+                    notes.getOrNull(it.num()?.toInt() ?: -1).arr()?.getOrNull(1).str()
+                },
             )
         }
     }
@@ -261,6 +266,33 @@ object CruiseData {
     fun afterMidnight(m: Int?, arrive: Int?): Int? {
         if (m == null) return null
         return if (m < 240 || (arrive != null && m < arrive)) m + 1440 else m
+    }
+
+    /** `Day 3 · Mon 14 Dec`: the sailing's day number with the weekday and date. A [day] of 0 or less gives just the date. */
+    fun dayLabel(day: Int, iso: String): String {
+        val d = runCatching { java.time.LocalDate.parse(iso) }.getOrNull() ?: return if (day > 0) "Day $day" else iso
+        val text = d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.US) + " " + d.dayOfMonth + " " +
+            d.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.US)
+        return if (day > 0) "Day $day · $text" else text
+    }
+
+    private val DRESS_CODE = Regex("(?i)\\b(?:dress\\s*code|attire)\\s*[:\\-–]\\s*([^.;\\n|]{2,60})")
+    private val DRESS_NIGHT = Regex("(?i)\\b(formal|smart\\s*casual|elegant|evening\\s*chic|semi-?formal|casual)\\s+(?:night|evening|attire)\\b")
+
+    /**
+     * The day's dress code, only when Royal's schedule data for that date says one in words ("Dress code: Smart
+     * casual", "Formal Night"). Not guessed: null when nothing says it. Shore excursions are skipped (their gear advice,
+     * swimsuit or active attire, is not a dress code). The most common wording across that day's events wins.
+     */
+    fun dressCode(events: List<Event>, date: String): String? {
+        val found = events.filter { it.date == date && !it.isExcursion }.flatMap { e ->
+            (e.noteTexts + e.title).mapNotNull { t ->
+                DRESS_CODE.find(t)?.groupValues?.get(1)?.trim()
+                    ?: DRESS_NIGHT.find(t)?.let { it.groupValues[1].trim().replaceFirstChar { c -> c.uppercase() } }
+            }
+        }
+        val best = found.groupingBy { it.lowercase() }.eachCount().maxByOrNull { it.value }?.key ?: return null
+        return found.first { it.lowercase() == best }
     }
 
     /** Sail date as `3 Oct 2026`. */

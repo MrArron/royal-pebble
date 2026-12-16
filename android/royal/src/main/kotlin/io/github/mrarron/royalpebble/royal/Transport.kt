@@ -35,9 +35,13 @@ fun interface Transport {
 }
 
 /** java.net.HttpURLConnection, which Android and plain JVMs both have (no extra library). */
-class UrlConnectionTransport(private val timeoutMs: Int = RoyalClient.TIMEOUT_MS) : Transport {
+class UrlConnectionTransport(
+    private val timeoutMs: Int = RoyalClient.TIMEOUT_MS,
+    /** How a connection is opened; the calendar probe passes one bound to a chosen network (Wi-Fi or cellular). */
+    private val open: (URL) -> java.net.URLConnection = { it.openConnection() },
+) : Transport {
     override fun send(request: HttpRequest): HttpResponse {
-        val conn = URL(request.url).openConnection() as HttpURLConnection
+        val conn = open(URL(request.url)) as HttpURLConnection
         try {
             conn.requestMethod = request.method
             conn.connectTimeout = timeoutMs

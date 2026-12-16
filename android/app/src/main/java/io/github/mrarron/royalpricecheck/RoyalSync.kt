@@ -123,6 +123,8 @@ object RoyalSync {
                 calendar(app, ship, sailDate, login, why, maySignIn = true)
                 return DownloadOutcome.Fresh(min)
             }
+            val store = CruiseHome.store(app)
+            val beforeBundle = store.bundleOf(ship.code, sailDate)
             val reusedBefore = login?.let { signIn.peek(it.email) } != null
             val service = DownloadService(RoyalClient(UrlConnectionTransport()), CruiseHome.store(app))
             val outcome = service.download(ship, sailDate, login, wantCatalog, makeActive, signIn, addBooked = addBooked)
@@ -163,6 +165,14 @@ object RoyalSync {
                         (if (login == null) "bookings not asked for" else if (outcome.mineError == null) "bookings ok" else "bookings failed (${outcome.mineError})") +
                         ", $catalogText, $signInText, $ms ms")
                     outcome.added.forEach { WatchHost.logApp(app, "sailing", "added $it from your bookings (not shown: the app still follows the sailing it showed)") }
+                    // Moved and cancelled starred or booked events: phone and watch alert (ScheduleChangeNotify).
+                    if (outcome.saved.sameSailing) runCatching {
+                        val shown = store.sailing()
+                        val stars = if (shown != null && shown.shipCode == ship.code && shown.sailDate == sailDate)
+                            ((store.read(io.github.mrarron.royalpebble.store.CruiseStore.STAR_CHANGES) as? kotlinx.serialization.json.JsonObject)?.get("list") as? kotlinx.serialization.json.JsonArray).orEmpty()
+                        else emptyList()
+                        ScheduleChangeNotify.afterDownload(app, why, ship.code, ship.name, sailDate, beforeBundle, store.bundleOf(ship.code, sailDate), stars)
+                    }.onFailure { WatchHost.logApp(app, "changes", "alert failed unexpectedly (${it::class.java.simpleName})") }
                 }
                 is DownloadOutcome.Failed -> {
                     // A rejected or refused sign-in must not be handed on to the price check.

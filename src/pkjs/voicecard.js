@@ -693,6 +693,12 @@ function matchedCard(heard, p, ctx) {
       if (p.reason === 'no_command') {
         return note(heard, ['Not something I know', tryRow('Closest restroom')]);
       }
+      if (p.suggest) {
+        // The closest place to the words that matched none: say it, don't route there unasked.
+        var said = pack.cutText(p.miss === 'A' ? p.A : p.miss === 'B' ? p.B : p.A || p.B, VALUE_MAX - 15);
+        return note(heard, ['No place ' + quoted(said), {label: 'DID YOU MEAN', value: shortName(p.suggest, ctx) + '?'}],
+                    'Select to ask again, say the name');
+      }
       if ((p.miss === 'A' && p.B) || (p.miss === 'B' && p.A)) {
         // One side matched: say which word didn't ("from the Boardwalk to the sailboat").
         var word = pack.cutText(p.miss === 'A' ? p.A : p.B, VALUE_MAX - 15);
@@ -728,15 +734,23 @@ function answer(text, ctx, isDemo, state, platform) {
 // A voice note: a command that starts with "note" or "bug report" is not a place
 // question. The words after it are the note, logged with a time stamp (index.js).
 // Returns {kind: 'note' | 'bug', text} or null.
-var NOTE_START = /^\s*(?:(note)s?|(bug[\s,.\-]*reports?))\b[\s,:;.\-]*([\s\S]*)$/i;
-var NOTE_MAX = 330;  // log lines hold 400 characters (log.js DETAIL_MAX), with the prefix and turn
+var NOTE_START = /^\s*(?:(?:(?:ok|okay|hey|um|uh|please|can you|could you|i want to|i would like to|make|take|add|leave|save|write|record|a|an|the|new|quick|short|voice|log|this is)\s+){0,3}(?:(note)s?|(bug[\s,.\-]*reports?)))\b(?:\s+(?:to (?:self|me|myself)|that|of|about|for later))?[\s,:;.\-]*([\s\S]*)$/i;
+// "...cutting me off, note." (dictation put the word last): everything before it.
+var NOTE_END = /^([\s\S]{12,}?)[\s,;:.\-]+(?:(note)s?|(bug[\s,.\-]*reports?))[\s.!?]*$/i;
+var NOTE_MAX = 1000;  // the log keeps a note whole up to this (log.js NOTE_MAX)
 
 function parseNote(text) {
   var m = NOTE_START.exec(text || '');
-  if (!m) {
+  var end = m ? null : NOTE_END.exec(text || '');
+  if (!m && !end) {
     return null;
   }
-  return {kind: m[1] ? 'note' : 'bug', text: m[3].replace(/\s+/g, ' ').replace(/\s+$/, '').slice(0, NOTE_MAX)};
+  var body = m ? m[3] : end[1];
+  if (!m && !/^(?:NO_MATCH|OUT_OF_SCOPE_KNOWN|INCOMPLETE)$/.test(voice.parse(body).intent)) {
+    return null;  // a place question that happens to end in "note"
+  }
+  return {kind: (m ? m[1] : end[2]) ? 'note' : 'bug',
+          text: body.replace(/\s+/g, ' ').replace(/\s+$/, '').slice(0, NOTE_MAX)};
 }
 
 function noteCard(heard, n) {
@@ -773,12 +787,61 @@ function parseText(text, ctx) {
   return voice.parse(text, {ship: ship, isCabin: function(n) { return !!cabins.find(ship, n); }});
 }
 
+// "What is the next event in the Royal Theater", "what's next at the Schooner
+// Bar", "what's on in Studio B tonight": the venue's next events from the
+// schedule on the phone. Returns the venue words, or null.
+var VENUE_NEXT = [
+  /\bnext (?:events?|shows?|things?|activit(?:y|ies)|performances?)(?: (?:is|are))? (?:in|at|on|inside|over at) (.+)$/,
+  /\bwhat ?(?:'? ?s| is| are)? (?:the )?(?:next|up next|on|happening|playing|showing|coming up|going on|scheduled) (?:in|at|on|inside|over at) (.+)$/,
+  /\bwhat ?(?:'? ?s| is| are)? (?:in|at) (.+?) (?:next|tonight|today)$/
+];
+
+function venueNextSpan(t) {
+  var s = t.replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  for (var i = 0; i < VENUE_NEXT.length; i++) {
+    var m = VENUE_NEXT[i].exec(s);
+    if (m) {
+      var span = m[1].replace(/ (?:tonight|today|now|please|next|later)$/, '').replace(/^(?:the|a) /, '');
+      return span || null;
+    }
+  }
+  return null;
+}
+
+function venueNextCard(heard, span, ctx, state) {
+  var c = withoutSpoken(ctx);
+  c.shipCode = shipCode(ctx);
+  var p = parseText('where is the ' + span, ctx);
+  var place = p.intent === 'ROUTE' && p.B_target ? placeOf(p.B_target, ctx) : null;
+  if (!place) {
+    return note(heard, ['No place ' + quoted(pack.cutText(span, VALUE_MAX - 15)), tryRow('Next event in the Royal Theater')],
+                'Short phrases work best in noisy places');
+  }
+  var name = shortName(place.v.name, ctx);
+  var nowMin = slice.cruiseMinutes(slice.daysFromIso(ctx.bundle.sailDate), ctx.now || new Date());
+  var list = directory.eventsAt(place.v, c).filter(function(e) { return e.start !== slice.NO_TIME; });
+  if (!list.length) {
+    return {action: ACT_ROUTE, ref: place.ref, rows: [heard, {label: name.toUpperCase(), value: 'Nothing more today'}],
+            hint: 'Select: route to ' + name, title: place.v.name, header: ''};
+  }
+  var e = list[0];
+  var rows = [heard, {label: e.start <= nowMin ? 'NOW AT ' + name.toUpperCase() : 'NEXT AT ' + name.toUpperCase(),
+                      value: clock(e.start, state) + ' ' + e.title}];
+  if (list[1]) {
+    rows.push({label: 'THEN', value: clock(list[1].start, state) + ' ' + list[1].title});
+  }
+  if (list[2]) {
+    rows.push({label: 'AND', value: clock(list[2].start, state) + ' ' + list[2].title});
+  }
+  return {action: ACT_ROUTE, ref: place.ref, rows: rows, hint: 'Select: route to ' + name, title: place.v.name, header: ''};
+}
+
 // The commands that need no place names (the top of this file), or null.
 function fixedAnswer(t, heard, ctx, state) {
   var card = null, log = '';
   var on = onboardIntent(t);
   var hasCruise = !!(ctx.bundle && ctx.bundle.sailDate);
-  var p;
+  var p, span;
   if (on !== null) {
     card = onboardCard(on, heard, ctx, state);
     log = on ? 'on board' : 'ashore';
@@ -796,6 +859,9 @@ function fixedAnswer(t, heard, ctx, state) {
       p.intent === 'LOCATION_REFUSED' ? refusedCard(heard, p, ctx) : restroomCard(heard, ctx);
     log = 'restroom' + (card.rest ? ' from A=' + p.A_target + ' (' + p.A_how + ')' : card.start ? ' A=' + card.start.name : '') +
       (p.deck && !p.A ? ' deck ' + p.deck : '');
+  } else if (hasCruise && (span = venueNextSpan(t))) {
+    card = venueNextCard(heard, span, ctx, state);
+    log = 'venue next ' + span;
   } else if (hasCruise && (p = diningWant(t, slice.diningList(ctx.bundle, ctx.settings, ctx.now)))) {
     card = diningCard(heard, p, ctx, state);
     log = 'dining' + (p.meal ? ' ' + p.meal.toLowerCase() : '') + (p.venue ? ' venue' : '');

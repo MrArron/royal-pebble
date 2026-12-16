@@ -17,7 +17,7 @@
 var slice = require('./slice');
 
 // Kept in step with package.json's version (test/pkjs/log.test.js checks).
-var APP_VERSION = '1.7.7';
+var APP_VERSION = '1.7.10';
 
 var STORE_LOG = 'usageLog';     // {on, label, entries, chars, dropped, version}
 var STORE_NOTES = 'mapNotes';   // [{ms, ...note}]
@@ -31,6 +31,7 @@ var CAP_CHARS = 768 * 1024;
 // 512 KB and failed at 1 MB (probe, 2026-09-26).
 var PART_CHARS = 384 * 1024;
 var DETAIL_MAX = 400;
+var NOTE_MAX = 1100;  // a voice note is kept whole (voicecard.js NOTE_MAX is 1000, plus the prefix)
 
 // "UTC-05:00" for an offset in minutes east of UTC.
 function utcText(m) {
@@ -42,9 +43,10 @@ function pad2(n) {
   return (n < 10 ? '0' : '') + n;
 }
 
-function cleanText(s) {
+function cleanText(s, max) {
+  max = max || DETAIL_MAX;
   s = String(s === undefined || s === null ? '' : s).replace(/\s+/g, ' ').trim();
-  return s.length > DETAIL_MAX ? s.slice(0, DETAIL_MAX - 3) + '...' : s;
+  return s.length > max ? s.slice(0, max - 3) + '...' : s;
 }
 
 function dayText(day) {
@@ -158,7 +160,7 @@ function makeLog(storage, opts) {
     }
     ms = typeof ms === 'number' ? ms : nowMs();
     var when = stamp(ms);
-    var e = [ms, when[0], when[1], cleanText(kind) || 'note', cleanText(detail)];
+    var e = [ms, when[0], when[1], cleanText(kind) || 'note', cleanText(detail, kind === 'note' ? NOTE_MAX : DETAIL_MAX)];
     var i = st.entries.length;
     while (i > 0 && st.entries[i - 1][0] > ms) {
       i--;
