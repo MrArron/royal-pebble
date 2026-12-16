@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.mrarron.royalpebble.update.UpdateCheck
 import io.github.mrarron.royalpebble.settings.TripPhase
 import io.github.mrarron.royalpricecheck.cruise.CruiseTab
 import io.github.mrarron.royalpricecheck.cruise.CruiseViewModel
@@ -368,7 +369,8 @@ private fun UpdateSection(u: AppUpdate) {
         when (st) {
             AppUpdate.State.Idle -> "Looks for a newer Royal Pebble release on GitHub. Nothing about you is sent."
             AppUpdate.State.Checking -> "Checking GitHub…"
-            is AppUpdate.State.UpToDate -> "Up to date (latest release ${st.latest})."
+            is AppUpdate.State.UpToDate -> UpdateCheck.upToDateText(st.latest)
+            is AppUpdate.State.NewerBuild -> UpdateCheck.newerBuildText(st.installed, st.latest)
             is AppUpdate.State.Available -> "Update ${st.release.version} is available. Download opens the file in your browser; tap it when it finishes to install over this app."
             is AppUpdate.State.Failed -> st.reason
         },
