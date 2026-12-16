@@ -55,9 +55,27 @@ class UpdateCheckTest {
         assertNull(r.release.pbwUrl)
     }
 
-    @Test fun upToDateWhenSameOrOlder() {
+    @Test fun upToDateWhenSame() {
         assertEquals(UpdateCheck.Result.UpToDate("1.6.30"), UpdateCheck.check(transport(200, release("v1.6.30")), "1.6.30"))
-        assertEquals(UpdateCheck.Result.UpToDate("1.6.29"), UpdateCheck.check(transport(200, release("v1.6.29")), "1.6.30"))
+        assertEquals(UpdateCheck.Result.NewerBuild("1.6.30", "1.6.29"), UpdateCheck.check(transport(200, release("v1.6.29")), "1.6.30"))
+    }
+
+    @Test fun newerBuildWhenInstalledIsAheadOfTheLatestRelease() {
+        assertEquals(UpdateCheck.Result.NewerBuild("1.7.10", "1.7.9"), UpdateCheck.check(transport(200, release("v1.7.9")), "1.7.10"))
+        assertEquals(UpdateCheck.Result.NewerBuild("1.8.0", "1.7.100"), UpdateCheck.check(transport(200, release("v1.7.100")), "1.8.0"))
+        // numeric, not text: 1.7.9 is older than 1.7.10
+        assertEquals(UpdateCheck.Result.UpToDate("1.7.10"), UpdateCheck.check(transport(200, release("v1.7.10")), "1.7.10"))
+        assertTrue(UpdateCheck.check(transport(200, release("v1.7.10")), "1.7.9") is UpdateCheck.Result.Available)
+        assertEquals("You have a newer build than the latest release (installed 1.7.10, latest 1.7.9).", UpdateCheck.newerBuildText("1.7.10", "1.7.9"))
+        assertEquals("Up to date (latest release 1.7.9).", UpdateCheck.upToDateText("1.7.9"))
+    }
+
+    @Test fun preReleaseAndDraftAreNeverOffered() {
+        for (flag in listOf("prerelease", "draft")) {
+            val json = release("v1.9.0").replaceFirst("{", "{\"$flag\":true,")
+            val r = UpdateCheck.check(transport(200, json), "1.7.10")
+            assertTrue(flag, r is UpdateCheck.Result.Failed && r.reason.contains("pre-release"))
+        }
     }
 
     @Test fun failuresAreShortAndSpecific() {
