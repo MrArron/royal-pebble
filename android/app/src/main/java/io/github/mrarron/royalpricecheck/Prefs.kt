@@ -130,6 +130,10 @@ object Prefs {
     fun setCheckinLabels(c: Context, m: Map<String, String>) =
         sp(c).edit().putString("checkin_labels", org.json.JSONObject(m).toString()).apply()
 
+    /** The phone's UTC offset (minutes) when the check-in labels were saved: a label reads in the phone's zone at that time. */
+    fun checkinOffsetMin(c: Context): Int? = sp(c).takeIf { it.contains("checkin_offset") }?.getInt("checkin_offset", 0)
+    fun setCheckinOffsetMin(c: Context, m: Int) = sp(c).edit().putInt("checkin_offset", m).apply()
+
     fun notifiedKeys(c: Context): Set<String> = sp(c).getStringSet("notified", emptySet()) ?: emptySet()
     fun setNotifiedKeys(c: Context, keys: Set<String>) = sp(c).edit().putStringSet("notified", keys).apply()
 

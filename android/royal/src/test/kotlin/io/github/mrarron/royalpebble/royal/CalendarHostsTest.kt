@@ -14,7 +14,7 @@ class CalendarHostsTest {
         {"product":{"title":"Made Up Show","venue":{"title":"Theater"}},"offering":{"dateTime":"2099-03-02T20:00:00Z"}}]}}}"""
 
     private fun token(): String {
-        val payload = """{"sub":"ACC1","exp":${(nowMs + 12 * 3_600_000) / 1000}}"""
+        val payload = """{"sub":"ACC1","exp":${(nowMs + 40 * 3_600_000) / 1000}}"""
         return "h." + Base64.getUrlEncoder().withoutPadding().encodeToString(payload.toByteArray()) + ".s"
     }
 
@@ -64,6 +64,33 @@ class CalendarHostsTest {
         assertEquals(listOf("api.rccl.com"), shore.hosts)
         assertEquals(CalendarHosts.API, store.url)
         assertEquals("", r.hostNote)
+    }
+
+    @Test
+    fun aChangeOfNetworkAsksTheUsualHostAtOnce() {
+        val store = CalendarHosts.MemoryStore()
+        read(shipOnly(), store)
+        CalendarHosts.askAgain(store)
+        val shore = Fake { HttpResponse(200, calendar) }
+        read(shore, store, at = nowMs + 60_000)
+        assertEquals(listOf("api.rccl.com"), shore.hosts)
+        assertEquals(CalendarHosts.API, store.url)
+    }
+
+    @Test
+    fun theUsualHostIsAskedAgainOnlyOncePerDayOnTheSameNetwork() {
+        assertEquals(24L * 60 * 60 * 1000, CalendarHosts.RETRY_MS)
+        val store = CalendarHosts.MemoryStore()
+        read(shipOnly(), store)
+        val fake = shipOnly()
+        read(fake, store, at = nowMs + 7L * 60 * 60 * 1000)
+        assertEquals(listOf("aws-prd.api.rccl.com"), fake.hosts)
+    }
+
+    @Test
+    fun theReadCarriesRoyalsShipOrShoreLabel() {
+        val fake = Fake { HttpResponse(200, calendar, mapOf("environment-marker" to "ship")) }
+        assertEquals("ship", read(fake, CalendarHosts.MemoryStore()).marker)
     }
 
     @Test

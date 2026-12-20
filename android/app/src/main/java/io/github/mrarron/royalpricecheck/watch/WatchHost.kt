@@ -58,13 +58,16 @@ object WatchHost {
     // starts and stops, alerts sent. No cruise text. The newest half kept past 256 KB.
     private fun appLogFile(c: Context) = File(c.filesDir, "watch-app.log")
 
+    /** The app's own log keeps about this much (then the older half goes): 1.5 MB, a week at sea with the 15-minute pulls summarised. */
+    private const val APP_LOG_CAP_BYTES = 1536 * 1024
+
     /** Adds one of the app's own lines to the test log. */
     @Synchronized
     fun logApp(c: Context, kind: String, detail: String) {
         val f = appLogFile(c.applicationContext)
         runCatching {
             f.appendText(TestLog.appLine(System.currentTimeMillis(), kind, detail) + "\n")
-            if (f.length() > 256 * 1024) {
+            if (f.length() > APP_LOG_CAP_BYTES) {
                 val lines = f.readLines()
                 f.writeText(lines.drop(lines.size / 2).joinToString("\n", postfix = "\n"))
             }

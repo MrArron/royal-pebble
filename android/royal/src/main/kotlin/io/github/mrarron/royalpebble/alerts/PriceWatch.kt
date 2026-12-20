@@ -184,6 +184,24 @@ object PriceWatches {
         return WatchUpdate(updated, hits, summary)
     }
 
+    /**
+     * Why each watch in [updated] has no price from this check, one line each (the check's summary only counts them; at sea
+     * 3 of 4 watches never priced and the log could not say why). Names the watch, the status the script gave, and whether
+     * the check returned rows for the same item on other bookings or sailings.
+     */
+    fun explainUnpriced(updated: List<PriceWatch>, rows: List<WatchedRow>): List<String> = updated.filter { it.lastStatus != "priced" }.map { w ->
+        val sameCode = rows.filter { it.code == w.code }
+        val onSailing = sameCode.filter { w.onSailing(it.shipCode, it.sailDate) }
+        val why = when {
+            rows.isEmpty() -> "the check returned no watch rows at all"
+            sameCode.isEmpty() -> "no row for ${w.code} in the check (${rows.size} rows for other items)"
+            onSailing.isEmpty() -> "rows for ${w.code} only on other sailings (${sameCode.map { "${it.shipCode} ${it.sailDate}" }.distinct().joinToString()}), the watch is for " +
+                (if (w.shipCode.isBlank()) "any booking" else "${w.shipCode} ${w.sailDate.replace("-", "")}")
+            else -> "script status ${onSailing.first().status.ifBlank { "none" }}, price ${onSailing.first().current ?: "none"}"
+        }
+        "not priced: ${w.name.ifBlank { w.code }} (${if (w.isSailing) "sailing fare" else "item"}): $why"
+    }
+
     /** The watches that alert now, from their stored last prices (muted ones left out). */
     fun hits(watches: List<PriceWatch>, muted: Set<String>): List<WatchHit> = watches.mapNotNull { w ->
         val p = w.lastPrice ?: return@mapNotNull null

@@ -17,7 +17,10 @@ import io.github.mrarron.royalpebble.royal.RoyalCalendar
 import io.github.mrarron.royalpebble.royal.RoyalClient
 import io.github.mrarron.royalpebble.royal.ShipSession
 import io.github.mrarron.royalpebble.royal.UrlConnectionTransport
+import io.github.mrarron.royalpebble.settings.CalendarEmptyGuard
+import io.github.mrarron.royalpebble.royal.CalendarHosts
 import io.github.mrarron.royalpebble.settings.CalendarPullRules
+import io.github.mrarron.royalpebble.settings.PullLogSummary
 import io.github.mrarron.royalpebble.settings.CalendarStars
 import io.github.mrarron.royalpricecheck.cruise.CruiseHome
 import io.github.mrarron.royalpricecheck.watch.WatchHost
@@ -40,7 +43,9 @@ object CalendarSync {
     /** One calendar read for the shown sailing: the store, the read, or why not (a line for the screen). */
     class Fetch(val store: io.github.mrarron.royalpebble.store.CruiseStore, val read: RoyalCalendar.Read?, val problem: String?, val signedIn: RoyalAuth? = null,
                 /** Set when Royal refused a kept sign-in (401) and a new one was tried: how that went, for the log. */
-                val retry: String? = null)
+                val retry: String? = null,
+                /** "new login" when this read signed in to Royal, "reused" when it used a sign-in already held, "saved" when it fell back to the saved one. */
+                val loginKind: String = "")
 
     /** Signs in if allowed and reads the calendar (with the guest's reminders when [withReminders]). Blocks. */
     fun fetch(app: Application, email: String, password: String?, auth: RoyalAuth?, maySignIn: Boolean, withReminders: Boolean): Fetch {
@@ -50,8 +55,10 @@ object CalendarSync {
         // A locked-in way of asking (Settings > Ship Wi-Fi > Calendar probe): the first try uses it.
         val lockKey = CalendarFix.locked(app)
         val lock = CalendarFix.variant(app)
+        var madeLogin = false
         fun signInNow(): Pair<RoyalAuth?, Boolean> {
             if (!maySignIn || password == null) return null to false
+            madeLogin = true
             val got = runCatching { RoyalSync.signIn.get(email, password) { RoyalClient(UrlConnectionTransport(20_000)).login(email, password) } }.getOrNull()
             return got?.first to (got?.second == true)
         }
@@ -91,7 +98,21 @@ object CalendarSync {
             }
         }
         read.keep?.let { PasswordVault.saveShipTestSession(app, it.encode()) }
-        return Fetch(store, read, if (read.items == null) "Your Royal calendar could not be read: ${read.problem}." else null, signedIn, retry)
+        // An empty calendar never replaces one that had entries (the first empty reply is ignored, a second believed).
+        val slot = "${sailing.shipCode}|${sailing.sailDate}"
+        read.items?.let { got ->
+            val p = sp(app)
+            val last = p.getInt("last_n_$slot", 0)
+            val streak = p.getInt("empty_$slot", 0)
+            if (CalendarEmptyGuard.ignore(got.size, last, streak)) {
+                p.edit().putInt("empty_$slot", streak + 1).apply()
+                read = RoyalCalendar.Read(null, CalendarEmptyGuard.note(last), read.keep, read.signIn, read.used, read.shape, read.hostUrl, read.hostNote, read.marker)
+            } else {
+                p.edit().putInt("empty_$slot", 0).apply { if (got.isNotEmpty()) putInt("last_n_$slot", got.size) }.apply()
+            }
+        }
+        val loginKind = if (madeLogin && !(signedIn == null)) "new login" else if (signedIn != null) "reused" else "saved"
+        return Fetch(store, read, if (read.items == null) "Your Royal calendar could not be read: ${read.problem}." else null, signedIn, retry, loginKind)
     }
 
     /** Minutes between the calendar's own pulls (0 = only with refreshes). See [CalendarPullRules]. */
@@ -153,7 +174,34 @@ object CalendarSync {
     @Synchronized
     fun run(app: Application, why: String, email: String, password: String?, auth: RoyalAuth?, maySignIn: Boolean, remember: Boolean = false): String {
         val started = System.currentTimeMillis()
+        runCatching { io.github.mrarron.royalpricecheck.watch.WatchSeenStore.observeClock(app) }   // every wake looks at the zone
+        // The calendar address that worked is kept (aws-prd on a ship); a change of network asks api.rccl.com once again.
+        runCatching {
+            val net = ProbeNet.kind(app)
+            val was = sp(app).getString("host_net", null)
+            if (was != null && was != net) {
+                CalendarHosts.askAgain(CalendarHostMemory(app))
+                WatchHost.logApp(app, "calendar-host", "network changed ($was -> $net): api.rccl.com is asked first once more")
+            }
+            if (was != net) sp(app).edit().putString("host_net", net).apply()
+        }
+        // A scheduled pull writes one line (and only some of them; see PullLogSummary); other reads write what they always did.
+        val scheduled = why.startsWith("scheduled pull")
+        val notes = ArrayList<String>()
         fun log(text: String) = WatchHost.logApp(app, "calendar", "$why: $text, ${System.currentTimeMillis() - started} ms")
+        fun note(text: String) { if (scheduled) notes += text else log(text) }
+        /** The pull's outcome: a full line, or a count in the hourly summary. */
+        fun finish(ok: Boolean, reason: String?, text: String, read: RoyalCalendar.Read?) {
+            if (!scheduled) { log(text); return }
+            val ms = System.currentTimeMillis() - started
+            val line = "$why: " + (notes + text).joinToString("; ") + ", $ms ms"
+            val lines = synchronized(this) {
+                val sum = PullLogSummary.fromJson(sp(app).getString("pull_summary", null))
+                sum.record(PullLogSummary.Pull(started, ok, reason, ms, read?.hostUrl?.let { CalendarHosts.label(it) }.orEmpty(),
+                    read?.marker.orEmpty(), ProbeNet.kind(app), line)).also { sp(app).edit().putString("pull_summary", sum.toJson()).apply() }
+            }
+            lines.forEach { WatchHost.logApp(app, "calendar", it) }
+        }
         return try {
             if (TwoWayStars.mode(app) == io.github.mrarron.royalpebble.settings.StarSync.Mode.ON) {
                 return TwoWayStars.sync(app, why, email, password, auth, maySignIn)
@@ -162,35 +210,64 @@ object CalendarSync {
             val store = got.store
             val read = got.read
             if (read == null) {
-                log("skipped: no sailing downloaded")
+                finish(false, "no sailing downloaded", "skipped: no sailing downloaded", null)
                 return got.problem ?: "Download your sailing first."
             }
             if (remember && got.signedIn != null) synchronized(this) {
                 if (held?.first !== got.signedIn) held = Triple(got.signedIn, started, email.lowercase())
             }
             val items = read.items
-            if (read.hostNote.isNotEmpty()) log("calendar address: ${read.hostNote}")
-            got.retry?.let { log("sign-in: $it") }
+            val label = if (read.marker.isNotEmpty()) ", label ${read.marker}" else ""
+            if (read.hostNote.isNotEmpty()) note("calendar address: ${read.hostNote}")
+            got.retry?.let { note("sign-in: $it") }
             if (items == null) {
-                synchronized(this) { held = null }   // the next pull signs in afresh
+                if (read.problem?.startsWith("empty reply ignored") != true) synchronized(this) { held = null }   // the next pull signs in afresh
                 // On a 401 the facts the probe would want, in one compact line (Settings > Ship Wi-Fi > Calendar probe).
                 val facts = if (read.problem?.contains("HTTP 401") == true)
                     ", net=${ProbeNet.kind(app)}, token ${got.signedIn?.expiresAtMs?.let { "${(it - System.currentTimeMillis()) / 60_000} min left" } ?: "age unknown"}, lock=${CalendarFix.locked(app) ?: "none"}"
                 else ""
-                log("skipped: ${read.problem} (sign-in ${read.signIn}$facts)")
+                finish(false, failureReason(read.problem), "skipped: ${read.problem} (sign-in ${got.loginKind}$facts$label)", read)
                 return "Your Royal calendar could not be read: ${read.problem}."
             }
             val r = CalendarStars.apply(store, items)
-            log("synced from Royal: ${r.items} planned items, ${r.matched} matched, ${r.added} starred, " +
-                "${r.already} already starred, ${r.removed} unstarred, ${r.unmatched} unmatched (sign-in ${read.signIn})")
+            finish(true, null, "synced from Royal: ${r.items} planned items, ${r.matched} matched, ${r.added} starred, " +
+                "${r.already} already starred, ${r.removed} unstarred, ${r.unmatched} unmatched (sign-in ${got.loginKind}$label)", read)
             if (r.changed) WatchHost.storeChanged(app, "stars from the Royal calendar")
             "Royal calendar: ${r.items} entries, ${r.matched} matched your schedule, ${r.added} newly starred" +
                 (if (r.removed > 0) ", ${r.removed} unstarred" else "") + "."
         } catch (e: Exception) {
             // Never e.message: it could quote a request. A calendar problem must not fail the refresh.
-            log("skipped: ${e.javaClass.simpleName}")
+            finish(false, e.javaClass.simpleName, "skipped: ${e.javaClass.simpleName}", null)
             "Your Royal calendar could not be read (${e.javaClass.simpleName})."
         }
+    }
+
+    /** A short, countable reason for the hourly summary: "timeout", "HTTP 504", "empty reply", ... */
+    internal fun failureReason(problem: String?): String = when {
+        problem == null -> "failed"
+        problem.startsWith("empty reply ignored") -> "empty reply"
+        problem.startsWith("no calendar in the reply") -> "no calendar in the reply"
+        Regex("HTTP (\\d{3})").find(problem) != null -> "HTTP " + Regex("HTTP (\\d{3})").find(problem)!!.groupValues[1]
+        problem.contains("Timeout", ignoreCase = true) -> "timeout"
+        else -> problem.take(40)
+    }
+
+    /**
+     * Pulls only run from the day before the followed sailing starts to the day after it ends; outside that the job stays
+     * scheduled but does nothing, and says so once a day in the log.
+     */
+    private fun inPullWindow(app: Application): Boolean {
+        val dates = try {
+            io.github.mrarron.royalpebble.settings.CruiseData.itinerary(io.github.mrarron.royalpricecheck.cruise.CruiseHome.store(app).bundle()).map { it.date }
+        } catch (e: Exception) { emptyList() }
+        val today = java.time.LocalDate.now().toString()
+        if (io.github.mrarron.royalpebble.store.SailingGuard.pullWindowOpen(dates, today)) return true
+        val p = sp(app)
+        if (p.getString("window_logged", "") != today) {
+            p.edit().putString("window_logged", today).apply()
+            WatchHost.logApp(app, "calendar", "scheduled pulls paused: outside the followed sailing's dates (${dates.minOrNull()} to ${dates.maxOrNull()}, plus a day each side)")
+        }
+        return false
     }
 
     /** The periodic pull (Ship Wi-Fi page > Pull every). Calendar only; does nothing while the switch is off. */
@@ -198,6 +275,7 @@ object CalendarSync {
         override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
             val app = applicationContext as Application
             if (!enabled(app) || pullMinutes(app) == 0) return@withContext Result.success()
+            if (!inPullWindow(app)) return@withContext Result.success()
             pull(app)
             Result.success()
         }

@@ -77,7 +77,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (key != io.github.mrarron.royalpebble.alerts.SailingView.ALL) {
             val store = io.github.mrarron.royalpricecheck.cruise.CruiseHome.store(ctx)
             val target = store.sailings().firstOrNull { !it.active && io.github.mrarron.royalpebble.alerts.SailingView.key(it.sailing.shipCode, it.sailing.sailDate) == key }
-            if (target != null && store.activate(target.sailing.shipCode, target.sailing.sailDate)) {
+            if (target != null && io.github.mrarron.royalpricecheck.cruise.CruiseHome.holds(ctx, target.sailing.shipCode, target.sailing.sailDate)) {
+                io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(ctx, "sailing", "kept following the cruise under way; Prices shows ${target.sailing.shipCode} ${target.sailing.sailDate} only (the watch stays on this cruise)")
+            } else if (target != null && store.activate(target.sailing.shipCode, target.sailing.sailDate)) {
                 io.github.mrarron.royalpricecheck.watch.WatchHost.logApp(ctx, "sailing", "app now follows ${target.sailing.shipCode} ${target.sailing.sailDate} (picked in Prices)")
                 io.github.mrarron.royalpricecheck.watch.WatchHost.storeChanged(ctx, "sailing switched")
             }

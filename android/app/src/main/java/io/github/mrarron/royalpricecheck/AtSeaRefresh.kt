@@ -45,12 +45,16 @@ object AtSeaRefresh {
 
     /** One refresh if it applies. Blocks. Returns the log line, or null when it doesn't apply (not on board, switch off). */
     fun runOnce(app: Application): String? {
+        runCatching { io.github.mrarron.royalpricecheck.watch.WatchSeenStore.observeClock(app) }   // every wake looks at the zone
         if (!CalendarSync.enabled(app)) return null
         if (AppPhase.current(app) != TripPhase.Phase.ONBOARD) return null
         val account = RoyalAccount.current(app)?.takeIf { it.cruiseLine == "royal" }
             ?: return "skipped: no Royal login saved"
         val s = CruiseHome.store(app).sailing() ?: return "skipped: no sailing downloaded"
         val started = System.currentTimeMillis()
+        // A slow link (the ship's Wi-Fi at the end of a trip took 2.5 min a refresh): ask Royal every 3 hours, not every hour.
+        io.github.mrarron.royalpebble.settings.RefreshPacing.skip(started, lastRunAt(app), lastDownloadMs(app))?.let { return it }
+        app.getSharedPreferences("at_sea_pacing", Context.MODE_PRIVATE).edit().putLong("last_run_at", started).apply()
         val outcome = RoyalSync.run(app, RoyalParse.Ship(s.shipCode, s.shipName), s.sailDate,
             DownloadService.Login(account.email, account.password), withCatalog = false, why = "at-sea refresh", makeActive = false)
         return when (outcome) {
@@ -63,6 +67,9 @@ object AtSeaRefresh {
             is DownloadOutcome.Fresh -> "not needed: downloaded ${outcome.minutesAgo} min ago"
         }
     }
+
+    private fun lastRunAt(c: Context) = c.getSharedPreferences("at_sea_pacing", Context.MODE_PRIVATE).getLong("last_run_at", 0)
+    private fun lastDownloadMs(c: Context) = c.getSharedPreferences("royal_sync", Context.MODE_PRIVATE).getLong("last_download_ms", 0)
 
     class Worker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
