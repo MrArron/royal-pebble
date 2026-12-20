@@ -604,6 +604,10 @@ var REFUSED = {
 // "I'm at ..." that can't be a start (§11: only one-spot places).
 function refusedCard(heard, p, ctx) {
   var r = REFUSED[p.reason];
+  var ship = shipCode(ctx);
+  if (p.reason === 'coffee' && ship && !venues.builtIn(ship).venues.Starbucks) {
+    r = [r[0], 'I\'m at Cafe Promenade'];   // the example names a place on this ship
+  }
   if (r) {
     return note(heard, [r[0], tryRow(r[1])], 'Say a place or cabin number near you');
   }
@@ -737,9 +741,17 @@ function answer(text, ctx, isDemo, state, platform) {
 var NOTE_START = /^\s*(?:(?:(?:ok|okay|hey|um|uh|please|can you|could you|i want to|i would like to|make|take|add|leave|save|write|record|a|an|the|new|quick|short|voice|log|this is)\s+){0,3}(?:(note)s?|(bug[\s,.\-]*reports?)))\b(?:\s+(?:to (?:self|me|myself)|that|of|about|for later))?[\s,:;.\-]*([\s\S]*)$/i;
 // "...cutting me off, note." (dictation put the word last): everything before it.
 var NOTE_END = /^([\s\S]{12,}?)[\s,;:.\-]+(?:(note)s?|(bug[\s,.\-]*reports?))[\s.!?]*$/i;
+// "Remind me to look up my dinner lane": there are no reminders yet, so it is saved as a note (it used to find no match
+// and the words were lost).
+var REMIND_START = /^\s*(?:(?:ok|okay|hey|um|uh|please|can you|could you)\s+){0,2}remind (?:me|us)(?:\s+(?:to|about|that|of))?[\s,:;.\-]*([\s\S]*)$/i;
 var NOTE_MAX = 1000;  // the log keeps a note whole up to this (log.js NOTE_MAX)
 
 function parseNote(text) {
+  var r = REMIND_START.exec(text || '');
+  if (r) {
+    var body = r[1].replace(/\s+/g, ' ').replace(/\s+$/, '');
+    return {kind: 'note', remind: true, text: body ? ('Reminder: ' + body).slice(0, NOTE_MAX) : ''};
+  }
   var m = NOTE_START.exec(text || '');
   var end = m ? null : NOTE_END.exec(text || '');
   if (!m && !end) {
@@ -756,10 +768,10 @@ function parseNote(text) {
 function noteCard(heard, n) {
   var what = n.kind === 'bug' ? 'Bug report' : 'Note';
   if (!n.text) {
-    return {action: ACT_NONE, rows: [heard, {label: '', value: 'Say ' + what.toLowerCase() + ', then the words'}],
+    return {action: ACT_NONE, rows: [heard, {label: '', value: n.remind ? 'Say remind me to, then the words' : 'Say ' + what.toLowerCase() + ', then the words'}],
             hint: HINT_AGAIN, log: 'note empty (' + n.kind + ')'};
   }
-  return {action: ACT_NONE, rows: [heard, {label: 'SAVED', value: what + ' in the log'}],
+  return {action: ACT_NONE, rows: [heard, {label: 'SAVED', value: n.remind ? 'Reminder as a note' : what + ' in the log'}],
           hint: HINT_AGAIN, log: n.kind + ' saved', note: n};
 }
 
@@ -784,7 +796,8 @@ function answerCard(text, ctx, isDemo, state) {
 
 function parseText(text, ctx) {
   var ship = shipCode(ctx) || 'HM';
-  return voice.parse(text, {ship: ship, isCabin: function(n) { return !!cabins.find(ship, n); }});
+  return voice.parse(text, {ship: ship, isCabin: function(n) { return !!cabins.find(ship, n); },
+                            places: ctx && ctx.settings && ctx.settings.places});
 }
 
 // "What is the next event in the Royal Theater", "what's next at the Schooner

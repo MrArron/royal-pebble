@@ -63,6 +63,15 @@ object WatchLink {
         return ok
     }
 
+    /**
+     * Opens Royal Pebble on the watch (Pebble app permitting), so it takes in the phone's clock again and plans its
+     * wakeups afresh. Used when the phone's clock moves (the ship changed time zone). Returns a line for the log.
+     */
+    suspend fun openOnWatch(context: Context): String = runCatching {
+        sender(context).startAppOnTheWatch(APP_UUID)
+        "asked the watch to open Royal Pebble"
+    }.getOrElse { "could not ask the watch to open Royal Pebble (${it.javaClass.simpleName})" }
+
     /** The server stopped (the watch app closed): no slice is under way any more. */
     internal fun serverStopped() {
         inSlice.value = false

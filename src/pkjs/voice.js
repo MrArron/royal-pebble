@@ -32,7 +32,8 @@
 'use strict';
 
 var DATA = {
-  HM: require('./data/voice-HM')
+  HM: require('./data/voice-HM'),
+  EX: require('./data/voice-EX')
 };
 
 // ------------------------------------------------------------------ grammar
@@ -392,9 +393,80 @@ function stripFillers(s) {
 }
 
 // Category words -> tokens (order matters, see GRAMMAR).
-function categories(s, isCabin) {
+// ------------------------------------------------------------------ own places
+
+// The owner's own names for places ("mom's cabin" = cabin 9450, "the usual
+// spot" = a venue). opts.places: [{name, cabin | place}]. compilePlaces turns
+// them into [{rx, to}] once per parse, longest name first so "moms cabin
+// balcony" wins over "moms cabin". A possessive 's is optional when spoken
+// ("mom's" is heard as "moms" or "mom"); the name is matched on whole words.
+function compilePlaces(list) {
+  var out = [];
+  (list || []).forEach(function(e) {
+    if (!e || typeof e.name !== 'string') {
+      return;
+    }
+    var raw = clean(e.name).replace(/'s(?= |$)/g, '\u0001');
+    var name = words(raw.replace(/\u0001/g, ''));
+    var to = null;
+    if (e.cabin && /^\d{3,5}$/.test(String(e.cabin).trim())) {
+      to = '@cabin:' + String(e.cabin).trim();
+    } else if (typeof e.place === 'string' && words(clean(e.place))) {
+      to = words(clean(e.place));
+    }
+    if (!name || !to || /@/.test(name)) {
+      return;
+    }
+    var rxs = raw.split(' ').map(function(w) {
+      var poss = /\u0001$/.test(w);
+      var base = words(w.replace(/\u0001/g, ''));
+      return base ? esc(base) + (poss ? 's?' : '') : '';
+    }).filter(Boolean).join(' ');
+    out.push({len: name.length, rx: new RegExp('(^| )' + rxs + '(?= |$)', 'g'), to: to});
+  });
+  out.sort(function(a, b) { return b.len - a.len; });
+  return out;
+}
+
+// The saved list from the settings page: at most 20 {name, cabin | place}, text
+// trimmed and capped, bad rows dropped, repeated names keep the first.
+var MAX_PLACES = 20;
+function cleanPlaces(raw) {
+  var out = [], seen = {};
+  (Array.isArray(raw) ? raw : []).forEach(function(e) {
+    if (!e || out.length >= MAX_PLACES) {
+      return;
+    }
+    var name = String(e.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    var key = words(clean(name));
+    var cabin = String(e.cabin || '').replace(/\D/g, '').slice(0, 5);
+    var place = String(e.place || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!key || seen[key] || /@/.test(name)) {
+      return;
+    }
+    if (/^\d{3,5}$/.test(cabin)) {
+      out.push({name: name, cabin: cabin});
+    } else if (place && words(clean(place))) {
+      out.push({name: name, place: place});
+    } else {
+      return;
+    }
+    seen[key] = true;
+  });
+  return out;
+}
+
+function applyPlaces(s, places) {
+  (places || []).forEach(function(p) {
+    s = s.replace(p.rx, function(m, lead) { return lead + p.to; });
+  });
+  return s;
+}
+
+function categories(s, isCabin, places) {
   var cw = G.cabinWords;
   s = ' ' + s + ' ';
+  s = applyPlaces(s, places);
   s = s.replace(RX.restroom, '$1@restroom');
   s = s.replace(RX.fore, '$1@forelev').replace(RX.aft, '$1@aftelev').replace(RX.elevator, '$1@elevator');
   s = s.replace(RX.stairs, '$1@stairs');
@@ -462,7 +534,7 @@ function sentences(text) {
   return out;
 }
 
-function normalise(raw, isCabin) {
+function normalise(raw, isCabin, places) {
   var clauses = [];
   sentences(clean(raw)).forEach(function(sen) {
     sen = contract(words(sen));
@@ -487,7 +559,7 @@ function normalise(raw, isCabin) {
     }
     pieces.push({text: sen, correction: corr});
     pieces.forEach(function(p) {
-      splitClauses(categories(stripFillers(p.text), isCabin)).forEach(function(c, k) {
+      splitClauses(categories(stripFillers(p.text), isCabin, places)).forEach(function(c, k) {
         clauses.push({text: c, correction: p.correction && k === 0});
       });
     });
@@ -744,9 +816,10 @@ function cleanSpan(s) {
   return trim(s);
 }
 
-// "main dining room on @deck:5" -> {span: 'main dining room', deck: 5}.
+// "main dining room on @deck:5" -> {span: 'main dining room', deck: 5}. The
+// word before the deck is optional: "royal theater deck 4" (owner, at sea).
 function deckHint(span) {
-  var m = span.match(/^(.+?) (?:on|at) @deck:(\d{1,2})$/);
+  var m = span.match(/^(.+?)(?: (?:on|at))? @deck:(\d{1,2})$/);
   if (m) {
     return {span: m[1], deck: +m[2]};
   }
@@ -1182,7 +1255,7 @@ function parse(text, opts) {
   opts = opts || {};
   var isCabin = opts.isCabin || function() { return false; };
   var match = matcher(opts.ship);
-  var items = normalise(text, isCabin).map(function(c) {
+  var items = normalise(text, isCabin, compilePlaces(opts.places)).map(function(c) {
     var p = parseClause(c.text);
     var r = resolve(p, match);
     var m = IN_SCOPE[r.intent] ? null : RX.misheardAt.exec(c.text);
@@ -1241,6 +1314,7 @@ function coffee(ship) {
 
 module.exports = {
   parse: parse,
+  cleanPlaces: cleanPlaces,
   bars: bars,
   coffee: coffee,
   normalise: normalise,

@@ -3,6 +3,7 @@ package io.github.mrarron.royalpricecheck.cruise
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +40,7 @@ import io.github.mrarron.royalpebble.settings.CalendarMarks
 import io.github.mrarron.royalpebble.settings.CruiseData
 import io.github.mrarron.royalpebble.settings.Event
 import io.github.mrarron.royalpebble.settings.ItineraryDay
+import io.github.mrarron.royalpebble.settings.PlaceSuggest
 import io.github.mrarron.royalpebble.settings.SettingsRules
 import io.github.mrarron.royalpebble.settings.isHhmm
 import io.github.mrarron.royalpebble.store.CruiseStore
@@ -159,7 +162,7 @@ fun EventsTab(vm: CruiseViewModel) {
                     }
                 }
             }
-            item { PersonalCard(vm, selected, personal.filter { it.date == selected }) }
+            item { PersonalCard(vm, selected, personal.filter { it.date == selected }, events.map { it.venue }.filter { it.isNotBlank() }.distinct()) }
         }
         if (shown.isEmpty()) item { Note(if (q.isNotEmpty()) "No events match." else if (view == "day") "No events on this day." else "Nothing here yet.") }
         itemsIndexed(shown) { i, e ->
@@ -223,8 +226,9 @@ private fun EventRow(e: Event, starred: Boolean, reserved: Boolean, calendar: In
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun PersonalCard(vm: CruiseViewModel, date: String, entries: List<SettingsRules.Personal>) {
+private fun PersonalCard(vm: CruiseViewModel, date: String, entries: List<SettingsRules.Personal>, scheduleVenues: List<String>) {
     var open by rememberSaveable { mutableStateOf(false) }
     var title by rememberSaveable { mutableStateOf("") }
     var place by rememberSaveable { mutableStateOf("") }
@@ -248,6 +252,13 @@ private fun PersonalCard(vm: CruiseViewModel, date: String, entries: List<Settin
             if (open) {
                 OutlinedTextField(title, { title = it.take(63) }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(place, { place = it.take(31) }, label = { Text("Place") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                // Ship places matching what's typed, so it names the venue directions know.
+                val suggestions = remember(place, scheduleVenues) { PlaceSuggest.suggest(PlaceSuggest.BUILT_IN + scheduleVenues, place) }
+                if (suggestions.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        suggestions.forEach { name -> SuggestionChip(onClick = { place = name.take(31) }, label = { Text(name) }) }
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(time, { time = it.take(5) }, label = { Text("Time HH:MM") }, singleLine = true, modifier = Modifier.weight(1f),
                         isError = time.isNotEmpty() && !isHhmm(time))

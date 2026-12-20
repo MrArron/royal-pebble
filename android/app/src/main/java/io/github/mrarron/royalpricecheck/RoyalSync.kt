@@ -110,6 +110,11 @@ object RoyalSync {
     fun run(app: Application, ship: RoyalParse.Ship, sailDate: String, login: DownloadService.Login?, withCatalog: Boolean, why: String, makeActive: Boolean = true,
             addBooked: Boolean = false): DownloadOutcome {
         synchronized(lock) {
+            // A cruise under way keeps the watch: another sailing is kept and updated but never becomes the followed one.
+            @Suppress("NAME_SHADOWING")
+            val makeActive = makeActive && !CruiseHome.holds(app, ship.code, sailDate).also {
+                if (it && makeActive) WatchHost.logApp(app, "sailing", "$why: ${ship.code} $sailDate kept without switching to it (the cruise under way keeps the watch)")
+            }
             val started = System.currentTimeMillis()
             val key = sailingKey(ship.code, sailDate)
             val listKey = SailingView.key(ship.code, sailDate)
@@ -126,7 +131,8 @@ object RoyalSync {
             val store = CruiseHome.store(app)
             val beforeBundle = store.bundleOf(ship.code, sailDate)
             val reusedBefore = login?.let { signIn.peek(it.email) } != null
-            val service = DownloadService(RoyalClient(UrlConnectionTransport()), CruiseHome.store(app))
+            val counting = io.github.mrarron.royalpebble.royal.CountingTransport(UrlConnectionTransport())
+            val service = DownloadService(RoyalClient(counting), CruiseHome.store(app))
             val outcome = service.download(ship, sailDate, login, wantCatalog, makeActive, signIn, addBooked = addBooked)
             val ms = System.currentTimeMillis() - started
             // Before a failure forgets the sign-in; after a failed download, no second sign-in attempt.
@@ -163,7 +169,9 @@ object RoyalSync {
                     e.apply()
                     WatchHost.logApp(app, "sync", "$why: schedule ok, " +
                         (if (login == null) "bookings not asked for" else if (outcome.mineError == null) "bookings ok" else "bookings failed (${outcome.mineError})") +
-                        ", $catalogText, $signInText, $ms ms")
+                        (outcome.saved.keptOrders?.let { ", bookings: ${it}, kept the last booking list" } ?: "") +
+                        ", $catalogText, $signInText, $ms ms, ${counting.text()}")
+                    p.edit().putLong("last_download_ms", ms).apply()
                     outcome.added.forEach { WatchHost.logApp(app, "sailing", "added $it from your bookings (not shown: the app still follows the sailing it showed)") }
                     // Moved and cancelled starred or booked events: phone and watch alert (ScheduleChangeNotify).
                     if (outcome.saved.sameSailing) runCatching {

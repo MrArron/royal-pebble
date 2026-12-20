@@ -130,8 +130,14 @@ object Notifier {
         // real label remembered per booking, so a failed or partial run can't flip the label and alert.
         val known = Prefs.checkinLabels(c) ?: previous?.bookings.orEmpty()
             .filter { CheckinChanges.isReal(it.checkinLabel) }.associate { it.reservationId to it.checkinLabel }
-        val diff = CheckinChanges.diff(known, current.bookings.associate { it.reservationId to it.checkinLabel })
+        // The labels read in the phone's zone. When the ship's clock moved and the phone followed, the same check-in
+        // moment reads an hour different: that is not a change (seen on the Dec 16 return to UTC-5).
+        val offsetNow = io.github.mrarron.royalpricecheck.watch.WatchSeenStore.phoneOffsetMin()
+        val shift = offsetNow - (Prefs.checkinOffsetMin(c) ?: offsetNow)
+        val diff = CheckinChanges.diff(known, current.bookings.associate { it.reservationId to it.checkinLabel }, shift)
         Prefs.setCheckinLabels(c, diff.known)
+        Prefs.setCheckinOffsetMin(c, offsetNow)
+        if (shift != 0) WatchHost.logApp(c, "alerts", "check-in: phone clock moved by $shift min since the labels were saved, labels compared as the same moments")
         diff.changes.forEachIndexed { i, ch ->
             val b = current.bookings.first { it.reservationId == ch.reservationId }
             WatchHost.logApp(c, "alerts", "check-in label changed: ${ch.old} -> ${ch.new}")

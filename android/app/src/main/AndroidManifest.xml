@@ -54,6 +54,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- The phone's time zone or clock moved (ClockReceiver.kt). -->
+        <receiver
+            android:name=".ClockReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
         <!-- The Pebble app binds to this while Royal Pebble is open on the watch
              and hands it every message the watch sends (watch/WatchListenerService). -->
         <service

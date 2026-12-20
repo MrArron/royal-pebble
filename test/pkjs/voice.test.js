@@ -238,6 +238,17 @@ test('a snack or a bite outside dining hours: Cafe Promenade, open 24 hours (own
   assert.strictEqual(voice.parse('Where is Cafe Promenade', OPTS).via, undefined);
 });
 
+test('a deck said right after the place, no "on"/"at" (owner, at sea 2026-12-14)', function() {
+  var r = voice.parse('Boleros from Royal Theater deck four.', OPTS);
+  assert.strictEqual(r.A_target, 'Royal Theater');
+  assert.strictEqual(r.B_target, 'Boleros');
+  assert.strictEqual(voice.parse('Polaros from Royal Theater deck four.', OPTS).B_target, 'Boleros');  // heard at sea
+  r = voice.parse('How do I get to the Windjammer from Royal Theater deck 4', OPTS);
+  assert.strictEqual(r.A_target, 'Royal Theater');
+  r = voice.parse('Royal Theater on deck 4 to Boleros', OPTS);
+  assert.strictEqual(r.A_target, 'Royal Theater');
+});
+
 test('flags: multi-spot, ashore and group places are refused as a location, hot tubs have no route yet', function() {
   assert.strictEqual(voice.parse("I'm on the running track.", OPTS).reason, 'multi_spot');
   assert.strictEqual(voice.parse("I'm at CocoCay.", OPTS).reason, 'ashore');
@@ -251,9 +262,27 @@ test('the generated lexicon is up to date and within budget', function() {
   assert.ok(data.length <= 16 * 1024, 'voice-HM.js is ' + data.length + ' bytes (budget 16 KB)');
   var src = fs.readFileSync(path.join(ROOT, 'src', 'pkjs', 'voice.js'), 'utf8');
   assert.ok(src.length <= 52 * 1024, 'voice.js is ' + src.length + ' bytes (budget 52 KB raw, about 30 KB minified)');
-  var build = buildVoice.build('HM');
-  assert.strictEqual(build.src, data, 'run node tools/voice/build_voice.js');
-  assert.deepStrictEqual(build.bad, [], 'every source phrase resolves to its place');
+  ['HM', 'EX'].forEach(function(ship) {
+    var file = fs.readFileSync(path.join(ROOT, 'src', 'pkjs', 'data', 'voice-' + ship + '.js'), 'utf8');
+    assert.ok(file.length <= 16 * 1024, 'voice-' + ship + '.js is ' + file.length + ' bytes (budget 16 KB)');
+    var build = buildVoice.build(ship);
+    // (A Windows checkout may give the file CRLF line ends.)
+    assert.strictEqual(build.src, file.replace(/\r\n/g, '\n'), 'run node tools/voice/build_voice.js');
+    assert.deepStrictEqual(build.bad, [], ship + ': every source phrase resolves to its place');
+  });
+});
+
+test('Explorer has its own places', function() {
+  var ex = {ship: 'EX', isCabin: OPTS.isCabin};
+  [['how do I get to the theater', 'The Palace Theatre'], ['take me to the windjammer', 'Windjammer Marketplace'],
+   ['where is the pub', 'Crown & Kettle Pub'], ['how do I get to mini golf', 'Explorer Dunes'],
+   ['take me to main dining room four', 'Main Dining Room 4'],
+   ['take me to the dining room', 'Main Dining Room 3|Main Dining Room 4|Main Dining Room 5']].forEach(function(p) {
+    assert.strictEqual(voice.parse(p[0], ex).B_target, p[1], p[0]);
+  });
+  assert.strictEqual(voice.parse('closest coffee', ex).intent, 'CLOSEST_COFFEE');
+  assert.deepStrictEqual(voice.coffee('EX'), ['Cafe Promenade']);
+  assert.strictEqual(voice.parse('where is central park', ex).intent, 'NO_MATCH', 'a Harmony place');
 });
 
 test('negative and gibberish utterances never match a place', function() {
@@ -290,6 +319,53 @@ test('Dec 12-14 log: misheard places are matched by consonants or suggested', fu
   // Nothing close: no guess.
   assert.strictEqual(voice.parse('Directions to the spot', OPTS).suggest, undefined);
   assert.strictEqual(voice.parse('Directions to banana', OPTS).suggest, undefined);
+});
+
+// ------------------------------------------------------------------ own places
+
+var PLACES = [{name: "Aunt Jo's cabin", cabin: '9804'}, {name: "Aunt Jo's cabin balcony", cabin: '7646'},
+              {name: 'the usual spot', place: 'Windjammer'}];
+function withPlaces(text) {
+  return voice.parse(text, {ship: 'HM', isCabin: OPTS.isCabin, places: PLACES});
+}
+
+test('own place: a cabin name routes to that cabin', function() {
+  ['How do I get to aunt jo\'s cabin', 'How to get to Aunt Jos cabin', 'how do i get to aunt jo cabin',
+   'directions to Aunt Jo\u2019s cabin', 'take me to aunt jos cabin', 'navigate to aunt jos cabin'].forEach(function(t) {
+    var g = withPlaces(t);
+    assert.strictEqual(g.intent, 'ROUTE', t);
+    assert.strictEqual(g.cabin, '9804', t);
+  });
+});
+test('own place: "X to aunt jo\'s cabin" and "I\'m at" use the cabin', function() {
+  var g = withPlaces('Windjammer to aunt jo\'s cabin');
+  assert.strictEqual(g.intent, 'ROUTE');
+  assert.strictEqual(g.cabin, '9804');
+  assert.ok(g.A_target);
+  g = withPlaces("I'm at aunt jo's cabin, how do I get to the Windjammer");
+  assert.strictEqual(g.cabin, '9804');
+  assert.ok(g.B_target);
+});
+test('own place: longest name wins', function() {
+  assert.strictEqual(withPlaces("how do i get to aunt jo's cabin balcony").cabin, '7646');
+});
+test('own place: a venue name resolves like the venue', function() {
+  var g = withPlaces('how do I get to the usual spot');
+  assert.strictEqual(g.intent, 'ROUTE');
+  assert.ok(g.B_target && /windjammer/i.test(g.B_target), g.B_target);
+});
+test('own place: without the list the name means nothing, and "my cabin" is unchanged', function() {
+  assert.notStrictEqual(voice.parse("how do i get to aunt jo's cabin", OPTS).intent, 'ROUTE');
+  var g = withPlaces('take me to my cabin');
+  assert.strictEqual(g.B, '@mycabin');
+});
+test('own place: cleanPlaces trims, drops bad rows, dedupes, caps', function() {
+  var many = [];
+  for (var i = 0; i < 30; i++) { many.push({name: 'n' + i, cabin: '9804'}); }
+  assert.strictEqual(voice.cleanPlaces(many).length, 20);
+  var c = voice.cleanPlaces([{name: '  Mom\'s   cabin ', cabin: '98a04'}, {name: "moms cabin", cabin: '1111'},
+    {name: '', cabin: '9804'}, {name: 'x', cabin: '12'}, {name: 'Pool', place: 'Solarium'}, null, {name: '@bad', cabin: '9804'}]);
+  assert.deepStrictEqual(c, [{name: "Mom's cabin", cabin: '9804'}, {name: 'Pool', place: 'Solarium'}]);
 });
 
 var failed = 0;

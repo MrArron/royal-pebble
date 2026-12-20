@@ -161,7 +161,7 @@ class RoyalRemindersTest {
         val strict = PretendRoyal().also { it.staleDeleteAnswer = true }
         val r2 = StarSyncSelfTest.run(writer(strict), "2099-01-01", { strict.readBack() }, pause = {})
         assertFalse(r2.ok)
-        assertTrue(r2.log, r2.log.contains("still listed after delete"))
+        assertTrue(r2.log, r2.log.contains("still listed"))
     }
 
     @Test
@@ -173,5 +173,43 @@ class RoyalRemindersTest {
         val r = StarSyncSelfTest.run(w, "2099-01-01", { ReadBack(emptyList(), "none") }, old = old, pause = {})
         assertTrue(r.log, r.log.contains("delete failed")) // moved on to the new test, whose delete is refused
         assertFalse(r.log.contains("earlier test reminder"))
+    }
+
+    @Test
+    fun aRefusedWriteIsAskedOnTheOtherAddressOnceAndTheLogNamesBoth() {
+        val royal = PretendRoyal()
+        val urls = ArrayList<String>()
+        val t = Transport { req ->
+            urls += req.url
+            if (req.url.contains("aws-prd")) royal.send(req) else HttpResponse(401, "{}")
+        }
+        val lines = ArrayList<String>()
+        val w = RoyalReminderWriter(RoyalReminders(t, session), "2099-01-01", emptySet(), trace = { lines += it })
+        val got = w.create("7:00 pm", 2, "X", "")
+        assertEquals("rem-1", got.pushed!!.id)
+        assertEquals(2, urls.size)
+        assertTrue(lines.single(), lines.single().contains("api.rccl.com HTTP 401") || lines.single().contains("host=aws-prd.api.rccl.com after api.rccl.com HTTP 401"))
+        // The next write goes straight to the address that answered.
+        w.create("8:00 pm", 2, "Y", "")
+        assertEquals(3, urls.size)
+    }
+
+    @Test
+    fun aWriteRefusedOnBothAddressesNamesBothAndStops() {
+        val urls = ArrayList<String>()
+        val t = Transport { urls += it.url; HttpResponse(401, "{}") }
+        val w = RoyalReminderWriter(RoyalReminders(t, session), "2099-01-01", emptySet())
+        val got = w.create("7:00 pm", 2, "X", "")
+        assertNull(got.pushed)
+        assertEquals(2, urls.size)
+        assertTrue(got.problem, got.problem!!.contains("api.rccl.com HTTP 401") && got.problem!!.contains("on aws-prd.api.rccl.com"))
+    }
+
+    @Test
+    fun anUnreadableCalendarIsNotCalledStillListed() {
+        val royal = PretendRoyal().also { it.staleDeleteAnswer = true }
+        val w = RoyalReminderWriter(RoyalReminders(royal, session), "2099-01-01", emptySet(), confirmGone = { null })
+        val p = w.create("7:00 pm", 2, "X", "").pushed!!
+        assertTrue(w.remove(p)!!.contains("could not be read"))
     }
 }

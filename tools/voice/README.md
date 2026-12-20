@@ -6,16 +6,24 @@ gets no ship knowledge: the phone turns what was heard into the usual strings.
 
 | File | What it is | Edited by hand? |
 |---|---|---|
-| `venue-mishearings-HM.json` | Every place a guest can say: spoken forms, likely mishearings (type, likelihood, observed), collisions, groups, flags | **Yes**: the one source for venue words |
-| `build_voice.js` | Builds `src/pkjs/data/voice-HM.js` from it and `src/pkjs/venues.js` | yes (code) |
+| `venue-mishearings-<SHIP>.json` (HM, EX) | Every place a guest can say: spoken forms, likely mishearings (type, likelihood, observed), collisions, groups, flags | **Yes**: the one source for venue words |
+| `build_voice.js` | Builds each `src/pkjs/data/voice-<SHIP>.js` from them and `src/pkjs/venues.js` | yes (code) |
 | `measure_voice.js` | Sizes, leave-one-out and false-match numbers | yes (code) |
 | `voice-commands.json` | The command grammar as first designed: intents, phrasings, watch wording. Reference only; the build doesn't read it, and `docs/DESIGN.md` §11 has the wording as built | no |
-| `src/pkjs/data/voice-HM.js` | Generated lexicon | **never** |
+| `src/pkjs/data/voice-<SHIP>.js` | Generated lexicons | **never** |
 | `src/pkjs/voice.js` | Parser and matcher; `GRAMMAR` holds the command words, restroom / elevator / stairs / cabin words and numbers | yes |
 
 Command words and category words live only in `voice.js`. Venue names, aliases
-and mishearings live only in `venue-mishearings-HM.json`. Don't add a venue word
-to `GRAMMAR`, or a command word to the table.
+and mishearings live only in `venue-mishearings-<SHIP>.json`. Don't add a venue
+word to `GRAMMAR`, or a command word to the table.
+
+Explorer's table (EX) was seeded from Harmony's entries for the places both
+ships have; the forms for its own places are guesses, none heard yet.
+`measure_voice.js` and the corpus fixtures cover Harmony only.
+
+A new ship: add its table, add its code to `SHIPS` (and its allowed generic
+words to `GENERIC_OK`) in `build_voice.js`, and its lexicon to `DATA` in
+`voice.js`.
 
 ## Rebuilding
 

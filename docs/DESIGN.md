@@ -598,7 +598,7 @@ cursor's pill when selected.
 
 The directory works on any ship with a venue table. The Ship GPS (distances,
 restrooms, routes) needs a ship map, measured from Royal's deck plans
-(`tools/shipmap/`); Harmony is the only mapped ship. The phone builds every
+(`tools/shipmap/`); Harmony and Explorer are the mapped ships. The phone builds every
 page and sends one at a time, so this needs the phone nearby; without it:
 `Connect your phone` / `Select tries again`.
 
@@ -752,7 +752,7 @@ again`, `Voice isn't available`. Byte limits: `WATCH_PROTOCOL.md`, Voice.
 **Phone:** fixed commands first (`src/pkjs/voicecard.js`), then the matcher
 (`src/pkjs/voice.js`): command and category words live only in its `GRAMMAR`;
 venue names, aliases and mishearings only in the generated lexicon
-`src/pkjs/data/voice-HM.js` (`tools/voice/`). Every card starts with `HEARD`,
+`src/pkjs/data/voice-<SHIP>.js` (`tools/voice/`). Every card starts with `HEARD`,
 so the user sees what was heard and matched before anything happens. Matcher
 decisions D1-D22 are in the Phase 5 voice plan (kept outside the repo);
 the behavior they produce is below.
@@ -797,6 +797,13 @@ the behavior they produce is below.
 - **Usage log:** a `voice` line per turn on the phone (heard, matched, the
   card, what Select did) and a watch entry per dictation with its status and
   free heap.
+- **My places** (Help, above Try a voice phrase): your own names for a cabin
+  number or a venue, up to 20 (for example `Aunt Jo's cabin` = a cabin on a
+  linked cruise). Voice swaps the name for the cabin or venue before it parses,
+  so `How do I get to aunt jo's cabin`, `Windjammer to aunt jo's cabin` and
+  `I'm at aunt jo's cabin` all work; the possessive is optional and the longest
+  name wins. Phone side only (`voice.js` `opts.places`, kept in
+  `settings.places`); nothing is added to the watch.
 - **Try a voice phrase** (Help): type a phrase and tap `Save and test`; the
   phone answers it as for the watch (nothing set or opened) and the card shows
   next time the page opens.
@@ -1203,7 +1210,11 @@ period is 60 minutes today. Make it longer if you like.`
   reserved`; unstarred events that need one say `Reservation needed · star
   it to track`.
 - **My entries:** personal entries (title, place, time) with Add. They
-  get reminders like starred events.
+  get reminders like starred events. The place field suggests ship places as
+  you type (tap one to fill it): the built-in venue table plus the schedule's
+  venue names, matched by start of name, start of a word, or inside it;
+  punctuation and case ignored. Same on the settings page and in the Android
+  app (`PlaceSuggest.kt` mirrors `suggest` in `venues.js`).
 - **FROM YOUR BOOKING:** read-only card of booked orders at the top of their
   day (`Meet 8:45a · ends 11:30a · 2 guests`, `✓ Booked · ★ on the watch`;
   `From your booking. Change it in the Royal app.`).
@@ -1225,11 +1236,23 @@ period is 60 minutes today. Make it longer if you like.`
   it), walking-distance units (metres, feet, steps), theme, reminder lead
   time, **Evening reminder to reserve** time, ship clock note, device label,
   **Test alerts** (§8.6).
+- **Closest restroom** (Me, next to Walking distances): Either, Men's or Women's (`restroomFor`, default Either). The place
+  page's restroom line, the restroom route and the voice "closest restroom" look for that kind first (the nearest by
+  walking cost, shared restrooms count for both) and fall back to any when the ship has none of that kind there. It
+  doesn't touch Port and starboard (Help), which only says which way round the map is drawn.
 - **Map check** (mapped ships): one row per open conflict
-  (`tools/shipmap/conflicts-HM.json`) with what each source says, answered
+  (`tools/shipmap/conflicts-<SHIP>.json`) with what each source says (website
+  plans, then the Royal app, other web pages and the schedule where an entry
+  has them), answered
   `website right` / `app right` / `neither` / `not checked`, an optional
   where and a note; `Flagged on watch – add details` rows; `Found by the app`
   rows; **Add a problem**; **Copy notes**; Clear notes. Brief: "Map check".
+  An entry with a `how` (Explorer) shows **How to check** first, and, with no
+  Royal app plan to compare, asks "Is the map right?" with Map right / Map wrong
+  / Not checked (saved as `website right` / `neither` / `not checked`); an entry
+  about the whole ship shows "Whole ship" under its question. The Android app has the same
+  checklist as **Settings > Map check** (answers, where, note, Add a problem, Copy notes, Clear notes), shown on any ship
+  whose `conflicts-<SHIP>.js` is bundled; answers save on the phone as you type.
 - **Usage log:** entry count and size, **Copy part 1 of N**, Clear log, on/off.
   Brief: "Usage log".
 - **Help** card opens the Help screen (§12.7).

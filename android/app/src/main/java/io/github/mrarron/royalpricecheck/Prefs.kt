@@ -75,6 +75,10 @@ object Prefs {
     fun phoneReminderCodes(c: Context): Set<String> = sp(c).getStringSet("phone_reminder_codes", emptySet()) ?: emptySet()
     fun setPhoneReminderCodes(c: Context, v: Set<String>) = sp(c).edit().putStringSet("phone_reminder_codes", v).apply()
 
+    /** Settings > Map check: the answers saved for one ship's open map questions (`MapCheck.notesToJson`). */
+    fun mapNotes(c: Context, ship: String): String? = sp(c).getString("map_notes_$ship", null)
+    fun setMapNotes(c: Context, ship: String, json: String) = sp(c).edit().putString("map_notes_$ship", json).apply()
+
     /** Settings > About: look for a newer release when the app opens, at most once a day (on unless turned off). */
     fun updateCheckAuto(c: Context) = sp(c).getBoolean("update_check_auto", true)
     fun setUpdateCheckAuto(c: Context, v: Boolean) = sp(c).edit().putBoolean("update_check_auto", v).apply()
@@ -129,6 +133,10 @@ object Prefs {
     }
     fun setCheckinLabels(c: Context, m: Map<String, String>) =
         sp(c).edit().putString("checkin_labels", org.json.JSONObject(m).toString()).apply()
+
+    /** The phone's UTC offset (minutes) when the check-in labels were saved: a label reads in the phone's zone at that time. */
+    fun checkinOffsetMin(c: Context): Int? = sp(c).takeIf { it.contains("checkin_offset") }?.getInt("checkin_offset", 0)
+    fun setCheckinOffsetMin(c: Context, m: Int) = sp(c).edit().putInt("checkin_offset", m).apply()
 
     fun notifiedKeys(c: Context): Set<String> = sp(c).getStringSet("notified", emptySet()) ?: emptySet()
     fun setNotifiedKeys(c: Context, keys: Set<String>) = sp(c).edit().putStringSet("notified", keys).apply()

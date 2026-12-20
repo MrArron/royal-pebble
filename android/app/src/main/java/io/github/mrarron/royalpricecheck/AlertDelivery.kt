@@ -106,6 +106,7 @@ object AlertDelivery {
         val now = Prefs.priceWatches(c).associateBy { it.id }
         Prefs.setPriceWatches(c, now.values.map { w -> u.watches.firstOrNull { it.id == w.id }?.takeIf { it.code == w.code } ?: w })
         log(c, "watches", "check: ${u.summary}")
+        PriceWatches.explainUnpriced(u.watches, result.watched).forEach { log(c, "watches", it) }
         PriceWatches.hits(u.watches, emptySet()).forEach { h ->
             log(c, "watches", "hit: ${h.name} now ${Notifier.money(h.price, h.currency)}, trigger ${Notifier.money(h.trigger, h.currency)} (${h.rule.code})${if (h.muteKey in muted) " muted" else ""}")
         }

@@ -515,7 +515,7 @@ function placeGps(v, ctx, cabin) {
   // From the entrance the route reaches, else the one on the deck nearest the cabin.
   var at = gps.to || to[0];
   delete gps.to;
-  var rest = shipmap.restroom(ship, at);
+  var rest = shipmap.restroom(ship, at, {gender: (ctx.settings || {}).restroomFor});
   gps.rest = rest ? gpstext.restroomLine(rest, at, {units: (ctx.settings || {}).units}) : null;
   return (gps.flags & GPS_NO_FROM) && !gps.rest ? null : gps;
 }
@@ -705,7 +705,8 @@ function restHerePage(s, ctx, deck) {
     } else {
       // "1 deck below your cabin", "CLOSEST TO YOUR CABIN".
       page = restroomRoute({name: name, short: name === 'Your cabin' ? 'your cabin' : name}, at, ship,
-                           {units: s.c.settings.units, sides: s.c.sides, banks: shipmap.banks(ship), deck: deck});
+                           {units: s.c.settings.units, sides: s.c.sides, banks: shipmap.banks(ship), deck: deck,
+                            gender: s.c.settings.restroomFor});
       page.from = name;
     }
   }
@@ -834,7 +835,7 @@ function routePage(ref, rest, ctx) {
     return restHerePage(s, ctx, ref - REF_REST_DECK);
   }
   var ship = s.c.shipCode;
-  var opts = {units: s.c.settings.units, sides: s.c.sides, banks: shipmap.banks(ship)};
+  var opts = {units: s.c.settings.units, sides: s.c.sides, banks: shipmap.banks(ship), gender: s.c.settings.restroomFor};
   var target = routeTarget(s, ref, rest);
   var v = target && target.venue;
   var page;
@@ -949,7 +950,7 @@ function placeRoute(target, best, opts) {
 // ROYAL THEATER`, and under the steps the restroom's deck and position.
 function restroomRoute(target, at, ship, opts) {
   var title = 'Restroom';
-  var found = shipmap.restroom(ship, at, opts.deck ? {deck: opts.deck} : undefined);
+  var found = shipmap.restroom(ship, at, {deck: opts.deck || 0, gender: opts.gender});
   if (!found) {
     return routeMessage(title, opts.deck ? 'No restroom on Deck ' + opts.deck + ' on the map' : 'No restroom found');
   }
