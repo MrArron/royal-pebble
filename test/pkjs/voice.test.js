@@ -242,6 +242,7 @@ test('a deck said right after the place, no "on"/"at" (owner, at sea 2026-12-14)
   var r = voice.parse('Boleros from Royal Theater deck four.', OPTS);
   assert.strictEqual(r.A_target, 'Royal Theater');
   assert.strictEqual(r.B_target, 'Boleros');
+  assert.strictEqual(voice.parse('Polaros from Royal Theater deck four.', OPTS).B_target, 'Boleros');  // heard at sea
   r = voice.parse('How do I get to the Windjammer from Royal Theater deck 4', OPTS);
   assert.strictEqual(r.A_target, 'Royal Theater');
   r = voice.parse('Royal Theater on deck 4 to Boleros', OPTS);
