@@ -159,6 +159,19 @@ test('walkways: every deck has a graph with no dangling edges', function() {
   });
 });
 
+test('walkways: where a deck has a men\'s and a women\'s restroom on opposite sides, men\'s is to port', function() {
+  Object.keys(W.restrooms).forEach(function(d) {
+    var rows = W.restrooms[d];
+    rows.forEach(function(r) {
+      rows.forEach(function(o) {
+        if (r[3] === 'm' && o[3] === 'w' && Math.abs(r[0] - o[0]) < 1.5 && r[1] * o[1] < 0) {
+          assert.ok(r[1] < 0 && o[1] > 0, 'deck ' + d + ' at ' + r[0] + ': men\'s to port, women\'s to starboard');
+        }
+      });
+    });
+  });
+});
+
 test('walkways: lobbies, stairs and restrooms point at real nodes', function() {
   ['fwd', 'aft'].forEach(function(k) {
     P.banks[k].decks.forEach(function(d) {

@@ -87,7 +87,7 @@
      "svg": "no label",
      "app": "no label either; only 'Promenade Shops' (deck 5, a 144.2, x -1.5), whose spot Royal Shops was given",
      "using": "assumption", "check": "What does the schedule mean by Royal Shops?"},
-    {"id": "deck5-restroom-sides", "kind": "restroom", "deck": 5, "status": "open",
+    {"id": "deck5-restroom-sides", "kind": "restroom", "deck": 5, "status": "confirmed", "truth": "Men's to port, women's to starboard, on deck 5 and on every deck with a pair on both sides (seen on board 2026-12). The data now follows it: build_walkways.py swaps any pair the plan drew the other way.",
      "svg": "walkways: women's to port, men's to starboard at both elevator lobbies",
      "app": "men's to port, women's to starboard at both lobbies",
      "using": "svg", "check": "Deck 5 lobbies: which side is the men's restroom?"},
