@@ -29,6 +29,7 @@ class AppUpdate(private val ctx: Context, private val scope: CoroutineScope) {
         data object Idle : State
         data object Checking : State
         data class UpToDate(val latest: String) : State
+        data class NewerBuild(val installed: String, val latest: String) : State
         data class Available(val release: ReleaseInfo) : State
         data class Failed(val reason: String) : State
     }
@@ -63,6 +64,10 @@ class AppUpdate(private val ctx: Context, private val scope: CoroutineScope) {
                 is UpdateCheck.Result.UpToDate -> {
                     log("check ($kind): up to date, installed $installed, latest ${result.latest}")
                     state = State.UpToDate(result.latest)
+                }
+                is UpdateCheck.Result.NewerBuild -> {
+                    log("check ($kind): newer build than the latest release, installed ${result.installed}, latest ${result.latest}")
+                    state = State.NewerBuild(result.installed, result.latest)
                 }
                 is UpdateCheck.Result.Available -> {
                     log("check ($kind): update available ${result.release.version} (installed $installed), ${result.release.apkName}, ${result.release.apkSize} B")
