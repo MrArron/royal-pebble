@@ -10,8 +10,8 @@ class PlaceSuggestTest {
 
     @Test
     fun blankAndNoMatch() {
-        assertEquals(emptyList(), PlaceSuggest.suggest(names, ""))
-        assertEquals(emptyList(), PlaceSuggest.suggest(names, "zzz"))
+        assertEquals(emptyList<String>(), PlaceSuggest.suggest(names, ""))
+        assertEquals(emptyList<String>(), PlaceSuggest.suggest(names, "zzz"))
     }
 
     @Test
