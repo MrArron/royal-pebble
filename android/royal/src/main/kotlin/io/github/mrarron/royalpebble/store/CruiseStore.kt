@@ -144,6 +144,7 @@ class CruiseStore(
         val old: SailingState? = if (slot == null || slot == activeSlot) act else readSlot(slot)
         val same = old != null && sameSailing(old.bundle, bundle)
         var saved = bundle
+        var keptOrders: String? = null
         val keptMine = same && bundle["mine"] !is JsonObject && old!!.bundle["mine"] is JsonObject
         if (keptMine) saved = JsonObject(bundle + ("mine" to old!!.bundle["mine"]!!))
         else if (same && bundle["mine"] is JsonObject && old!!.bundle["mine"] is JsonObject) {
@@ -151,7 +152,11 @@ class CruiseStore(
             val fresh = bundle["mine"] as JsonObject
             val was = old.bundle["mine"] as JsonObject
             val fill = listOf("stateroom", "deck", "muster", "arrival").filter { (fresh[it] == null || fresh[it] is kotlinx.serialization.json.JsonNull) && was[it] != null && was[it] !is kotlinx.serialization.json.JsonNull }
-            if (fill.isNotEmpty()) saved = JsonObject(bundle + ("mine" to JsonObject(fresh + fill.map { it to was[it]!! })))
+            var merged = fresh + fill.map { it to was[it]!! }
+            // Never take an empty booking list over a non-empty one: a failed or hollow reply (Royal's outage) isn't a cancellation.
+            keptOrders = OrdersGuard.decide(was, fresh)
+            keptOrders?.let { merged = merged + OrdersGuard.merged(was, it) }
+            if (fill.isNotEmpty() || keptOrders != null) saved = JsonObject(bundle + ("mine" to JsonObject(merged)))
         }
         val oldStars = old?.stars.orEmpty()
         val r = reconciler.reconcile(old?.bundle, saved, oldStars, settings(), nowMs, old?.times.orEmpty())
@@ -176,7 +181,7 @@ class CruiseStore(
         } else {
             writeSlot(slot!!, next)
         }
-        return SaveResult(sameSailing = same, keptMine = keptMine, starChanges = r.changes.size)
+        return SaveResult(sameSailing = same, keptMine = keptMine, starChanges = r.changes.size, keptOrders = keptOrders)
     }
 
     // ------------------------------------------------------------ several sailings
@@ -574,7 +579,9 @@ data class Reservation(
     val minutes: Int?,
 )
 
-data class SaveResult(val sameSailing: Boolean, val keptMine: Boolean, val starChanges: Int)
+data class SaveResult(val sameSailing: Boolean, val keptMine: Boolean, val starChanges: Int,
+                      /** Why the last booking list was kept over the downloaded one ("download failed", "empty reply"), null when the new list was used. */
+                      val keptOrders: String? = null)
 
 /**
  * What a re-download does to stars of events Royal moved or cancelled

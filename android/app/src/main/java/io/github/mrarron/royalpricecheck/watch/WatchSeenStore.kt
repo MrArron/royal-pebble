@@ -2,6 +2,7 @@ package io.github.mrarron.royalpricecheck.watch
 
 import android.app.Application
 import android.content.Context
+import kotlinx.coroutines.launch
 import io.github.mrarron.royalpebble.settings.ClockWatch
 import io.github.mrarron.royalpebble.settings.WatchSeen
 import io.github.mrarron.royalpebble.watch.WireDict
@@ -63,9 +64,9 @@ object WatchSeenStore {
                 val a = WatchSeen.alertFrom(bytes, alert(c)) ?: return
                 sp(c).edit().putString("alert", a.encode()).apply()
                 val test = alertTestStartedMs(c)
-                WatchHost.logApp(c, "watch", "[app] saw from the watch: an alert fired ${a.late} s late, " +
+                WatchHost.logApp(c, "watch", "[app] saw from the watch: an alert fired ${a.late} s late${if (a.late > 3600) " (over an hour: treat the lateness figure as unreliable)" else ""}, " +
                     "${if (a.opened) "it opened the app" else "the app was open"} (${a.count} seen so far)" +
-                    (if (test > 0 && a.atMs >= test) ", after Test alerts was pressed" else ""))
+                    (if (test > 0 && a.atMs >= test && a.atMs - test < 15 * 60_000) ", within 15 min of pressing Test alerts" else ""))
             }
         }
     }
@@ -74,10 +75,19 @@ object WatchSeenStore {
      * The phone's UTC offset now, remembered so a move (automatic time zone on a ship's network)
      * shows in Ready to sail. Logs the move once. Returns the state to show.
      */
+    /**
+     * The phone's UTC offset in minutes right now. A long-running app can hold on to the zone it started with, so the
+     * default is dropped first and read again from the system.
+     */
+    fun phoneOffsetMin(now: Long = System.currentTimeMillis()): Int {
+        runCatching { TimeZone.setDefault(null) }
+        return TimeZone.getDefault().getOffset(now) / 60000
+    }
+
     @Synchronized
     fun observeClock(c: Context): ClockWatch.Seen {
         val now = System.currentTimeMillis()
-        val offset = TimeZone.getDefault().getOffset(now) / 60000
+        val offset = phoneOffsetMin(now)
         val prev = clock(c)
         val next = ClockWatch.observe(prev, offset, now)
         if (next != prev) {
@@ -85,6 +95,13 @@ object WatchSeenStore {
             if (prev != null) {
                 WatchHost.logApp(c, "clock", "[app] phone clock moved from ${ClockWatch.format(prev.offsetMin)} to " +
                     "${ClockWatch.format(offset)} (zone ${TimeZone.getDefault().id})")
+                // The watch's wakeups were planned in the old zone and would fire an hour off: open the app on the
+                // watch so it plans them again now, not whenever the next alert happens to open it.
+                if (io.github.mrarron.royalpricecheck.AppPhase.current(c) == io.github.mrarron.royalpebble.settings.TripPhase.Phase.ONBOARD) {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                        WatchHost.logApp(c, "clock", "[app] " + WatchLink.openOnWatch(c))
+                    }
+                }
             } else {
                 WatchHost.logApp(c, "clock", "[app] phone clock is ${ClockWatch.format(offset)} (zone ${TimeZone.getDefault().id})")
             }

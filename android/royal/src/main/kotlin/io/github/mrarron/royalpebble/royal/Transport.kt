@@ -34,6 +34,22 @@ fun interface Transport {
     fun send(request: HttpRequest): HttpResponse
 }
 
+/** Counts the bytes of every reply that comes through [inner], so a slow download can be told from a big one. */
+class CountingTransport(private val inner: Transport) : Transport {
+    @Volatile var bytes: Long = 0
+        private set
+    @Volatile var requests: Int = 0
+        private set
+
+    override fun send(request: HttpRequest): HttpResponse = inner.send(request).also {
+        requests++
+        bytes += it.body.toByteArray(Charsets.UTF_8).size
+    }
+
+    /** "1,234 KB in 12 requests" for the log. */
+    fun text(): String = "${(bytes + 512) / 1024} KB in $requests requests"
+}
+
 /** java.net.HttpURLConnection, which Android and plain JVMs both have (no extra library). */
 class UrlConnectionTransport(
     private val timeoutMs: Int = RoyalClient.TIMEOUT_MS,

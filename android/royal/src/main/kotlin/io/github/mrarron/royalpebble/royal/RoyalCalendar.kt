@@ -37,6 +37,8 @@ class RoyalCalendar(transport: Transport, hosts: CalendarHosts.Store? = null, pr
         val hostUrl: String = CalendarHosts.API,
         /** Which addresses refused before this one answered, for the log ("" when the first answered). */
         val hostNote: String = "",
+        /** Royal's own ship/shore label on the answer ("ship" or "shore"), "" when the reply has none. */
+        val marker: String = "",
     )
 
     /**
@@ -72,14 +74,15 @@ class RoyalCalendar(transport: Transport, hosts: CalendarHosts.Store? = null, pr
             variant?.apply?.invoke(base) ?: base
         }, only = fixed)
         val reply = on.reply
+        val marker = reply.headers[ShipWifiTest.MARKER_HEADER].orEmpty().filter { it.isLetterOrDigit() }.take(12)
         val note = (on.notes + if (on.notes.isNotEmpty() || on.url != CalendarHosts.API) listOf("answered by " + CalendarHosts.label(on.url)) else emptyList()).joinToString("; ")
         if (reply.failure != null || reply.status != 200) {
             return Read(null, "calendar ${reply.label}" + (if (reply.status == 401) " (${wire.refusedDetail(reply)})" else "") +
                 (if (on.notes.isNotEmpty()) " [hosts: ${on.notes.joinToString("; ")}; ${CalendarHosts.label(on.url)} ${reply.label}]" else ""),
-                fresh, source, hostUrl = on.url, hostNote = note)
+                fresh, source, hostUrl = on.url, hostNote = note, marker = marker)
         }
-        val items = parse(reply.body, withReminders) ?: return Read(null, "no calendar in the reply", fresh, source, hostUrl = on.url, hostNote = note)
-        return Read(items, null, fresh, source, use, shape(reply.body), on.url, note)
+        val items = parse(reply.body, withReminders) ?: return Read(null, "no calendar in the reply", fresh, source, hostUrl = on.url, hostNote = note, marker = marker)
+        return Read(items, null, fresh, source, use, shape(reply.body), on.url, note, marker)
     }
 
     companion object {

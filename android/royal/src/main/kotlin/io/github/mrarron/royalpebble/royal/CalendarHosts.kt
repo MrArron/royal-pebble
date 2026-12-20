@@ -10,8 +10,11 @@ object CalendarHosts {
     const val API = "https://api.rccl.com/en/royal/mobile/graphql"
     const val AWS = "https://aws-prd.api.rccl.com/en/royal/mobile/graphql"
 
-    /** How long the app stays on [AWS] before it asks [API] first again. */
-    const val RETRY_MS = 6L * 60 * 60 * 1000
+    /**
+     * How long the app stays on [AWS] before it asks [API] first again. A day: at sea [API] answered 401 all 13 times it was
+     * asked every 6 hours. A change of network (ship Wi-Fi to cellular, say) asks it again at once, see [askAgain].
+     */
+    const val RETRY_MS = 24L * 60 * 60 * 1000
 
     /** Where the choice is kept between reads (the app keeps it in its settings; tests in memory). */
     interface Store {
@@ -36,6 +39,9 @@ object CalendarHosts {
         }
         return listOf(AWS, API)
     }
+
+    /** The network changed: [API] is asked first once more (on shore it answers, on a ship it may not). */
+    fun askAgain(store: Store?) { store?.defaultTriedAt = 0 }
 
     /** [url] answered: it goes first from now on. */
     fun worked(store: Store?, url: String, now: Long) {
