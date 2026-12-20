@@ -446,6 +446,12 @@ var HELP_HTML = [
   }).join(''),
   '<p class="help">Not yet: schedule questions (<b>What\'s next?</b>) and opening times. Use Today on the ',
   'watch.</p></div>',
+  '<div class="card" id="placesCard"><h2>My places</h2>',
+  '<p class="muted">Your own names for a cabin or a venue, so voice knows them: <b>How do I get to mom\'s cabin</b>, ',
+  '<b>I\'m at mom\'s cabin</b>. Give each a name and a cabin number, or a venue name. Up to 20.</p>',
+  '<div id="placesList"></div>',
+  '<button class="pill tonal wide" id="placeAdd">Add a place</button>',
+  '<p class="help">Say it the way you would: <b>mom\'s cabin</b> also works as <b>mom cabin</b>. Save the page to keep them.</p></div>',
   '<div class="card" id="voiceCard"><h2>Try a voice phrase</h2>',
   '<p class="muted">What the watch would show for something you say, answered by the phone with your ',
   'cruise, no watch needed. Nothing is set or opened.</p>',
@@ -4131,6 +4137,9 @@ function pageMain(S, V, CL, SH) {
     if (voiceTry) {
       r.voiceTest = voiceTry;
     }
+    if (placesChanged) {
+      r.places = myPlaces;
+    }
     if (VS && vChanged) {
       r.venues = {ship: VS.ship, overrides: vOver};
     }
@@ -4177,6 +4186,51 @@ function pageMain(S, V, CL, SH) {
   }
   $('save').addEventListener('click', function() { close('save'); });
   var voiceTry = '';
+  var myPlaces = JSON.parse(JSON.stringify(S.places || []));
+  var placesChanged = false;
+  function renderPlaces() {
+    var list = $('placesList');
+    list.innerHTML = '';
+    myPlaces.forEach(function(e, i) {
+      var row = document.createElement('div');
+      row.className = 'chg';
+      var name = document.createElement('input');
+      name.maxLength = 40;
+      name.placeholder = 'Name, e.g. Mom\'s cabin';
+      name.value = e.name || '';
+      var to = document.createElement('input');
+      to.maxLength = 40;
+      to.placeholder = 'Cabin number or venue';
+      to.value = e.cabin || e.place || '';
+      var del = document.createElement('button');
+      del.className = 'textbtn';
+      del.textContent = 'Remove';
+      function sync() {
+        var v = to.value.trim();
+        myPlaces[i] = /^\d{3,5}$/.test(v) ? {name: name.value, cabin: v} : {name: name.value, place: v};
+        placesChanged = true;
+      }
+      name.addEventListener('input', sync);
+      to.addEventListener('input', sync);
+      del.addEventListener('click', function() {
+        myPlaces.splice(i, 1);
+        placesChanged = true;
+        renderPlaces();
+      });
+      row.appendChild(name);
+      row.appendChild(to);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+  $('placeAdd').addEventListener('click', function() {
+    if (myPlaces.length < 20) {
+      myPlaces.push({name: '', place: ''});
+      placesChanged = true;
+      renderPlaces();
+    }
+  });
+  renderPlaces();
   $('voiceTryGo').addEventListener('click', function() {
     voiceTry = $('voiceTry').value.trim();
     if (voiceTry) {
