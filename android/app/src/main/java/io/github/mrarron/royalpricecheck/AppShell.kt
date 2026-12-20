@@ -83,7 +83,7 @@ private val ONBOARD_TABS = listOf(Dest.TODAY, Dest.EVENTS, Dest.CABIN, Dest.SETT
 /** A page opened from Settings (or a card), with a back arrow. */
 private enum class Sub(val title: String) {
     ACCOUNT("Royal account"), CABIN("Me and my stateroom"), WATCH("Watch and logs"),
-    PRICES("Prices"), SHIP_TEST("Ship Wi-Fi test"), PHONE_ALERTS("Phone alerts"), ABOUT("About"),
+    PRICES("Prices"), SHIP_TEST("Ship Wi-Fi test"), PHONE_ALERTS("Phone alerts"), MAP_CHECK("Map check"), ABOUT("About"),
 }
 
 /** The sections of Prices (a tab while planning, a Settings row on board): everything price-related in one place. */
@@ -178,6 +178,7 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
                         Sub.PRICES -> PricesScreen(vm, dark, seg) { segName = it.name }
                         Sub.SHIP_TEST -> ShipWifiPage(vm.shipTest)
                         Sub.PHONE_ALERTS -> PhoneAlertsPage()
+                        Sub.MAP_CHECK -> MapCheckPage(cvm)
                         Sub.ABOUT -> AboutPage(vm.update, vm.watchApp)
                     }
                 } else {
@@ -198,7 +199,7 @@ fun AppShell(vm: MainViewModel, dark: Boolean) {
                         Dest.TODAY -> TodayScreen(cvm, mode, phase, pickMode, onEvents = { tabName = Dest.EVENTS.name },
                             watchStatus = remember(cvm.version) { WatchHost.status(ctx) }, top = { RefreshHint(vm) })
                         Dest.CABIN -> MeTab(cvm)
-                        Dest.SETTINGS -> SettingsList(phase, vm.update.state, open = { subName = it.name })
+                        Dest.SETTINGS -> SettingsList(phase, vm.update.state, MapCheckSource.openCount(cvm.read { shipCode() }), open = { subName = it.name })
                     }
                 }
             }
@@ -298,7 +299,7 @@ private fun SailingPicker(vm: MainViewModel) {
 
 /** Settings: one list, each row a page. On board it also leads to Prices (not a tab then). */
 @Composable
-private fun SettingsList(phase: TripPhase.Phase, update: AppUpdate.State, open: (Sub) -> Unit) {
+private fun SettingsList(phase: TripPhase.Phase, update: AppUpdate.State, mapQuestions: Int?, open: (Sub) -> Unit) {
     val ctx = LocalContext.current
     val email = RoyalAccount.knownEmail(ctx)
     val rows = buildList {
@@ -308,6 +309,7 @@ private fun SettingsList(phase: TripPhase.Phase, update: AppUpdate.State, open: 
         add(Triple(Sub.WATCH, "Watch and logs", "Serve the watch · test alerts · share the log file"))
         add(Triple(Sub.PHONE_ALERTS, "Phone alerts", "Event reminders on this phone, for no watch"))
         add(Triple(Sub.SHIP_TEST, "Ship Wi-Fi test", "Does your Royal calendar answer on board?"))
+        if (mapQuestions != null) add(Triple(Sub.MAP_CHECK, "Map check", "$mapQuestions open map questions to check on board"))
         add(Triple(Sub.ABOUT, "About", "App ${BuildConfig.VERSION_NAME}" +
             ((update as? AppUpdate.State.Available)?.let { " · update ${it.release.version} available" } ?: "")))
     }

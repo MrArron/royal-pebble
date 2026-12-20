@@ -1229,7 +1229,9 @@ period is 60 minutes today. Make it longer if you like.`
   (`tools/shipmap/conflicts-HM.json`) with what each source says, answered
   `website right` / `app right` / `neither` / `not checked`, an optional
   where and a note; `Flagged on watch – add details` rows; `Found by the app`
-  rows; **Add a problem**; **Copy notes**; Clear notes. Brief: "Map check".
+  rows; **Add a problem**; **Copy notes**; Clear notes. Brief: "Map check". The Android app has the same
+  checklist as **Settings > Map check** (answers, where, note, Add a problem, Copy notes, Clear notes), shown on any ship
+  whose `conflicts-<SHIP>.js` is bundled; answers save on the phone as you type.
 - **Usage log:** entry count and size, **Copy part 1 of N**, Clear log, on/off.
   Brief: "Usage log".
 - **Help** card opens the Help screen (§12.7).

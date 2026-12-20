@@ -75,6 +75,10 @@ object Prefs {
     fun phoneReminderCodes(c: Context): Set<String> = sp(c).getStringSet("phone_reminder_codes", emptySet()) ?: emptySet()
     fun setPhoneReminderCodes(c: Context, v: Set<String>) = sp(c).edit().putStringSet("phone_reminder_codes", v).apply()
 
+    /** Settings > Map check: the answers saved for one ship's open map questions (`MapCheck.notesToJson`). */
+    fun mapNotes(c: Context, ship: String): String? = sp(c).getString("map_notes_$ship", null)
+    fun setMapNotes(c: Context, ship: String, json: String) = sp(c).edit().putString("map_notes_$ship", json).apply()
+
     /** Settings > About: look for a newer release when the app opens, at most once a day (on unless turned off). */
     fun updateCheckAuto(c: Context) = sp(c).getBoolean("update_check_auto", true)
     fun setUpdateCheckAuto(c: Context, v: Boolean) = sp(c).edit().putBoolean("update_check_auto", v).apply()

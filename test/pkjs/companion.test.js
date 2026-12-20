@@ -256,17 +256,17 @@ test('map check: a watch flag saves a note once; problems found are counted; the
   c.handlers.showConfiguration();
   var html = decodeURIComponent(c.opened[0].slice('data:text/html;charset=utf-8,'.length));
   assert.ok(html.indexOf('"mapCheck":{"ship":"HM"') !== -1);
-  assert.ok(html.indexOf('"id":"starbucks-deck"') !== -1);
+  assert.ok(html.indexOf('"id":"hublot-spot"') !== -1);
   var edits = {};
   edits[notes[0].id] = {note: 'Test note'};
-  edits['c:starbucks-deck'] = {answer: 'app right', deck: 5};
+  edits['c:hublot-spot'] = {answer: 'app right', deck: 5};
   c.handlers.webviewclosed({response: encodeURIComponent(JSON.stringify({action: 'save',
     mapCheck: {ship: 'HM', clear: false, notes: edits, added: [{place: 'Test Stairs', note: 'Closed'}]}}))});
   notes = JSON.parse(c.store.mapNotes);
   assert.deepStrictEqual(notes.map(function(n) { return n.type; }), ['flag', 'found', 'answer', 'added']);
   assert.strictEqual(notes[0].note, 'Test note');
   lines = c.log();
-  assert.ok(has(lines, /^map  note c:starbucks-deck: answer "app right", deck 5$/), lines.join('\n'));
+  assert.ok(has(lines, /^map  note c:hublot-spot: answer "app right", deck 5$/), lines.join('\n'));
   assert.ok(has(lines, /^map  note added: place "Test Stairs", note "Closed"$/), lines.join('\n'));
 });
 
