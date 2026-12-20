@@ -14,6 +14,8 @@ class RoyalReminderWriter(
     known: Set<String>,
     /** Asks Royal's calendar afresh whether a reminder id is gone (true), still there (false) or unknown (null). */
     private val confirmGone: (String) -> Boolean? = { null },
+    /** One line per write sent (day, time, answer outline; never a title), for the test log. */
+    private val trace: (String) -> Unit = {},
 ) : CalendarWriter {
     private val seen = known.toMutableSet()
 
@@ -38,6 +40,7 @@ class RoyalReminderWriter(
     fun create(time: String, day: Int, title: String, description: String): CalendarWriter.Added {
         val reply = reminders.add(time, day, title, description)
         lastShape = reply.shape.ifEmpty { reply.problem.orEmpty() }
+        trace("add day $day $time: ${reply.problem ?: "answered"}; ${reply.shape}")
         val rows = reply.rows ?: return CalendarWriter.Added(null, reply.problem)
         val fresh = rows.filter { it.id !in seen }
         seen += rows.map { it.id }
@@ -49,11 +52,16 @@ class RoyalReminderWriter(
     override fun remove(pushed: StarSync.Pushed): String? {
         val reply = reminders.delete(pushed.id, pushed.time, pushed.day, pushed.title, pushed.description)
         lastShape = reply.shape.ifEmpty { reply.problem.orEmpty() }
+        trace("delete day ${pushed.day} ${pushed.time}: ${reply.problem ?: "answered"}; ${reply.shape}")
         val rows = reply.rows ?: return reply.problem
         seen.clear(); seen += rows.map { it.id }
         // Royal answers with what is left: the reminder should be gone from it. If the answer still lists it,
         // ask the calendar afresh before calling it a failure (the answer may be the list from before).
         if (rows.none { it.id == pushed.id }) return null
-        return if (confirmGone(pushed.id) == true) null else "still listed after delete"
+        return when (confirmGone(pushed.id)) {
+            true -> null
+            false -> "still listed after delete"
+            null -> "still listed in Royal's answer, and the calendar could not be read to check"
+        }
     }
 }

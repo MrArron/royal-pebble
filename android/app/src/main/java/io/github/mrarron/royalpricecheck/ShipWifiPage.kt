@@ -102,7 +102,10 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
         scope.launch {
             val out = withContext(Dispatchers.IO) {
                 runCatching { withAccount { email, password -> TwoWayStars.check(app, email, password, RoyalSync.signIn.peek(email)) } }
-                    .getOrElse { "The check could not run (${it.javaClass.simpleName})." to false }
+                    .getOrElse {
+                        WatchHost.logApp(app, "twoway", "check could not run: ${it.javaClass.simpleName}")
+                        "The check could not run (${it.javaClass.simpleName})." to false
+                    }
             }
             twoWayText = out.first
             canGoOn = out.second
@@ -120,7 +123,10 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
         scope.launch {
             twoWayText = withContext(Dispatchers.IO) {
                 runCatching { withAccount { email, password -> TwoWayStars.enable(app, email, password, RoyalSync.signIn.peek(email)) to false }.first }
-                    .getOrElse { "It could not run (${it.javaClass.simpleName}); two-way stays off." }
+                    .getOrElse {
+                        WatchHost.logApp(app, "twoway", "enable could not run: ${it.javaClass.simpleName}")
+                        "It could not run (${it.javaClass.simpleName}); two-way stays off."
+                    }
             }
             load()
             running = false
@@ -130,7 +136,10 @@ class ShipWifiRun(private val app: Application, private val scope: CoroutineScop
     private fun withAccount(block: (String, String?) -> Pair<String, Boolean>): Pair<String, Boolean> {
         val account = RoyalAccount.current(app)
         val email = account?.email ?: ShipSession.decode(PasswordVault.shipTestSession(app))?.email
-            ?: return "Save your Royal login first (Settings > Account)." to false
+            ?: run {
+                WatchHost.logApp(app, "twoway", "stopped: no Royal login saved in the app")
+                return "Save your Royal login first (Settings > Account)." to false
+            }
         return block(email, account?.password)
     }
 

@@ -53,7 +53,7 @@ object TwoWayStars {
                 if (gone) break
             }
             gone
-        })
+        }, trace = { log(app, "write: $it") })
     }
 
     /** Turns it off. Nothing is deleted from Royal: the reminders already there stay. */
@@ -65,6 +65,7 @@ object TwoWayStars {
     /** Step 1: reads Royal and says what would change. Sends nothing. Returns lines for the screen, and whether to offer step 2. */
     @Synchronized
     fun check(app: Application, email: String, password: String?, auth: RoyalAuth?): Pair<String, Boolean> {
+        log(app, "check pressed (password saved: ${password != null}, fresh sign-in: ${auth != null})")
         val got = CalendarSync.fetch(app, email, password, auth, maySignIn = true, withReminders = true)
         val items = got.read?.items ?: run {
             log(app, "check skipped: ${got.read?.problem ?: "no sailing"}")
@@ -82,7 +83,8 @@ object TwoWayStars {
     /** Step 2: self-test, first full sync, read back. Returns the lines for the screen. */
     @Synchronized
     fun enable(app: Application, email: String, password: String?, auth: RoyalAuth?): String {
-        if (mode(app) == StarSync.Mode.OFF) return "Run the check first."
+        log(app, "enable pressed (mode ${mode(app)})")
+        if (mode(app) == StarSync.Mode.OFF) { log(app, "enable stopped: the check has not been run"); return "Run the check first." }
         var got = CalendarSync.fetch(app, email, password, auth, maySignIn = true, withReminders = true)
         var w = writer(app, got, email, password, auth) ?: run {
             log(app, "enable stopped: ${got.read?.problem ?: "no sailing"}")
@@ -100,16 +102,22 @@ object TwoWayStars {
                 (if (test.leftover != null) " A reminder named \"${StarSyncSelfTest.TITLE}\" (day 2, 12:00 pm) may still be on your Royal calendar: run this again to delete it, or delete it in the Royal app." else "")
         }
         got = CalendarSync.fetch(app, email, password, auth, maySignIn = true, withReminders = true)
-        w = writer(app, got, email, password, auth) ?: return "Could not read your Royal calendar again."
+        w = writer(app, got, email, password, auth) ?: run {
+            log(app, "enable stopped: second read failed: ${got.read?.problem ?: "no sailing"}")
+            return "Could not read your Royal calendar again."
+        }
         val first = StarSyncRun.run(got.store, got.read!!.items!!, w, dryRun = false)
         log(app, "first sync: ${first.logText()}")
-        if (!first.done) return "Stopped part way (${first.stopped}). What was sent is kept; two-way stays off. Run it again to continue."
+        if (!first.done) { log(app, "enable stopped part way: ${first.stopped}"); return "Stopped part way (${first.stopped}). What was sent is kept; two-way stays off. Run it again to continue." }
         WatchHost.storeChanged(app, "stars from the Royal calendar")
         val again = CalendarSync.fetch(app, email, password, auth, maySignIn = true, withReminders = true)
-        val items = again.read?.items ?: return "Synced, but the read-back failed (${again.read?.problem}); two-way stays off."
+        val items = again.read?.items ?: run {
+            log(app, "enable stopped: read-back failed: ${again.read?.problem}")
+            return "Synced, but the read-back failed (${again.read?.problem}); two-way stays off."
+        }
         val verify = StarSync.plan(again.store, items, StarSync.ledger(again.store))
         log(app, "verify: plan ${verify.summary()}, settled=${verify.settled}")
-        if (!verify.settled) return "The two sides still differ after the sync (${verify.summary()}); two-way stays off."
+        if (!verify.settled) { log(app, "enable stopped: sides still differ"); return "The two sides still differ after the sync (${verify.summary()}); two-way stays off." }
         setMode(app, StarSync.Mode.ON)
         log(app, "on")
         return "Two-way stars are on. Sent: ${first.added} added to Royal, ${first.unstarred} unstarred here. Both sides agree."
