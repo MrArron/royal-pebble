@@ -1,8 +1,25 @@
 {
-  "_about": "Hand-checked fixes for Explorer (profile 2372) after reading the label file and the rendered plans. Everything else is matched to the venue table automatically.",
+  "_about": "Hand-checked fixes for Explorer (profile 2372) after reading the label file and the rendered plans, and (2026-12-20) after comparing Royal's app deck plans: where the app and the plan disagree the data follows the app, as for Harmony (conflicts-EX.json, 'using': 'app'). Everything else is matched to the venue table automatically.",
   "rename": [
-    {"text": "SAPPHIRE DINING ROOM", "venue": ["Sapphire Dining Room", "Main Dining Room {deck}"]},
-    {"text": "STAIRCASE ENTRANCE TO SLIDES", "venue": "The Perfect Storm Waterslides"}
+    {
+      "text": "SAPPHIRE DINING ROOM",
+      "venue": [
+        "Sapphire Dining Room",
+        "Main Dining Room {deck}"
+      ]
+    },
+    {
+      "text": "STAIRCASE ENTRANCE TO SLIDES",
+      "venue": "The Perfect Storm Waterslides"
+    },
+    {
+      "text": "CONNOISSEUR CLUB",
+      "venue": "Conference Room"
+    },
+    {
+      "text": "SEA TREK DIVE SHOP",
+      "venue": "Tide & Trail"
+    }
   ],
   "kinds": {
     "BAR": "bar",
@@ -12,9 +29,138 @@
   },
   "split": [],
   "add": [
-    {"venue": "Pool Deck", "deck": 11, "a": 150.0, "x": 0.0, "note": "not labeled on the plan; between the pool bar and the main pools"},
-    {"venue": "Main Pool", "deck": 11, "a": 161.3, "x": -6.7, "note": "the plan's port 'SWIMMING POOL' label beside the aft pools"},
-    {"venue": "Main Pool", "deck": 11, "a": 162.3, "x": 6.4, "note": "the plan's starboard 'SWIMMING POOL' label beside the aft pools"}
+    {
+      "venue": "Pool Deck",
+      "deck": 11,
+      "a": 150.0,
+      "x": 0.0,
+      "note": "not labeled on the plan; between the pool bar and the main pools"
+    },
+    {
+      "venue": "Main Pool",
+      "deck": 11,
+      "a": 161.3,
+      "x": -6.7,
+      "note": "the plan's port 'SWIMMING POOL' label beside the aft pools"
+    },
+    {
+      "venue": "Main Pool",
+      "deck": 11,
+      "a": 162.3,
+      "x": 6.4,
+      "note": "the plan's starboard 'SWIMMING POOL' label beside the aft pools"
+    },
+    {
+      "venue": "Sugar Beach",
+      "deck": 5,
+      "a": 117.0,
+      "x": 12.9,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Casino Bar",
+      "deck": 4,
+      "a": 143.6,
+      "x": -3.7,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Port & Shopping Desk",
+      "deck": 4,
+      "a": 173.5,
+      "x": -5.7,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Chef's Table",
+      "deck": 4,
+      "a": 263.7,
+      "x": 1.0,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Regalia Luxury Watches",
+      "deck": 5,
+      "a": 113.7,
+      "x": -13.7,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Port Merchants",
+      "deck": 5,
+      "a": 162.8,
+      "x": -12.0,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "The Collection",
+      "deck": 5,
+      "a": 136.1,
+      "x": 12.1,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Fashion District",
+      "deck": 5,
+      "a": 149.1,
+      "x": 12.1,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Solera",
+      "deck": 5,
+      "a": 163.1,
+      "x": 12.1,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "RC Online",
+      "deck": 5,
+      "a": 170.1,
+      "x": -4.1,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Plaza Bar",
+      "deck": 11,
+      "a": 230.5,
+      "x": 0.2,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Arctic Zone Ice Cream",
+      "deck": 11,
+      "a": 195.8,
+      "x": 23.1,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    },
+    {
+      "venue": "Table Tennis Court",
+      "deck": 12,
+      "a": 260.2,
+      "x": -0.1,
+      "note": "from Royal's app plan (read by eye, about 5 m)"
+    }
   ],
-  "drop": []
+  "drop": [
+    {
+      "text": "ICE CREAM PARLOR",
+      "deck": 5
+    },
+    {
+      "text": "RC ONLINE",
+      "deck": 8
+    }
+  ],
+  "lobbies": [
+    {
+      "bank": "fwd",
+      "deck": 10,
+      "x": [
+        -8.6,
+        8.7
+      ],
+      "note": "Royal's app draws the forward elevator bank on deck 10; the plan draws only the aft one (conflicts-EX.json deck10-forward-elevators)"
+    }
+  ]
 }

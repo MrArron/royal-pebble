@@ -233,7 +233,7 @@ was built later for other reasons.
   see `docs/ROYAL_LOGIN_DATA.md`)), the same alerts on the watch (Watch alerts now on by default),
   and alert hours (default 8 AM to 9 PM) that hold background-check alerts
   overnight until the hours open.
-- **Explorer of the Seas map** (1.6.36, polished in 1.7.8; phone only, no watch change): venue table, Ship GPS, voice words and Map check entries for Explorer (`EX`), built with the ship-map tools made to handle a ship whose deck plans are each drawn to their own scale. Not yet checked on board (1.7.8: its 21 open Map check entries each say how to check them on board and ask "Is the map right?"). On 2026-12-20 all 15 Royal app deck plans were compared with the map (`conflicts-EX.json` `app` lines): the app settled 5 entries (marked likely, off the card) and found 3 new differences (Promenade, upper-deck and spot names); positions and venues the app adds still need a PC rebuild.
+- **Explorer of the Seas map** (1.6.36, polished in 1.7.8; phone only, no watch change): venue table, Ship GPS, voice words and Map check entries for Explorer (`EX`), built with the ship-map tools made to handle a ship whose deck plans are each drawn to their own scale. Not yet checked on board (1.7.8: its 21 open Map check entries each say how to check them on board and ask "Is the map right?"). On 2026-12-20 all 15 Royal app deck plans were compared with the map (`conflicts-EX.json` `app` lines): the app settled 5 entries (marked likely, off the card). As on Harmony (where the app was right every time it was checked on board) the data follows the app where it differs from the plan: Conference Room, Sugar Beach, Tide & Trail, RC Online on deck 5, 13 added venue spots, the forward elevator bank on deck 10, and men's to port / women's to starboard on deck 12. Those entries stay open on the Map check card (21 open, 2 more than the app's differences alone); only the generic 'The Shop' and the Peek-A-Boo Bridge are left out.
 - **Price watch picker** (1.6.33, PRs #139 and #140): items are picked from a list instead of pasted: shore excursions from the schedule, and drinks, internet, dining, activities and spa loaded from the Cruise Planner with the saved login. No watch change; the version bump only lets the update check see the release.
 - **Harmony map corrections** (1.6.37, phone-side data only, no watch change): cabin 14146 moved about 6.4 m aft to sit between 14144 and 14148, and inside cabin 11677 (deck 11 starboard) added, both from Royal's newer plan. They live in `tools/shipmap/cabins-HM.overrides.json`, applied by `tools/shipmap/apply_cabin_overrides.js` after `extract_cabins.py`, with `likely` entries in `conflicts-HM.json`; any on-board sighting still overrides them. Routes from those two cabins change; no other route moves.
 - **Ship Wi-Fi test** (1.7.2; Android app only, no watch code change, the bump lets the update check see it): Settings > Ship Wi-Fi test asks the Royal app's
@@ -364,6 +364,14 @@ day).
   problem** covers anything else. Explorer's entries also carry `how` (what to
   do on board) and, with no app plan, ask "Is the map right?" (Map right / Map
   wrong / Not checked, stored as `website right` / `neither`).
+- **Restroom preference** (owner's ask 2026-12-20): Me > Closest restroom, Either / Men's / Women's (`restroomFor`, phone side
+  only, no watch change). Restrooms in the Harmony data follow the owner's rule: men's to port, women's to starboard
+  wherever a deck has a pair (`build_walkways.py`, `men_to_port`).
+- **In the Android app** the same questions are Settings > Map check (`MapCheckPage.kt`, logic in
+  `royal/.../settings/MapCheck.kt`), read from the bundled `conflicts-<SHIP>.js`. Standing rule (owner, 2026-12-20): every
+  ship or sailing with a map gets its Map check checklist in the Android app, so a new ship's `conflicts-<SHIP>.json` must
+  be built with `build_conflicts.js` (the page then needs no more work). The 2026-12 Harmony sailing settled ten of the
+  13 questions (`status: confirmed` with `truth`); three stay open.
 - **Flag a map problem** is the last row of every place page on a mapped
   ship: Select saves the time, place, what the page showed and the route start
   (`Flagged on watch – add details` on the card). The watch can't take notes:

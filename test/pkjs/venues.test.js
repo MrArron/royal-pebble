@@ -282,7 +282,7 @@ var EX = venues.builtIn('EX');
 
 test('EX: built-in table is well formed', function() {
   var names = Object.keys(EX.venues);
-  assert.strictEqual(names.length, 60);
+  assert.strictEqual(names.length, 71);
   names.forEach(function(n) {
     var v = EX.venues[n];
     assert.ok(v.neighborhood === null || v.neighborhood === venues.ASHORE || venues.AREAS.indexOf(v.neighborhood) !== -1, n);
@@ -329,7 +329,7 @@ test('EX: short names fit the reminder alert', function() {
       assert.ok(pack.utf8(n, 99).length <= pack.ALARM_VENUE_MAX, n + ' needs a short name');
     }
   });
-  assert.strictEqual(shortened, 14);
+  assert.strictEqual(shortened, 17);
 });
 
 test('review queue follows the list order', function() {

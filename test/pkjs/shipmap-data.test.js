@@ -35,7 +35,7 @@ var SHIPS = {
       return d === (n >= 1800 && n < 1900 ? 12 : n >= 1200 && n < 1700 ? 10 : Math.floor(n / 1000));
     },
     otherDeck: [],
-    sources: ['svg'],          // no Royal app plan to compare yet
+    sources: ['svg', 'app'],   // every conflict says what each of these shows
     needsHow: true             // every open entry says what to do on board
   }
 };
@@ -214,6 +214,19 @@ Object.keys(SHIPS).forEach(function(ship) {
       dg.g.edges.forEach(function(e) {
         assert.ok(dg.ids[e[0]] && dg.ids[e[1]], 'deck ' + d + ' edge ' + e);
         assert.ok(e.length === 2 || e[2] === '?', 'deck ' + d + ' edge flag ' + e);
+      });
+    });
+  });
+
+  shipTest('walkways: where a deck has a men\'s and a women\'s restroom on opposite sides, men\'s is to port', function() {
+    Object.keys(W.restrooms).forEach(function(d) {
+      var rows = W.restrooms[d];
+      rows.forEach(function(r) {
+        rows.forEach(function(o) {
+          if (r[3] === 'm' && o[3] === 'w' && Math.abs(r[0] - o[0]) < 1.5 && r[1] * o[1] < 0) {
+            assert.ok(r[1] < 0 && o[1] > 0, 'deck ' + d + ' at ' + r[0] + ': men\'s to port, women\'s to starboard');
+          }
+        });
       });
     });
   });

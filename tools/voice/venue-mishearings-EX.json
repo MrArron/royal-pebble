@@ -626,22 +626,27 @@
   "collisions": []
  },
  {
-  "target": "Connoisseur Club",
+  "target": "Conference Room",
   "kind": "venue",
   "spoken": [
-   "connoisseur club",
-   "the connoisseur club",
-   "the cigar club",
-   "cigar lounge"
+   "conference room",
+   "the conference room",
+   "meeting room"
   ],
   "asr": [
    {
-    "text": "connor sewer club",
+    "text": "conference rum",
     "type": "near-word",
     "likelihood": "medium"
+   },
+   {
+    "text": "conference rooms",
+    "type": "other",
+    "likelihood": "low"
    }
   ],
-  "collisions": []
+  "collisions": [],
+  "notes": "Royal's app (2026-12-20) labels this room Conference Room where the plan said Connoisseur Club."
  },
  {
   "target": "Cafe Promenade",
@@ -742,28 +747,29 @@
   "collisions": []
  },
  {
-  "target": "Ice Cream Parlor",
+  "target": "Sugar Beach",
   "kind": "venue",
   "spoken": [
+   "sugar beach",
+   "the sugar beach",
    "ice cream parlor",
    "the ice cream parlor",
-   "ice cream",
-   "the ice cream shop",
    "ben and jerry's"
   ],
   "asr": [
    {
-    "text": "ice cream parlour",
+    "text": "sugar bitch",
     "type": "near-word",
-    "likelihood": "medium"
+    "likelihood": "low"
    },
    {
-    "text": "ice cream partner",
-    "type": "near-word",
-    "likelihood": "medium"
+    "text": "shugar beach",
+    "type": "spelling",
+    "likelihood": "low"
    }
   ],
-  "collisions": []
+  "collisions": [],
+  "notes": "Royal's app shows Sugar Beach where the plan said Ice Cream Parlor; the old name stays an alias."
  },
  {
   "target": "Crown & Kettle Pub",
@@ -1291,9 +1297,12 @@
   "bar": true
  },
  {
-  "target": "Sea Trek Dive Shop",
+  "target": "Tide & Trail",
   "kind": "venue",
   "spoken": [
+   "tide and trail",
+   "the tide and trail",
+   "tide and trail shop",
    "sea trek",
    "sea trek dive shop",
    "the dive shop",
@@ -1302,12 +1311,18 @@
   ],
   "asr": [
    {
-    "text": "see trek",
-    "type": "near-word",
+    "text": "tide n trail",
+    "type": "spelling",
     "likelihood": "medium"
+   },
+   {
+    "text": "tidal trail",
+    "type": "near-word",
+    "likelihood": "low"
    }
   ],
-  "collisions": []
+  "collisions": [],
+  "notes": "Royal's app calls the shop beside the pools Tide & Trail; Sea Trek Dive Shop stays an alias."
  },
  {
   "target": "Pool Deck",
@@ -2326,6 +2341,347 @@
    {
     "text": "co co cay",
     "type": "split",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Arctic Zone Ice Cream",
+  "kind": "venue",
+  "spoken": [
+   "arctic zone",
+   "artic zone",
+   "arctic zone ice cream",
+   "artic zone ice cream",
+   "ice cream",
+   "the ice cream shop"
+  ],
+  "asr": [
+   {
+    "text": "article zone",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "arctic zones",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [],
+  "notes": "Royal's app spells it 'Artic Zone Ice Cream'; deck 11 aft starboard."
+ },
+ {
+  "target": "Casino Bar",
+  "kind": "venue",
+  "spoken": [
+   "casino bar",
+   "the casino bar"
+  ],
+  "asr": [
+   {
+    "text": "casino bars",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Plaza Bar",
+  "kind": "venue",
+  "spoken": [
+   "plaza bar",
+   "the plaza bar"
+  ],
+  "asr": [
+   {
+    "text": "plaza bars",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [],
+  "bar": true
+ },
+ {
+  "target": "Port & Shopping Desk",
+  "kind": "venue",
+  "spoken": [
+   "port and shopping",
+   "port and shopping desk",
+   "port shopping",
+   "the shopping desk"
+  ],
+  "asr": [
+   {
+    "text": "port & shopping",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "port n shopping",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "port in shopping",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "porn shopping",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "port shopping desk",
+    "type": "truncation",
+    "likelihood": "medium"
+   },
+   {
+    "text": "sport and shopping",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "port and shop",
+    "type": "truncation",
+    "likelihood": "low"
+   },
+   {
+    "text": "port and shopping guide",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [
+   {
+    "with": "Port Merchants",
+    "note": "Both start with 'port'; never match bare 'port'."
+   },
+   {
+    "with": "port",
+    "note": "'port' is also the side word (Cross to port) and 'port day'."
+   }
+  ]
+ },
+ {
+  "target": "Chef's Table",
+  "kind": "venue",
+  "spoken": [
+   "chef's table",
+   "the chef's table",
+   "chefs table"
+  ],
+  "asr": [
+   {
+    "text": "chefs table",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "chef table",
+    "type": "truncation",
+    "likelihood": "high"
+   },
+   {
+    "text": "shes table",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "chef stable",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "jeff's table",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Solera",
+  "kind": "venue",
+  "spoken": [
+   "solera"
+  ],
+  "asr": [
+   {
+    "text": "cholera",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
+    "text": "so lera",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "solara",
+    "type": "spelling",
+    "likelihood": "medium"
+   },
+   {
+    "text": "sol era",
+    "type": "split",
+    "likelihood": "medium"
+   },
+   {
+    "text": "salera",
+    "type": "spelling",
+    "likelihood": "low"
+   },
+   {
+    "text": "soleras",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "so layer",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "solaria",
+    "type": "near-word",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": [
+   {
+    "with": "Solarium",
+    "note": "'solaria' / 'solera' sit between Solera and a clipped 'Solarium'; confirm either way."
+   },
+   {
+    "with": "cholera",
+    "note": "Real-word substitute; safe but show the match."
+   }
+  ]
+ },
+ {
+  "target": "Table Tennis Court",
+  "kind": "venue",
+  "spoken": [
+   "ping pong",
+   "ping pong tables",
+   "table tennis",
+   "the ping pong tables"
+  ],
+  "asr": [
+   {
+    "text": "ping-pong",
+    "type": "spelling",
+    "likelihood": "high"
+   },
+   {
+    "text": "pingpong",
+    "type": "split",
+    "likelihood": "high"
+   },
+   {
+    "text": "ping pong table",
+    "type": "other",
+    "likelihood": "medium"
+   },
+   {
+    "text": "table tennis courts",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "table ten is",
+    "type": "split",
+    "likelihood": "low"
+   },
+   {
+    "text": "tables tennis",
+    "type": "other",
+    "likelihood": "low"
+   },
+   {
+    "text": "king kong",
+    "type": "near-word",
+    "likelihood": "low"
+   },
+   {
+    "text": "ping-pong tables",
+    "type": "spelling",
+    "likelihood": "medium"
+   }
+  ],
+  "collisions": [
+   {
+    "with": "Sports Court",
+    "note": "'court' shared."
+   }
+  ]
+ },
+ {
+  "target": "Regalia Luxury Watches",
+  "kind": "venue",
+  "spoken": [
+   "regalia luxury watches",
+   "regalia watches",
+   "the watch shop"
+  ],
+  "asr": [
+   {
+    "text": "regalia luxury watch",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "The Collection",
+  "kind": "venue",
+  "spoken": [
+   "the collection",
+   "collection"
+  ],
+  "asr": [
+   {
+    "text": "the collections",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Fashion District",
+  "kind": "venue",
+  "spoken": [
+   "fashion district",
+   "the fashion district"
+  ],
+  "asr": [
+   {
+    "text": "fashion districts",
+    "type": "other",
+    "likelihood": "low"
+   }
+  ],
+  "collisions": []
+ },
+ {
+  "target": "Port Merchants",
+  "kind": "venue",
+  "spoken": [
+   "port merchants",
+   "the port merchants"
+  ],
+  "asr": [
+   {
+    "text": "port merchant",
+    "type": "other",
     "likelihood": "low"
    }
   ],

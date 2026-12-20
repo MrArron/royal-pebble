@@ -48,6 +48,7 @@ fun MeTab(vm: CruiseViewModel) {
     var lead by remember(settings) { mutableStateOf(SettingsRules.reminderLead(settings)) }
     var reserveAt by remember(settings) { mutableStateOf(SettingsRules.reserveAlertAt(settings)) }
     var hints by remember(settings) { mutableStateOf(SettingsRules.alwaysHints(settings)) }
+    var restroomFor by remember(settings) { mutableStateOf(SettingsRules.restroomFor(settings)) }
     var saved by remember { mutableStateOf(false) }
 
     // The Save pill at the top right of the screen holds this screen's save.
@@ -57,6 +58,7 @@ fun MeTab(vm: CruiseViewModel) {
             saveMe(mapOf("stateroom" to stateroom, "deck" to deck, "stairs" to stairs, "muster" to muster, "dining" to dining,
                 "clockNote" to clockNote))
             saveBasics(theme, lead, reserveAt, units, hints)
+            saveRestroomFor(restroomFor)
         }
         saved = true
     }
@@ -80,6 +82,9 @@ fun MeTab(vm: CruiseViewModel) {
         }
         Section("Walking distances") {
             Choice(SettingsRules.UNITS, units, { when (it) { "m" -> "Metres"; "ft" -> "Feet"; else -> "Steps" } }) { units = it; saved = false }
+            Text("Closest restroom")
+            Choice(listOf("", "m", "w"), restroomFor, { when (it) { "m" -> "Men's"; "w" -> "Women's"; else -> "Either" } }) { restroomFor = it; saved = false }
+            Note("\"Closest restroom\" on the watch looks for this kind. Either finds the nearest of any.")
         }
         Section("Theme") {
             Choice(listOf("light", "dark"), theme, { it.replaceFirstChar { c -> c.uppercase() } }) { theme = it; saved = false }

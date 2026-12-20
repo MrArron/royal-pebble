@@ -40,6 +40,9 @@ object SettingsRules {
 
     fun units(settings: JsonObject): String = settings["units"].str()?.takeIf { it in UNITS } ?: "m"
 
+    /** Which restrooms "closest restroom" looks for: "m" (men's), "w" (women's) or "" for either (slice.js side: `restroomFor`). */
+    fun restroomFor(settings: JsonObject): String = settings["restroomFor"].str()?.takeIf { it == "m" || it == "w" } ?: ""
+
     fun theme(settings: JsonObject): String = if (settings["theme"].str() == "dark") "dark" else "light"
 
     fun alwaysHints(settings: JsonObject): Boolean = settings["alwaysHints"].bool() == true

@@ -554,7 +554,10 @@ var BODY = [
   '<label>Walking distances</label><div class="seg" id="units"><button data-v="ft">Feet</button>',
   '<button data-v="m">Metres</button><button data-v="steps">Steps</button></div>',
   '<p class="help">For walking directions in the watch\'s ship directory, from your stateroom. ',
-  'A step is about 0.75 m (2.5 ft).</p></div>',
+  'A step is about 0.75 m (2.5 ft).</p>',
+  '<label>Closest restroom</label><div class="seg" id="restroomFor"><button data-v="">Either</button>',
+  '<button data-v="m">Men\'s</button><button data-v="w">Women\'s</button></div>',
+  '<p class="help">"Closest restroom" on a place page, and asking by voice, looks for this kind. Either finds the nearest of any.</p></div>',
   '<div class="card"><h2>Safety</h2>',
   '<div class="flab"><label for="muster">Muster station</label><span class="fsrc" id="musterSrc" hidden></span></div>',
   '<input id="muster" maxlength="30" placeholder="B4"><div class="fkept" id="musterKept" hidden></div></div>',
@@ -3450,6 +3453,7 @@ function pageMain(S, V, CL, SH) {
   var getLead = segment('lead', S.reminderLead || 15);
   var getReserveAt = segment('reserveAt', S.reserveAlertAt || 1200);
   var getUnits = segment('units', S.units || 'm');
+  var getRestroomFor = segment('restroomFor', S.restroomFor || '');
 
   // ---- Me > Usage log (docs/PROJECT_BRIEF.md, "Usage log"). Copied in parts,
   // since the Pebble app's WebView can't save or share a file.
@@ -4068,6 +4072,7 @@ function pageMain(S, V, CL, SH) {
       reminderLead: parseInt(getLead(), 10),
       reserveAlertAt: parseInt(getReserveAt(), 10),
       units: getUnits(),
+      restroomFor: getRestroomFor(),
       me: {}
     };
     r.me.src = {};
@@ -4194,7 +4199,7 @@ function pad2(n) {
 }
 
 // state: {ships, cruise, status, itinerary, days, categories, hiddenCats, ageFilters, showFeatured, schedule, stars,
-//         personal, venues, me, theme, reminderLead, reserveAlertAt, units, alwaysHints, androidServes,
+//         personal, venues, me, theme, reminderLead, reserveAlertAt, units, restroomFor, alwaysHints, androidServes,
 //         shipSides ({ship, name, decks, all, flipDecks, confirmed} or null), gpsShips (names), api, appKey}
 function buildPage(state, now) {
   now = now || new Date();

@@ -199,6 +199,8 @@ the question to answer on board.
   Map right / Map wrong / Not checked; the saved answers stay `website right` /
   `neither` / `not checked`, so Map right = `website right`, Map wrong =
   `neither` in a notes export.
+- **The Android app shows the same open entries** as Settings > Map check for any ship with a bundled
+  `conflicts-<SHIP>.js`; a new ship gets its checklist there by getting a conflicts file and running the build below.
 - **After any change here**, run `node tools/shipmap/build_conflicts.js`: it
   bundles the open entries into `src/pkjs/data/conflicts-<SHIP>.js` for the card
   (the data test fails until it's up to date).
@@ -209,3 +211,10 @@ the question to answer on board.
   a new paths file, and add the ship to `SHIPS` in `venues.js` and
   `build_conflicts.js`, the data maps in `cabins.js` and `shipmap.js`, the voice
   tools and the tests.
+
+### Cloud rebuild of places without the SVGs
+`node tools/shipmap/places_to_labels.js src/pkjs/data/places-<SHIP>.js out/labels.json` seeds the label file `build_places.js`
+reads from an existing places file (byte-identical output when the overrides are unchanged), so Royal app fixes in
+`places-<SHIP>.overrides.json` (`add`, `drop`, `rename`, `lobbies` for an elevator bank the plan doesn't draw) can be applied
+where the SVGs aren't (a cloud session). Seed from the committed places file *before* the overrides change, then run
+`build_places.js` and `build_walkways.py` (with a symbols file rebuilt from the walkways file's restroom rows, or the PC's). A rebuild from the SVGs gives the same result.
