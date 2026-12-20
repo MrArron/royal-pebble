@@ -3582,9 +3582,17 @@ function pageMain(S, V, CL, SH) {
     return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' +
       d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
   }
+  // A ship with no Royal app plan to compare (Explorer) is asked "Is the map right?"
+  // with the same stored answers: 'website right' = map right, 'neither' = map wrong.
+  var MC_ANSWERS_MAP = [['website right', 'Map right'], ['neither', 'Map wrong'], ['not checked', 'Not checked']];
+  function mcAnswersFor(conflictId) {
+    var c = MC.conflicts.filter(function(x) { return x.id === conflictId; })[0];
+    return c && !c.app ? MC_ANSWERS_MAP : MC_ANSWERS;
+  }
   function mcChip(n) {
     if (n.type === 'answer') {
-      var a = MC_ANSWERS.filter(function(x) { return x[0] === n.answer; })[0];
+      var a = mcAnswersFor(n.conflict || String(n.id || '').slice(2)).filter(function(x) { return x[0] === n.answer; })[0] ||
+        MC_ANSWERS.filter(function(x) { return x[0] === n.answer; })[0];
       return n.answer && n.answer !== 'not checked' ? '<span class="schip done">' + a[1] + '</span>' :
         mcHasDetails(n) ? '<span class="schip done">Noted</span>' : '<span class="schip need">Not checked</span>';
     }
@@ -3625,12 +3633,17 @@ function pageMain(S, V, CL, SH) {
     MC.conflicts.forEach(function(c) {
       var id = 'c:' + c.id;
       var n = mcNotes[id] || {id: id, type: 'answer'};
-      html.push(mcItem(id, n, esc(c.check), esc(c.venues ? c.venues.join(', ') : 'Deck ' + c.deck + ' restrooms'),
-        '<p class="src"><b>Website plans:</b> ' + esc(c.svg) + '</p><p class="src"><b>Royal app:</b> ' +
-        esc(c.app) + '</p>' + (c.schedule ? '<p class="src"><b>Royal&#39;s schedule:</b> ' + esc(c.schedule) + '</p>' : '') +
+      var about = c.venues ? c.venues.join(', ') : c.deck ? 'Deck ' + c.deck + (c.kind === 'restroom' ? ' restrooms' : '') : 'Whole ship';
+      html.push(mcItem(id, n, esc(c.check), esc(about),
+        (c.how ? '<p class="src"><b>How to check:</b> ' + esc(c.how) + '</p>' : '') +
+        '<p class="src"><b>Website plans:</b> ' + esc(c.svg) + '</p>' +
+        (c.app ? '<p class="src"><b>Royal app:</b> ' + esc(c.app) + '</p>' : '') +
+        (c.web ? '<p class="src"><b>Other web pages:</b> ' + esc(c.web) + '</p>' : '') +
+        (c.schedule ? '<p class="src"><b>Royal&#39;s schedule:</b> ' + esc(c.schedule) + '</p>' : '') +
         '<p class="src"><b>The map uses:</b> ' +
         esc(c.using === 'svg' ? 'the website plans' : c.using === 'app' ? 'the Royal app' : c.using) + '</p>' +
-        '<label>Which is right?</label>' + mcSeg('answer', n.answer || 'not checked', MC_ANSWERS, 'ans'), false));
+        '<label>' + (c.app ? 'Which is right?' : 'Is the map right?') + '</label>' +
+        mcSeg('answer', n.answer || 'not checked', mcAnswersFor(c.id), 'ans'), false));
     });
     var groups = [['flag', 'Flagged on the watch'], ['found', 'Found by the app'], ['added', 'Problems you added']];
     groups.forEach(function(g) {
