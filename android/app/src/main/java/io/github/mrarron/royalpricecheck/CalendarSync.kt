@@ -252,11 +252,30 @@ object CalendarSync {
         else -> problem.take(40)
     }
 
+    /**
+     * Pulls only run from the day before the followed sailing starts to the day after it ends; outside that the job stays
+     * scheduled but does nothing, and says so once a day in the log.
+     */
+    private fun inPullWindow(app: Application): Boolean {
+        val dates = try {
+            io.github.mrarron.royalpebble.settings.CruiseData.itinerary(io.github.mrarron.royalpricecheck.cruise.CruiseHome.store(app).bundle()).map { it.date }
+        } catch (e: Exception) { emptyList() }
+        val today = java.time.LocalDate.now().toString()
+        if (io.github.mrarron.royalpebble.store.SailingGuard.pullWindowOpen(dates, today)) return true
+        val p = sp(app)
+        if (p.getString("window_logged", "") != today) {
+            p.edit().putString("window_logged", today).apply()
+            WatchHost.logApp(app, "calendar", "scheduled pulls paused: outside the followed sailing's dates (${dates.minOrNull()} to ${dates.maxOrNull()}, plus a day each side)")
+        }
+        return false
+    }
+
     /** The periodic pull (Ship Wi-Fi page > Pull every). Calendar only; does nothing while the switch is off. */
     class PullWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
             val app = applicationContext as Application
             if (!enabled(app) || pullMinutes(app) == 0) return@withContext Result.success()
+            if (!inPullWindow(app)) return@withContext Result.success()
             pull(app)
             Result.success()
         }

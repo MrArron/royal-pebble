@@ -15,6 +15,18 @@ object SailingGuard {
     }
 
     /**
+     * Whether the scheduled calendar pulls should run on [today]: from [marginDays] before embarkation to [marginDays] after
+     * debarkation. With no known itinerary dates they run (nothing says the cruise is over).
+     */
+    fun pullWindowOpen(dates: List<String>, today: String, marginDays: Long = 1): Boolean {
+        if (dates.isEmpty()) return true
+        val sorted = dates.sorted()
+        val from = java.time.LocalDate.parse(sorted.first()).minusDays(marginDays).toString()
+        val to = java.time.LocalDate.parse(sorted.last()).plusDays(marginDays).toString()
+        return today >= from && today <= to
+    }
+
+    /**
      * Whether making [targetShip] [targetDate] the followed sailing must wait: the followed one ([activeShip], [activeDate],
      * itinerary [activeDates]) is in progress and the target is a different sailing.
      */

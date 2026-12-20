@@ -34,4 +34,14 @@ class SailingGuardTest {
     fun theMessageNamesTheReason() {
         assertEquals("You are on board, so the app and the watch stay on this cruise until it ends.", SailingGuard.MESSAGE)
     }
+
+    @Test
+    fun pullsRunFromADayBeforeToADayAfterTheCruise() {
+        val d = listOf("2099-03-01", "2099-03-02", "2099-03-08")
+        assertEquals(false, SailingGuard.pullWindowOpen(d, "2099-02-27"))
+        assertEquals(true, SailingGuard.pullWindowOpen(d, "2099-02-28"))
+        assertEquals(true, SailingGuard.pullWindowOpen(d, "2099-03-09"))
+        assertEquals(false, SailingGuard.pullWindowOpen(d, "2099-03-10"))
+        assertEquals(true, SailingGuard.pullWindowOpen(emptyList(), "2099-03-10"))
+    }
 }

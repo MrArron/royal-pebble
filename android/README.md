@@ -129,7 +129,7 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   still be downloaded and viewed in Prices). The phone's clock zone is re-checked on every watch wake, on
   `TIMEZONE_CHANGED`/`TIME_SET` (`ClockReceiver`), and at each at-sea refresh; a move while the app is on board opens
   Royal Pebble on the watch so its wakeups are rescheduled. The check-in label compare ignores a change that is
-  only the zone shift. Calendar host: the usual host is asked again once a day (was 6 h) and at once after a network
+  only the zone shift. Scheduled pulls only run from the day before the followed sailing starts to the day after it ends (`SailingGuard.pullWindowOpen`; log `scheduled pulls paused: outside ...` once a day). Calendar host: the usual host is asked again once a day (was 6 h) and at once after a network
   change. A download that took over 100 s makes the next at-sea refresh wait 3 h (`RefreshPacing`); the sync line
   logs KB and requests. Price watches that never got a price log `prices  not priced: <name>: <reason>`. Watch
   voice: "remind me ..." with no matching event saves a note ("Reminder as a note").
