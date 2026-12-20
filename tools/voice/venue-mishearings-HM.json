@@ -1082,6 +1082,12 @@
     "text": "the latin bars",
     "type": "other",
     "likelihood": "low"
+   },
+   {
+    "text": "polaros",
+    "type": "near-word",
+    "likelihood": "high",
+    "observed": true
    }
   ],
   "collisions": [
@@ -2061,6 +2067,12 @@
     "text": "the piano bars",
     "type": "other",
     "likelihood": "low"
+   },
+   {
+    "text": "scooter bar",
+    "type": "near-word",
+    "likelihood": "high",
+    "observed": true
    }
   ],
   "collisions": [
@@ -5724,6 +5736,12 @@
     "text": "wind jammer cafe",
     "type": "split",
     "likelihood": "medium"
+   },
+   {
+    "text": "vanda jammer",
+    "type": "near-word",
+    "likelihood": "high",
+    "observed": true
    }
   ],
   "collisions": [

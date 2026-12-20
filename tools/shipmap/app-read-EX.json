@@ -1,0 +1,449 @@
+{
+"_about": "Venue labels read by eye from Royal's app deck plans for Explorer (15 screenshots, 2026-12-20): deck, name as the app writes it, and a, x in ship metres (a from the bow, x negative to port), about 5 m accurate. Calibrated on the two elevator banks like labels-EX.json. For the PC rebuild: compare with labels-EX.json and the venue table; not read by any build step.",
+"labels": [
+{
+"deck": 2,
+"name": "Crown & Anchor Member Services",
+"a": 90.3,
+"x": -0.1
+},
+{
+"deck": 3,
+"name": "Center Ice Rink",
+"a": 149.5,
+"x": -0.1
+},
+{
+"deck": 3,
+"name": "Studio B",
+"a": 160.7,
+"x": -0.1
+},
+{
+"deck": 3,
+"name": "Focus Photo Gallery",
+"a": 177.0,
+"x": 9.2
+},
+{
+"deck": 3,
+"name": "Sapphire Dining Room",
+"a": 270.0,
+"x": -0.1
+},
+{
+"deck": 3,
+"name": "The Palace Theater",
+"a": 58.4,
+"x": -0.1
+},
+{
+"deck": 4,
+"name": "Schooner Bar",
+"a": 111.2,
+"x": 13.3
+},
+{
+"deck": 4,
+"name": "Giovanni's Table",
+"a": 122.9,
+"x": -11.9
+},
+{
+"deck": 4,
+"name": "Casino Bar",
+"a": 143.6,
+"x": -3.7
+},
+{
+"deck": 4,
+"name": "ATM",
+"a": 150.1,
+"x": 4.1
+},
+{
+"deck": 4,
+"name": "Casino Royale",
+"a": 158.1,
+"x": 0.5
+},
+{
+"deck": 4,
+"name": "Port Shopping Desk",
+"a": 173.5,
+"x": -5.7
+},
+{
+"deck": 4,
+"name": "The Tavern",
+"a": 179.4,
+"x": -12.2
+},
+{
+"deck": 4,
+"name": "Art Gallery",
+"a": 184.0,
+"x": 11.9
+},
+{
+"deck": 4,
+"name": "Centrum",
+"a": 183.6,
+"x": 0.0
+},
+{
+"deck": 4,
+"name": "Chef's Table",
+"a": 263.7,
+"x": 1.0
+},
+{
+"deck": 4,
+"name": "Sapphire Dining Room",
+"a": 273.8,
+"x": 0.5
+},
+{
+"deck": 5,
+"name": "Observation Deck",
+"a": 12.9,
+"x": 0.4
+},
+{
+"deck": 5,
+"name": "Outdoor Deck",
+"a": 24.0,
+"x": 0.2
+},
+{
+"deck": 5,
+"name": "Star Lounge",
+"a": 56.9,
+"x": -0.1
+},
+{
+"deck": 5,
+"name": "Conference Room",
+"a": 82.4,
+"x": 12.9
+},
+{
+"deck": 5,
+"name": "Cafe Promenade",
+"a": 108.6,
+"x": 11.8
+},
+{
+"deck": 5,
+"name": "Sugar Beach",
+"a": 117.0,
+"x": 12.9
+},
+{
+"deck": 5,
+"name": "Regalia Luxury Watches",
+"a": 113.7,
+"x": -13.7
+},
+{
+"deck": 5,
+"name": "Coca-Cola Machine",
+"a": 119.9,
+"x": 3.8
+},
+{
+"deck": 5,
+"name": "Royal Promenade",
+"a": 124.8,
+"x": -3.3
+},
+{
+"deck": 5,
+"name": "Crown & Kettle Pub",
+"a": 136.6,
+"x": -11.5
+},
+{
+"deck": 5,
+"name": "The Collection",
+"a": 136.1,
+"x": 12.1
+},
+{
+"deck": 5,
+"name": "The Shop",
+"a": 148.8,
+"x": -12.1
+},
+{
+"deck": 5,
+"name": "Fashion District",
+"a": 149.1,
+"x": 12.1
+},
+{
+"deck": 5,
+"name": "Promenade Shops",
+"a": 153.1,
+"x": 0.1
+},
+{
+"deck": 5,
+"name": "Port Merchants",
+"a": 162.8,
+"x": -12.0
+},
+{
+"deck": 5,
+"name": "Solera",
+"a": 163.1,
+"x": 12.1
+},
+{
+"deck": 5,
+"name": "VOOM Internet Assistance",
+"a": 170.1,
+"x": -4.1
+},
+{
+"deck": 5,
+"name": "Shore Excursions",
+"a": 173.5,
+"x": 9.5
+},
+{
+"deck": 5,
+"name": "R Bar",
+"a": 183.5,
+"x": -12.9
+},
+{
+"deck": 5,
+"name": "Guest Services",
+"a": 182.0,
+"x": 14.0
+},
+{
+"deck": 5,
+"name": "ATM",
+"a": 188.8,
+"x": 9.8
+},
+{
+"deck": 5,
+"name": "Sapphire Dining Room",
+"a": 274.3,
+"x": 0.2
+},
+{
+"deck": 6,
+"name": "NextCruise",
+"a": 202.5,
+"x": -0.1
+},
+{
+"deck": 7,
+"name": "Library & Card Room",
+"a": 203.4,
+"x": 0.0
+},
+{
+"deck": 9,
+"name": "Concierge Club",
+"a": 207.1,
+"x": -0.1
+},
+{
+"deck": 11,
+"name": "Vitality Fitness Center",
+"a": 68.1,
+"x": 0.0
+},
+{
+"deck": 11,
+"name": "Solarium Swimming Pool",
+"a": 114.8,
+"x": 0.2
+},
+{
+"deck": 11,
+"name": "Solarium",
+"a": 123.6,
+"x": 0.2
+},
+{
+"deck": 11,
+"name": "Solarium Bar",
+"a": 134.2,
+"x": 0.2
+},
+{
+"deck": 11,
+"name": "Pool Bar",
+"a": 147.1,
+"x": 0.2
+},
+{
+"deck": 11,
+"name": "Tide & Trail",
+"a": 148.4,
+"x": 18.7
+},
+{
+"deck": 11,
+"name": "Swimming Pool port",
+"a": 162.5,
+"x": -8.4
+},
+{
+"deck": 11,
+"name": "Swimming Pool stbd",
+"a": 162.5,
+"x": 6.6
+},
+{
+"deck": 11,
+"name": "Whirlpools stbd",
+"a": 164.1,
+"x": 18.6
+},
+{
+"deck": 11,
+"name": "Outdoor Screen",
+"a": 185.1,
+"x": -0.1
+},
+{
+"deck": 11,
+"name": "Artic Zone Ice Cream",
+"a": 195.8,
+"x": 23.1
+},
+{
+"deck": 11,
+"name": "Chops Grille",
+"a": 222.3,
+"x": 17.0
+},
+{
+"deck": 11,
+"name": "Plaza Bar",
+"a": 230.5,
+"x": 0.2
+},
+{
+"deck": 11,
+"name": "Windjammer",
+"a": 253.5,
+"x": 0.2
+},
+{
+"deck": 12,
+"name": "Vitality Spa",
+"a": 70.4,
+"x": 0.0
+},
+{
+"deck": 12,
+"name": "Sky Bar",
+"a": 124.4,
+"x": 0.0
+},
+{
+"deck": 12,
+"name": "Video Arcade",
+"a": 225.5,
+"x": -1.8
+},
+{
+"deck": 12,
+"name": "Optix Teen Disco",
+"a": 224.9,
+"x": 11.7
+},
+{
+"deck": 12,
+"name": "Johnny Rockets",
+"a": 243.1,
+"x": 12.6
+},
+{
+"deck": 12,
+"name": "Adventure Ocean",
+"a": 244.2,
+"x": -7.1
+},
+{
+"deck": 12,
+"name": "Table Tennis Court",
+"a": 260.2,
+"x": -0.1
+},
+{
+"deck": 12,
+"name": "Outdoor Youth Area",
+"a": 277.4,
+"x": -0.6
+},
+{
+"deck": 13,
+"name": "Rock Climbing Wall",
+"a": 217.2,
+"x": -0.0
+},
+{
+"deck": 13,
+"name": "Sports Court",
+"a": 237.2,
+"x": -0.0
+},
+{
+"deck": 13,
+"name": "Explorer Dunes",
+"a": 259.3,
+"x": 15.3
+},
+{
+"deck": 13,
+"name": "The Perfect Storm",
+"a": 270.7,
+"x": -16.6
+},
+{
+"deck": 13,
+"name": "FlowRider",
+"a": 282.5,
+"x": -0.0
+},
+{
+"deck": 14,
+"name": "Viking Crown Lounge",
+"a": 181.7,
+"x": -0.2
+},
+{
+"deck": 14,
+"name": "Dizzy's",
+"a": 192.7,
+"x": 12.2
+},
+{
+"deck": 14,
+"name": "Izumi",
+"a": 202.1,
+"x": -20.0
+},
+{
+"deck": 14,
+"name": "Crown Lounge",
+"a": 209.0,
+"x": 19.6
+},
+{
+"deck": 15,
+"name": "Skylight Chapel",
+"a": 209.2,
+"x": 0.0
+}
+]
+}

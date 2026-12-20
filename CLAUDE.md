@@ -121,9 +121,9 @@ Read before making changes:
   `pebble emu-button click <up|down|select|back> --emulator emery`. Use
   `--emulator gabbro` for the Pebble Round 2 (one emulator at a time);
   `bash tools/screens.sh <out-dir> [emery] [gabbro]` walks the main screens.
-  The .pbw and the emulators exist only on the owner's PC (WSL): a cloud
-  session can't build or install the watch app, so it hands that step to a
-  session on the PC.
+  The emulators exist only on the owner's PC (WSL). The .pbw also builds in
+  GitHub Actions (workflow **Watch app (pbw)**, `docs/BUILD_AND_TEST.md`); a cloud
+  session can't run the SDK itself, so it uses that workflow or a PC session.
 - Android app (`android/`): `./gradlew :royal:test :watch:test
   testDebugUnitTest` (Java 21) and `python -m pytest tests`. A cloud container
   can't reach Google's Maven, so `:app` builds only in CI; `:royal` and

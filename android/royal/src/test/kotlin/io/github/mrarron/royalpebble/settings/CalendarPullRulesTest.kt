@@ -33,4 +33,12 @@ class CalendarPullRulesTest {
         assertNull(CalendarPullRules.gapMinutes(0, 5))
         assertEquals(15L, CalendarPullRules.gapMinutes(0 + 1, 1 + 15 * 60_000))
     }
+
+    @Test fun aRefusedKeptSignInIsReplacedOnce() {
+        assertTrue(CalendarPullRules.retryWithNewSignIn("calendar HTTP 401 (code=UNAUTHENTICATED, body 12 B)", signInWasKept = true))
+        assertFalse(CalendarPullRules.retryWithNewSignIn("calendar HTTP 401", signInWasKept = false)) // new would be refused again
+        assertFalse(CalendarPullRules.retryWithNewSignIn("calendar HTTP 500", signInWasKept = true))
+        assertFalse(CalendarPullRules.retryWithNewSignIn("calendar UnknownHostException", signInWasKept = true))
+        assertFalse(CalendarPullRules.retryWithNewSignIn(null, signInWasKept = true))
+    }
 }

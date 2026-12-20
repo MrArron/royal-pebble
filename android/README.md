@@ -85,6 +85,15 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   `aws-prd.api.rccl.com`, then the calendar with the public web AppKey and app-style headers.
   The token and booking ids are kept (Keystore-encrypted, `PasswordVault`) so a run where sign-in is blocked
   can still ask the calendar. The test itself is not part of any sync; nothing writes to the Royal account.
+  The calendar request goes to `api.rccl.com` first and, if that is refused (401 or 403), to
+  `aws-prd.api.rccl.com` (`CalendarHosts`); the one that answered is remembered (`CalendarHostMemory`) and asked
+  first next time, with the other retried every 6 hours. Scheduled pulls and two-way writes do the same.
+- **Calendar probe** (1.7.8; `CalendarProbeApp.kt`, `ProbeNet.kt`, `CalendarFix.kt`, `royal/.../CalendarProbe.kt`,
+  `CalendarVariants.kt`): see docs/DESIGN.md. `CalendarSync.fetch` applies a locked-in variation and falls back.
+- **Moved and cancelled alerts** (1.7.8; `ScheduleChangeNotify.kt`, `royal/.../alerts/ScheduleChanges.kt`,
+  hooked in `RoyalSync.run`): compares the sailing's bookings before and after each download and takes the
+  star reconciler's change list; one phone notification and one watch notice per new change, remembered per
+  sailing. `AtSeaRefresh.kt` (hourly, Ship Wi-Fi mode on, on board) makes the downloads happen at sea.
 - **Ship Wi-Fi mode** (the switch on that page, off; `CalendarSync.kt`, `royal/.../RoyalCalendar.kt`, matching
   in `settings/CalendarStars.kt`): `RoyalSync.run` also reads the calendar for the shown sailing, whether the
   download worked, failed or was skipped as fresh. One calendar request, plus one bookings request when the
