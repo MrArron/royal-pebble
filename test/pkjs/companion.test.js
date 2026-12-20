@@ -165,6 +165,7 @@ test('settings page: opened, closed, setting changes and log settings', function
   assert.ok(has(lines, /^setting  theme: \(none\) -> "dark"$/), lines.join('\n'));
   assert.ok(has(lines, /^setting  me\.stateroom: \(none\) -> "1234"$/));
   assert.ok(has(lines, /^setting  reminderLead: \(none\) -> 30$/));
+  assert.ok(!has(lines, /restroomFor/), 'unchanged: not logged');
   assert.strictEqual(JSON.parse(c.store.settingsPage).pending, false);
 
   // The next page carries the log and the header with the label.

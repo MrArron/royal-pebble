@@ -458,19 +458,28 @@ function restroom(ship, from, opts) {
   if (!g || !from) {
     return null;
   }
-  var list = [];
-  Object.keys(w.restrooms).forEach(function(d) {
-    if (opts.deck && parseInt(d, 10) !== opts.deck) {
-      return;
-    }
-    w.restrooms[d].forEach(function(r) {
-      if ((r[4] === 'kids' && !opts.all) || (opts.gender && r[3].indexOf(opts.gender) === -1 && r[3] !== 'mw?')) {
+  function collect(gender) {
+    var out = [];
+    Object.keys(w.restrooms).forEach(function(d) {
+      if (opts.deck && parseInt(d, 10) !== opts.deck) {
         return;
       }
-      var deck = parseInt(d, 10);
-      list.push(pt(deck, r[0], X(ship, deck, r[1]), {name: 'Restroom', g: r[3], node: r[2]}));
+      w.restrooms[d].forEach(function(r) {
+        if ((r[4] === 'kids' && !opts.all) || (gender && r[3].indexOf(gender) === -1 && r[3] !== 'mw?')) {
+          return;
+        }
+        var deck = parseInt(d, 10);
+        out.push(pt(deck, r[0], X(ship, deck, r[1]), {name: 'Restroom', g: r[3], node: r[2]}));
+      });
     });
-  });
+    return out;
+  }
+  // The asked-for kind when the ship has one there, else the closest of any (so a deck without one still answers).
+  var gender = opts.gender === 'm' || opts.gender === 'w' ? opts.gender : '';
+  var list = collect(gender);
+  if (!list.length && gender) {
+    list = collect('');
+  }
   var best = null;
   [false, true].some(function(allowQ) {
     var sFrom = snap(ship, from, from.cabin ? 'cabin' : 'venue', allowQ);

@@ -1225,6 +1225,10 @@ period is 60 minutes today. Make it longer if you like.`
   it), walking-distance units (metres, feet, steps), theme, reminder lead
   time, **Evening reminder to reserve** time, ship clock note, device label,
   **Test alerts** (§8.6).
+- **Closest restroom** (Me, next to Walking distances): Either, Men's or Women's (`restroomFor`, default Either). The place
+  page's restroom line, the restroom route and the voice "closest restroom" look for that kind first (the nearest by
+  walking cost, shared restrooms count for both) and fall back to any when the ship has none of that kind there. It
+  doesn't touch Port and starboard (Help), which only says which way round the map is drawn.
 - **Map check** (mapped ships): one row per open conflict
   (`tools/shipmap/conflicts-HM.json`) with what each source says, answered
   `website right` / `app right` / `neither` / `not checked`, an optional

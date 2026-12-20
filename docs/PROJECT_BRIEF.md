@@ -357,6 +357,9 @@ day).
   its question and what each source says. Answers: `website right` / `app
   right` / `neither` / `not checked`, an optional where and a note. **Add a
   problem** covers anything else.
+- **Restroom preference** (owner's ask 2026-12-20): Me > Closest restroom, Either / Men's / Women's (`restroomFor`, phone side
+  only, no watch change). Restrooms in the Harmony data follow the owner's rule: men's to port, women's to starboard
+  wherever a deck has a pair (`build_walkways.py`, `men_to_port`).
 - **In the Android app** the same questions are Settings > Map check (`MapCheckPage.kt`, logic in
   `royal/.../settings/MapCheck.kt`), read from the bundled `conflicts-<SHIP>.js`. Standing rule (owner, 2026-12-20): every
   ship or sailing with a map gets its Map check checklist in the Android app, so a new ship's `conflicts-<SHIP>.json` must
