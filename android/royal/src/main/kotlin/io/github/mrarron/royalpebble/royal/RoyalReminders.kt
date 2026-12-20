@@ -17,7 +17,9 @@ class ReminderRow(val id: String, val dateTime: String, val title: String)
  */
 class RoyalReminders(transport: Transport, private val session: ShipSession, now: () -> Long = System::currentTimeMillis,
                      /** The calendar address that answered the read ([CalendarHosts]); the writes go to the same one. */
-                     private val url: String = CalendarHosts.API) {
+                     url: String = CalendarHosts.API) {
+    /** The address the next write goes to; moves to the other one when this one refuses a write (see [send]). */
+    private var url: String = url
     private val wire = ShipWifiTest(transport, now)
 
     /** [rows] is the reminder list after the request, or null with a short [problem] (a status or a code, never Royal's text). */
@@ -80,10 +82,28 @@ class RoyalReminders(transport: Transport, private val session: ShipSession, now
         extra()
     }
 
+    /**
+     * One write. A 401 or 403 is Royal's front door refusing the request before anything runs, so nothing was
+     * written; then the other calendar address is asked once (api.rccl.com refuses some phones that
+     * aws-prd.api.rccl.com answers). Any other answer is final: a write is never sent twice to the same address.
+     * The reply's [Reply.shape] and [Reply.problem] name the address, for the log.
+     */
     private fun send(operation: String, query: String, variables: JsonObject, name: String): Reply {
-        val reply = wire.send(wire.graphql(session, operation, query, variables, url))
-        if (reply.failure != null || reply.status != 200) return Reply(null, reply.label)
-        return parse(reply.body, name)
+        var reply = wire.send(wire.graphql(session, operation, query, variables, url))
+        var note = ""
+        if (reply.failure == null && CalendarHosts.refused(reply.status)) {
+            val other = if (url == CalendarHosts.AWS) CalendarHosts.API else CalendarHosts.AWS
+            note = "${CalendarHosts.label(url)} ${reply.label}, then "
+            url = other
+            reply = wire.send(wire.graphql(session, operation, query, variables, url))
+        }
+        val host = "host=${CalendarHosts.label(url)}"
+        if (reply.failure != null || reply.status != 200) {
+            val detail = if (reply.failure == null) " (${wire.refusedDetail(reply)})" else ""
+            return Reply(null, "$note${reply.label} on ${CalendarHosts.label(url)}$detail", host)
+        }
+        val parsed = parse(reply.body, name)
+        return Reply(parsed.rows, parsed.problem?.let { note + it }, (if (note.isEmpty()) host else "$host after ${note.removeSuffix(", then ")}") + " " + parsed.shape)
     }
 
     /** Adds a reminder at [time] (see [clock]) on cruise day [dayNumber] (1 is the sail date). */
