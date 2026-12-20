@@ -13,6 +13,7 @@ var venues = require('./venues');
 var directory = require('./directory');
 var routestart = require('./routestart');
 var voicecard = require('./voicecard');
+var voice = require('./voice');
 var textfit = require('./textfit');
 var gpstext = require('./gpstext');
 var shipmap = require('./shipmap');
@@ -746,6 +747,7 @@ function pageState(ships) {
       overrides: (settings.venues || {})[bundle.ship.code] || {}
     } : null,
     status: load(STORE_STATUS, {}),
+    places: settings.places || [],
     me: settings.me || {},
     // For Me: what fills Deck, Nearest stairs and Muster (§12.6).
     meRef: config.meRef(bundle, bundle && bundle.ship ? shipmap.decks(bundle.ship.code) : []),
@@ -998,6 +1000,11 @@ function settingsClosed(text) {
       delete settings.venues[r.venues.ship];
     }
     console.log('Venue edits for ' + r.venues.ship + ': ' + Object.keys(venueEdits).length + ' venues');
+  }
+  // Your own names for places ("mom's cabin") come back whole.
+  if (Array.isArray(r.places)) {
+    settings.places = voice.cleanPlaces(r.places);
+    console.log('My places: ' + settings.places.length);
   }
   var hidden = slice.cleanHiddenCats(r.hiddenCats);
   if (hidden) {

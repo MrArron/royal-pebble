@@ -797,6 +797,13 @@ the behavior they produce is below.
 - **Usage log:** a `voice` line per turn on the phone (heard, matched, the
   card, what Select did) and a watch entry per dictation with its status and
   free heap.
+- **My places** (Help, above Try a voice phrase): your own names for a cabin
+  number or a venue, up to 20 (for example `Aunt Jo's cabin` = a cabin on a
+  linked cruise). Voice swaps the name for the cabin or venue before it parses,
+  so `How do I get to aunt jo's cabin`, `Windjammer to aunt jo's cabin` and
+  `I'm at aunt jo's cabin` all work; the possessive is optional and the longest
+  name wins. Phone side only (`voice.js` `opts.places`, kept in
+  `settings.places`); nothing is added to the watch.
 - **Try a voice phrase** (Help): type a phrase and tap `Save and test`; the
   phone answers it as for the watch (nothing set or opened) and the card shows
   next time the page opens.

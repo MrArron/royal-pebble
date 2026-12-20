@@ -784,7 +784,8 @@ function answerCard(text, ctx, isDemo, state) {
 
 function parseText(text, ctx) {
   var ship = shipCode(ctx) || 'HM';
-  return voice.parse(text, {ship: ship, isCabin: function(n) { return !!cabins.find(ship, n); }});
+  return voice.parse(text, {ship: ship, isCabin: function(n) { return !!cabins.find(ship, n); },
+                            places: ctx && ctx.settings && ctx.settings.places});
 }
 
 // "What is the next event in the Royal Theater", "what's next at the Schooner
