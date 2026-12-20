@@ -111,6 +111,8 @@ class CruiseSession(
         "alwaysHints" to JsonPrimitive(alwaysHints),
     ))
 
+    fun saveRestroomFor(kind: String) = save(mapOf("restroomFor" to JsonPrimitive(if (kind == "m" || kind == "w") kind else "")))
+
     // ------------------------------------------------------------ the booking (for Me's "Use booking")
 
     fun booking() = store.booking()

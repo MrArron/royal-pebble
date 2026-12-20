@@ -78,6 +78,12 @@ One bottom bar whose tabs follow the trip (`AppShell.kt`, `TripPhase`):
   alert hours (an event can't wait) and don't touch the watch's own alerts. Price alerts, watches, check-in changes and
   Schedule is up already post to the phone, with alert hours and Mute. Log lines (kind `reminders`): `planned (why): N in
   the next 48 h (...)`, `fired: reminder for 9:45 AM, 2 s late`, `test reminder set for ...`, `off: 0 planned`.
+- **Closest restroom** kind (Settings > Me and my stateroom > Walking distances; `SettingsRules.restroomFor`,
+  `CruiseSession.saveRestroomFor`): Either, Men's or Women's, used by the watch's restroom lines and routes.
+- **Map check** (Settings > Map check; `MapCheckPage.kt`, `royal/.../settings/MapCheck.kt`, test `MapCheckTest`): the open
+  map questions for the shown sailing's ship, read from the bundled `src/pkjs/data/conflicts-<SHIP>.js` (the row is hidden on a
+  ship without one). Answer, where and note per question save on the phone as you type (`Prefs.mapNotes`); Copy notes puts
+  the `royal-pebble-map-notes` text on the clipboard.
 - **Ship Wi-Fi test** (Settings > Ship Wi-Fi test; `ShipWifiPage.kt`, requests in `royal/.../ShipWifiTest.kt`):
   a diagnostic to find out on board whether the Royal app's calendar address (`api.rccl.com`, GraphQL
   `MobileAppCalendarScheduledActivities`, cut down to count entries) answers on ship Wi-Fi without an internet

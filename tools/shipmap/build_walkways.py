@@ -214,6 +214,22 @@ def dedupe(symbols):
     return out
 
 
+def men_to_port(rest_out):
+    """Owner's rule (seen on board, 2026-12): where a deck has a men's and a women's restroom at the same place on
+    opposite sides, men's is to port (x < 0) and women's to starboard. The plan symbols had some pairs the other way
+    round, so swap those. Returns how many pairs were swapped."""
+    swapped = 0
+    for rows in rest_out.values():
+        for r in rows:
+            if r[3] != 'w' or r[1] >= 0:
+                continue
+            mate = [o for o in rows if o[3] == 'm' and o[1] > 0 and abs(o[0] - r[0]) < 1.5]
+            if mate:
+                r[3], mate[0][3] = 'm', 'w'
+                swapped += 1
+    return swapped
+
+
 def main(paths_file, places_file, symbols_file, out_file):
     src = json.load(open(paths_file))
     places = load_module(places_file)
@@ -269,6 +285,10 @@ def main(paths_file, places_file, symbols_file, out_file):
         new = [m for m in members if not any(k[0] == m[0] and math.hypot(k[1] - m[1], k[2] - m[2]) < 1 for k in known)]
         if new:
             report.append('restroom symbol(s) not in places-HM.js: ' + ', '.join('d%d (%.1f, %.1f) %s' % m for m in new))
+
+    swapped = men_to_port(rest_out)
+    if swapped:
+        report.append('restroom pairs swapped so men\'s is to port: %d' % swapped)
 
     # Drop straight-through nodes (degree 2, collinear, same certainty) that nothing refers to.
     keep = defaultdict(set)

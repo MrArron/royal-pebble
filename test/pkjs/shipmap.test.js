@@ -76,6 +76,23 @@ test('closest restroom searches other decks and every venue gets one', function(
   });
 });
 
+test('closest restroom can be asked for by kind, and falls back to any', function() {
+  Object.keys(P.venues).forEach(function(v) {
+    map.venue('HM', v).forEach(function(p) {
+      ['m', 'w'].forEach(function(g) {
+        var r = map.restroom('HM', p, {gender: g});
+        assert.ok(r && r.g.indexOf(g) !== -1, v + ' deck ' + p.deck + ' ' + g + ': ' + (r && r.g));
+      });
+    });
+  });
+  var p = map.venue('HM', 'Solarium Bar')[0];
+  var any = map.restroom('HM', p);
+  assert.deepStrictEqual(map.restroom('HM', p, {gender: ''}), any);
+  assert.deepStrictEqual(map.restroom('HM', p, {gender: 'x'}), any, 'an unknown kind means either');
+  // A deck with only a kids' restroom has none of the kind asked for: nothing is found, same as without a kind.
+  assert.strictEqual(map.restroom('HM', p, {gender: 'w', deck: 14}), map.restroom('HM', p, {deck: 14}));
+});
+
 test('kids-area restroom only when asked for', function() {
   var p = map.venue('HM', 'Nursery')[0];
   assert.notStrictEqual(map.restroom('HM', p).g.indexOf('kids'), 0);

@@ -447,6 +447,16 @@ test('route: to the closest restroom from the venue, as on the place page', func
   assert.strictEqual(route('Royal Theater', true, {settings: {me: {deck: 'Deck 9'}}}).title, 'Restroom');
 });
 
+test('restroom kind from Me: the page line and the route use the same restroom', function() {
+  ['m', 'w'].forEach(function(g) {
+    var s = {me: CABIN.me, restroomFor: g};
+    var line = gpsPage('Royal Theater', {settings: s}).gps.rest.text;
+    var p = route('Royal Theater', true, {settings: s});
+    assert.strictEqual(p.title, 'Restroom');
+    assert.strictEqual(p.steps[0].text, line);
+  });
+});
+
 test('route: ROUTE_PAGE echoes the request and carries the page as lines', function() {
   var p = route('Royal Theater', true);
   var m = directory.routeMsg(p);

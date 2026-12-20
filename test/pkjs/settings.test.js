@@ -293,6 +293,18 @@ test('settings page has the Always show button hints switch in Help, off by defa
     'saved choice embedded');
 });
 
+test('Me: closest restroom kind is chosen, saved and sent back', function() {
+  var state = {ships: [], cruise: null, status: {}, me: {}, theme: 'light', reminderLead: 15,
+    api: royal.API, appKey: royal.APPKEY};
+  var html = config.buildPage(state, new Date(2026, 8, 24));
+  new Function(pageScript(html));
+  assert.ok(html.indexOf('id="restroomFor"') !== -1);
+  assert.ok(html.indexOf("segment('restroomFor', S.restroomFor || '')") !== -1, 'either unless saved');
+  assert.ok(html.indexOf('restroomFor: getRestroomFor()') !== -1, 'sent back with the rest');
+  state.restroomFor = 'w';
+  assert.ok(config.buildPage(state, new Date(2026, 8, 24)).indexOf('"restroomFor":"w"') !== -1, 'saved choice embedded');
+});
+
 test('Help: opened from Me, lists controls, notes and the ships with Ship GPS', function() {
   var state = {ships: [], cruise: null, status: {}, me: {}, theme: 'light', reminderLead: 15,
     gpsShips: ['Harmony of the Seas'], shipSides: null, api: royal.API, appKey: royal.APPKEY};

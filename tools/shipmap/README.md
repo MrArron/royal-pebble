@@ -133,6 +133,8 @@ the question to answer on board.
   `now`, and it leaves the Map check card. Anything seen on board still wins:
   reopen or confirm it. App-only disagreements stay `open`, even when `using`
   is `app`.
+- **The Android app shows the same open entries** as Settings > Map check for any ship with a bundled
+  `conflicts-<SHIP>.js`; a new ship gets its checklist there by getting a conflicts file and running the build below.
 - **After any change here**, run `node tools/shipmap/build_conflicts.js`: it
   bundles the open entries into `src/pkjs/data/conflicts-HM.js` for the card
   (the data test fails until it's up to date).

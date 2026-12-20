@@ -756,6 +756,7 @@ function pageState(ships) {
     reserveAlertAt: slice.reserveAlertAt(settings),
     units: settings.units || 'm',
     alwaysHints: settings.alwaysHints === true,
+    restroomFor: settings.restroomFor === 'm' || settings.restroomFor === 'w' ? settings.restroomFor : '',
     androidServes: settings.androidServes === true,
     // For Help > Port and starboard: only on a ship with a map (§12.7).
     shipSides: shipSidesState(bundle, settings),
@@ -964,6 +965,10 @@ function settingsClosed(text) {
   // Home's button hints at every open, not just the first few (§4.6).
   if (typeof r.alwaysHints === 'boolean') {
     settings.alwaysHints = r.alwaysHints;
+  }
+  // Which restrooms "closest restroom" looks for: men's, women's, or either ('').
+  if (r.restroomFor === 'm' || r.restroomFor === 'w' || r.restroomFor === '') {
+    settings.restroomFor = r.restroomFor;
   }
   // The Android app serves the watch: this side stays quiet (appServes).
   if (typeof r.androidServes === 'boolean') {

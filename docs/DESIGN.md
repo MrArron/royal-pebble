@@ -1236,11 +1236,17 @@ period is 60 minutes today. Make it longer if you like.`
   it), walking-distance units (metres, feet, steps), theme, reminder lead
   time, **Evening reminder to reserve** time, ship clock note, device label,
   **Test alerts** (§8.6).
+- **Closest restroom** (Me, next to Walking distances): Either, Men's or Women's (`restroomFor`, default Either). The place
+  page's restroom line, the restroom route and the voice "closest restroom" look for that kind first (the nearest by
+  walking cost, shared restrooms count for both) and fall back to any when the ship has none of that kind there. It
+  doesn't touch Port and starboard (Help), which only says which way round the map is drawn.
 - **Map check** (mapped ships): one row per open conflict
   (`tools/shipmap/conflicts-HM.json`) with what each source says, answered
   `website right` / `app right` / `neither` / `not checked`, an optional
   where and a note; `Flagged on watch – add details` rows; `Found by the app`
-  rows; **Add a problem**; **Copy notes**; Clear notes. Brief: "Map check".
+  rows; **Add a problem**; **Copy notes**; Clear notes. Brief: "Map check". The Android app has the same
+  checklist as **Settings > Map check** (answers, where, note, Add a problem, Copy notes, Clear notes), shown on any ship
+  whose `conflicts-<SHIP>.js` is bundled; answers save on the phone as you type.
 - **Usage log:** entry count and size, **Copy part 1 of N**, Clear log, on/off.
   Brief: "Usage log".
 - **Help** card opens the Help screen (§12.7).
