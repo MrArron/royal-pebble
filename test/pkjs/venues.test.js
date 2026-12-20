@@ -307,6 +307,7 @@ test('EX: lookup finds the names a schedule is likely to use', function() {
    ['Caf' + String.fromCharCode(233) + ' Promenade', 'Cafe Promenade'], ['Crown and Kettle Pub', 'Crown & Kettle Pub'],
    ['R-Bar', 'R Bar'], ['Windjammer', 'Windjammer Marketplace'], ['Main Dining Room', 'Sapphire Dining Room'],
    ['Main Dining Room 4', 'Main Dining Room 4'], ['Next Cruise', 'NextCruise Office'],
+   ['NextCruise', 'NextCruise Office'], ['Library & Card Room', 'Library'], ['Vitality Fitness Center', 'Fitness Center'],
    ['Perfect Day CocoCay', 'Perfect Day at CocoCay']].forEach(function(p) {
     assert.strictEqual(L.lookup(EX, p[0]), p[1], p[0]);
   });
