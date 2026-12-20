@@ -238,6 +238,17 @@ test('a snack or a bite outside dining hours: Cafe Promenade, open 24 hours (own
   assert.strictEqual(voice.parse('Where is Cafe Promenade', OPTS).via, undefined);
 });
 
+test('a deck said right after the place, no "on"/"at" (owner, at sea 2026-12-14)', function() {
+  var r = voice.parse('Boleros from Royal Theater deck four.', OPTS);
+  assert.strictEqual(r.A_target, 'Royal Theater');
+  assert.strictEqual(r.B_target, 'Boleros');
+  assert.strictEqual(voice.parse('Polaros from Royal Theater deck four.', OPTS).B_target, 'Boleros');  // heard at sea
+  r = voice.parse('How do I get to the Windjammer from Royal Theater deck 4', OPTS);
+  assert.strictEqual(r.A_target, 'Royal Theater');
+  r = voice.parse('Royal Theater on deck 4 to Boleros', OPTS);
+  assert.strictEqual(r.A_target, 'Royal Theater');
+});
+
 test('flags: multi-spot, ashore and group places are refused as a location, hot tubs have no route yet', function() {
   assert.strictEqual(voice.parse("I'm on the running track.", OPTS).reason, 'multi_spot');
   assert.strictEqual(voice.parse("I'm at CocoCay.", OPTS).reason, 'ashore');

@@ -76,6 +76,10 @@ var CSS = [
   'border:1px solid var(--outline);border-radius:12px;padding:12px 14px;min-height:48px}',
   'input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:-1px;border-color:var(--primary)}',
   'textarea{min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}',
+  '.sug{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}',
+  '.sug:empty{display:none}',
+  '.sug button{min-height:40px;padding:6px 14px;border-radius:20px;background:var(--secondary-container);',
+  'color:var(--on-secondary-container);font:inherit;font-size:14px}',
   '.help{margin:6px 2px 0;font-size:13px;color:var(--on-surface-variant)}',
   '.help.error{color:var(--error);font-weight:600}.help.ok{color:var(--primary);font-weight:600}',
   '.flab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 6px}.flab label{margin:0}',
@@ -2323,8 +2327,9 @@ function pageMain(S, V, CL, SH) {
     }
     return '<label for="peTitle">What</label><input id="peTitle" maxlength="63" placeholder="Dinner" value="' +
       esc(p.title) + '">' +
-      '<label for="peVenue">Where</label><input id="peVenue" maxlength="31" placeholder="Main Dining Room" value="' +
-      esc(p.venue) + '"><div class="times"><div><label for="peDate">Day</label><select id="peDate">' +
+      '<label for="peVenue">Where</label><input id="peVenue" maxlength="31" placeholder="Main Dining Room" ' +
+      'autocomplete="off" value="' + esc(p.venue) + '"><div class="sug" id="peSug" role="listbox" ' +
+      'aria-label="Place suggestions"></div><div class="times"><div><label for="peDate">Day</label><select id="peDate">' +
       evDates.map(function(d) {
         return '<option value="' + d + '"' + (d === p.date ? ' selected' : '') + '>' + esc(dayLabel(d)) + '</option>';
       }).join('') + '</select></div><div><label for="peTime">Time</label><input type="time" id="peTime" value="' +
@@ -2853,9 +2858,35 @@ function pageMain(S, V, CL, SH) {
     });
   });
 
+  // Where: offer ship places as it's typed (venue table, the owner's edits and
+  // the schedule's own venue names), so it matches what directions know.
+  function placeNames() {
+    var t = S.venues ? S.venues.table : {venues: {}, aliases: {}};
+    return Object.keys(t.venues || {}).concat(schedV.names.filter(Boolean));
+  }
+
+  function showPlaceSuggestions() {
+    var box = $('peSug');
+    var list = V.suggest(placeNames(), $('peVenue').value, 6);
+    box.innerHTML = list.map(function(n) {
+      return '<button type="button" role="option" data-act="peSug" data-v="' + esc(n) + '">' + esc(n) + '</button>';
+    }).join('');
+  }
+
+  $('evMine').addEventListener('input', function(ev) {
+    if (ev.target.id === 'peVenue') {
+      showPlaceSuggestions();
+    }
+  });
+
   $('evMine').addEventListener('click', function(ev) {
     var b = ev.target.closest('[data-act]');
     if (!b) {
+      return;
+    }
+    if (b.getAttribute('data-act') === 'peSug') {
+      $('peVenue').value = b.getAttribute('data-v').slice(0, 31);
+      $('peSug').innerHTML = '';
       return;
     }
     switch (b.getAttribute('data-act')) {

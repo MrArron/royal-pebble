@@ -1203,7 +1203,11 @@ period is 60 minutes today. Make it longer if you like.`
   reserved`; unstarred events that need one say `Reservation needed · star
   it to track`.
 - **My entries:** personal entries (title, place, time) with Add. They
-  get reminders like starred events.
+  get reminders like starred events. The place field suggests ship places as
+  you type (tap one to fill it): the built-in venue table plus the schedule's
+  venue names, matched by start of name, start of a word, or inside it;
+  punctuation and case ignored. Same on the settings page and in the Android
+  app (`PlaceSuggest.kt` mirrors `suggest` in `venues.js`).
 - **FROM YOUR BOOKING:** read-only card of booked orders at the top of their
   day (`Meet 8:45a · ends 11:30a · 2 guests`, `✓ Booked · ★ on the watch`;
   `From your booking. Change it in the Royal app.`).

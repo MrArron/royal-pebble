@@ -744,9 +744,10 @@ function cleanSpan(s) {
   return trim(s);
 }
 
-// "main dining room on @deck:5" -> {span: 'main dining room', deck: 5}.
+// "main dining room on @deck:5" -> {span: 'main dining room', deck: 5}. The
+// word before the deck is optional: "royal theater deck 4" (owner, at sea).
 function deckHint(span) {
-  var m = span.match(/^(.+?) (?:on|at) @deck:(\d{1,2})$/);
+  var m = span.match(/^(.+?)(?: (?:on|at))? @deck:(\d{1,2})$/);
   if (m) {
     return {span: m[1], deck: +m[2]};
   }

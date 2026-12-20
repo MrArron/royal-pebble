@@ -91,6 +91,31 @@ test('lookup ignores case, marks and spaces and follows aliases', function() {
   assert.strictEqual(L.norm('Caf' + String.fromCharCode(233)), 'cafe');
 });
 
+test('suggest: place names while typing a custom event location', function() {
+  var names = Object.keys(HM.venues).concat(['Windjammer Marketplace']);
+  assert.deepStrictEqual(L.suggest(names, ''), []);
+  assert.deepStrictEqual(L.suggest(names, 'zzz'), []);
+  // prefix first, then a word inside the name
+  var roy = L.suggest(names, 'roy');
+  assert.strictEqual(roy[0].indexOf('Royal'), 0);
+  assert.ok(roy.indexOf('Casino Royale') > roy.indexOf('Royal Theater'));
+  assert.ok(L.suggest(names, 'jam').indexOf('Windjammer Marketplace') !== -1);
+  assert.ok(L.suggest(names, 'chefs')[0] === "Chef's Table");
+  assert.ok(L.suggest(names, 'boot and')[0] === 'Boot & Bonnet Pub');
+  assert.ok(L.suggest(names, 'THEATER').indexOf('Royal Theater') !== -1);
+  // the exact name isn't offered back, nothing repeats, and the limit holds
+  assert.strictEqual(L.suggest(names, 'Studio B').indexOf('Studio B'), -1);
+  assert.strictEqual(L.suggest(['Izumi', 'izumi', 'Izumi Express'], 'iz').length, 2);
+  assert.strictEqual(L.suggest(names, 'a', 4).length, 4);
+});
+
+test('suggest: the Android app\'s built-in place list equals the venue table', function() {
+  var kt = require('fs').readFileSync(require('path').join(__dirname,
+    '../../android/royal/src/main/kotlin/io/github/mrarron/royalpebble/settings/PlaceSuggest.kt'), 'utf8');
+  var listed = (kt.match(/^ {8}"(?:[^"\\]|\\.)*"/gm) || []).map(function(l) { return JSON.parse(l.trim()); });
+  assert.deepStrictEqual(listed, Object.keys(HM.venues));
+});
+
 test('resolve: built-in, flagged, edited and confirmed fields', function() {
   var base = HM.venues['Rock Climbing Wall'];  // deck flagged
   var v = L.resolve('Rock Climbing Wall', base, null);

@@ -660,9 +660,50 @@ function venueLib() {
     return out;
   }
 
+  // Place names to offer while someone types a location (custom events). A name
+  // matches when what's typed starts it, starts one of its words, or is inside
+  // it (punctuation, case and "&"/"and" ignored, like lookup). Best matches
+  // first; the exact name already typed isn't offered back.
+  function suggest(names, typed, limit) {
+    var key = norm(typed);
+    if (!key) {
+      return [];
+    }
+    var seen = {};
+    var ranked = [];
+    (names || []).forEach(function(name) {
+      var n = norm(name);
+      if (!n || n === key || has(seen, n)) {
+        return;
+      }
+      seen[n] = 1;
+      var rank = -1;
+      if (n.indexOf(key) === 0) {
+        rank = 0;
+      } else {
+        var starts = String(name).toLowerCase().split(/[^a-z0-9]+/);
+        for (var i = 0; i < starts.length && rank < 0; i++) {
+          if (norm(starts.slice(i).join(' ')).indexOf(key) === 0) {
+            rank = 1;
+          }
+        }
+        if (rank < 0 && n.indexOf(key) > 0) {
+          rank = 2;
+        }
+      }
+      if (rank >= 0) {
+        ranked.push({name: name, rank: rank});
+      }
+    });
+    ranked.sort(function(a, b) {
+      return a.rank - b.rank || a.name.length - b.name.length || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    });
+    return ranked.slice(0, limit || 6).map(function(r) { return r.name; });
+  }
+
   return {
     AREAS: AREAS, ASHORE: ASHORE, POSITIONS: POSITIONS, FIELDS: FIELDS,
-    norm: norm, lookup: lookup, resolve: resolve, setField: setField, resetField: resetField,
+    suggest: suggest, norm: norm, lookup: lookup, resolve: resolve, setField: setField, resetField: resetField,
     scheduleVenues: scheduleVenues, confirm: confirm, entries: entries, counts: counts, deckList: deckList, deckText: deckText,
     nearestDeck: nearestDeck, cabinDeck: cabinDeck, watchLines: watchLines, subLine: subLine,
     groups: groups, reviewQueue: reviewQueue
