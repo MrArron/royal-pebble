@@ -1,6 +1,6 @@
 name: Verify upstream price script
 
-# Daily: if jdeath/CheckRoyalCaribbeanPrice changed its script, copy it into the Android app's
+# Weekly (Mondays): if jdeath/CheckRoyalCaribbeanPrice changed its script, copy it into the Android app's
 # python/upstream/ folder, run our checks and open a pull request. Merging that PR (after you try
 # it against a real booking, see docs/PRICE_SCRIPT_UPDATES.md) publishes the verified copy.
 #
@@ -9,7 +9,7 @@ name: Verify upstream price script
 
 on:
   schedule:
-    - cron: "17 6 * * *"
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +17,10 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  # write: the last step pushes the auto/upstream-script-* branch and opens the PR
+  # (a read-only token gets 403 on the push, which failed every daily run).
+  contents: write
+  pull-requests: write
 
 jobs:
   verify:

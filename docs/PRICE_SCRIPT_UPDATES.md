@@ -12,7 +12,7 @@ bridge `rcp_runner.py`) and the bridge tests in `android/tests/`. Change `DEFAUL
 
 ## Flow
 
-1. **Daily check** (`verify-upstream.yml`, 06:17 UTC, or run it by hand). It clones jdeath's repo and
+1. **Weekly check** (`verify-upstream.yml`, Mondays 06:17 UTC, or run it by hand). It clones jdeath's repo and
    compares the script's bytes with ours. Other upstream commits (docs, other scripts) do nothing.
 2. **If it changed**, the tool copies the script and LICENSE into `upstream/`, writes
    `UPSTREAM_VERSION` (`<full commit> <date>` of the last commit touching the script) and adds the
