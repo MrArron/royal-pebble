@@ -1182,8 +1182,10 @@ period is 60 minutes today. Make it longer if you like.`
   booked events always reach the watch. A day's list leaves hidden events out
   and ends with a count (`N more hidden by your Filters. Search finds them,
   marked Hidden on watch.` on the Android app). "Adventure Ocean Theater"
-  includes the names venues.js maps to it (`Adventure Ocean`, codes `ADVE`,
-  `KIDSTHTER`); the Android app keeps the same list and a test checks it.
+  includes the names that ship's venues.js table maps to it (on Harmony
+  `Adventure Ocean`, codes `ADVE`, `KIDSTHTER`; Explorer lists Adventure Ocean
+  as a venue of its own, so it doesn't count); the Android app keeps the same
+  per-ship list and a test checks it.
 
 ### 12.5 Events
 

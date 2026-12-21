@@ -145,8 +145,8 @@ class SettingsTest {
     // ------------------------------------------------------------ filters (slice.js rules)
 
     private fun ev(title: String, venue: String = "", cat: String = "Activities", sub: String = "", min: Int? = null, max: Int? = null,
-                   fee: Boolean = false, paid: Boolean = false) =
-        Event(title, venue, cat, sub, "2027-03-08", "10:00", 30, false, false, paid, null, min, max, null, fee)
+                   fee: Boolean = false, paid: Boolean = false, ship: String = "") =
+        Event(title, venue, cat, sub, "2027-03-08", "10:00", 30, false, false, paid, null, min, max, null, fee, ship = ship)
 
     @Test
     fun shopIsHiddenUntilFiltersAreChanged() {
@@ -178,7 +178,9 @@ class SettingsTest {
         assertFalse(CruiseData.hiddenByFilters(ev("Trivia With Family Fun Crew"), with("family")))
         assertFalse(CruiseData.hiddenByFilters(ev("Trivia"), with("adult", "young", "family")))
         // Royal's schedule says "Adventure Ocean" too; slice.js reads it as Adventure Ocean Theater (venues.js alias).
-        assertTrue(CruiseData.hiddenByFilters(ev("Adventure Ocean Open House", venue = "Adventure Ocean"), with("family")))
+        assertTrue(CruiseData.hiddenByFilters(ev("Adventure Ocean Open House", venue = "Adventure Ocean", ship = "HM"), with("family")))
+        // Explorer's table lists Adventure Ocean as its own venue, so slice.js doesn't count it there.
+        assertFalse(CruiseData.hiddenByFilters(ev("Adventure Ocean Open House", venue = "Adventure Ocean", ship = "EX"), with("family")))
         assertFalse(CruiseData.hiddenByFilters(ev("Family Coloring", venue = "AO Workshop"), with("young")))
     }
 
@@ -186,9 +188,12 @@ class SettingsTest {
     fun familyVenuesMatchVenuesJs() {
         // Every venues.js alias or code for Adventure Ocean Theater, so the phone marks what the watch hides.
         val js = java.io.File(System.getProperty("fixtures") ?: "../../test/fixtures", "../../src/pkjs/venues.js").readText()
-        val names = Regex("""\['([^']+)', 'Adventure Ocean Theater'\]""").findAll(js).map { it.groupValues[1].lowercase() }.toSet()
+        val hm = js.substring(js.indexOf("  HM: {"), js.indexOf("  EX: {"))
+        val names = Regex("""\['([^']+)', 'Adventure Ocean Theater'\]""").findAll(hm).map { it.groupValues[1].lowercase() }.toSet()
         assertTrue(names.contains("adventure ocean"))
-        assertEquals(names - "adventure ocean theater", CruiseData.FAMILY_VENUES - "adventure ocean theater")
+        assertEquals(names - "adventure ocean theater", CruiseData.FAMILY_VENUES.getValue("HM") - "adventure ocean theater")
+        // No other ship in venues.js aliases a name to the theater yet; a new one needs its own list here.
+        assertEquals(0, Regex("""\['[^']+', 'Adventure Ocean Theater'\]""").findAll(js.substring(js.indexOf("  EX: {"))).count())
     }
 
     @Test
