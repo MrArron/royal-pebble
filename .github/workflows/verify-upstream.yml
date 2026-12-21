@@ -17,7 +17,10 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  # write: the last step pushes the auto/upstream-script-* branch and opens the PR
+  # (a read-only token gets 403 on the push, which failed every daily run).
+  contents: write
+  pull-requests: write
 
 jobs:
   verify:
