@@ -17,7 +17,7 @@
 var slice = require('./slice');
 
 // Kept in step with package.json's version (test/pkjs/log.test.js checks).
-var APP_VERSION = '1.7.10';
+var APP_VERSION = '1.7.13';
 
 var STORE_LOG = 'usageLog';     // {on, label, entries, chars, dropped, version}
 var STORE_NOTES = 'mapNotes';   // [{ms, ...note}]
@@ -546,6 +546,7 @@ function watchEntry(e, sailIso) {
     case 6:
       return {kind: 'alert', detail: (ALERT_KINDS[x] || (x === 255 ? 'alert not in the plan' : 'alert kind ' + x)) +
               ' at ' + cruiseText(b, sailIso) + ' fired ' + (a < 0 ? -a + ' s early' : a + ' s late') +
+              (a > 3600 ? ' (over an hour: treat the lateness figure as unreliable)' : '') +
               (c ? ', opened the app' : ', app was open')};
     case 7:
       return {kind: 'alert', detail: 'alert at ' + cruiseText(b, sailIso) + ' closed with ' +
@@ -584,7 +585,8 @@ function watchEntry(e, sailIso) {
               (c === 2 ? ', closed with Back before it finished' : c ? ', app stayed open' : ', app closed')};
     case 16:
       return {kind: 'voice', detail: (x === 255 ? 'dictation started' : 'dictation ' + (DICTATION[x] || 'status ' + x) +
-              (x === 0 ? ' (' + a + ' bytes)' : '')) + ', turn ' + c + ', ' + Math.round(b / 1024) + ' KB free'};
+              (x === 0 ? ' (' + a + ' bytes)' : '') +
+              (x === 5 || x === 7 || x === 8 ? ' (the Pebble app\'s speech service did not answer; on ship Wi-Fi try Local dictation)' : '')) + ', turn ' + c + ', ' + Math.round(b / 1024) + ' KB free'};
     default:
       return {kind: 'watch', detail: 'entry ' + e.code + ': ' + [x, a, b, c].join(' ')};
   }

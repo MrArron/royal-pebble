@@ -56,6 +56,12 @@ labels.forEach(function(l) {
   }
 });
 
+// Elevator lobbies the plan doesn't label but Royal's app draws (overrides.lobbies: [{bank, deck, x: [port, starboard]}]).
+(ov.lobbies || []).forEach(function(l) {
+  var lob = out.lobbies[l.bank] = out.lobbies[l.bank] || {};
+  (lob[l.deck] = lob[l.deck] || []).push.apply(lob[l.deck], l.x);
+});
+
 // 2. Hand-checked drops (pre-refit labels of rooms that are gone), splits,
 // renames and generic kinds.
 labels.forEach(function(l) {

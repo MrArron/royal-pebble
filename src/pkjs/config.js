@@ -76,6 +76,10 @@ var CSS = [
   'border:1px solid var(--outline);border-radius:12px;padding:12px 14px;min-height:48px}',
   'input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:-1px;border-color:var(--primary)}',
   'textarea{min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}',
+  '.sug{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}',
+  '.sug:empty{display:none}',
+  '.sug button{min-height:40px;padding:6px 14px;border-radius:20px;background:var(--secondary-container);',
+  'color:var(--on-secondary-container);font:inherit;font-size:14px}',
   '.help{margin:6px 2px 0;font-size:13px;color:var(--on-surface-variant)}',
   '.help.error{color:var(--error);font-weight:600}.help.ok{color:var(--primary);font-weight:600}',
   '.flab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 6px}.flab label{margin:0}',
@@ -442,6 +446,12 @@ var HELP_HTML = [
   }).join(''),
   '<p class="help">Not yet: schedule questions (<b>What\'s next?</b>) and opening times. Use Today on the ',
   'watch.</p></div>',
+  '<div class="card" id="placesCard"><h2>My places</h2>',
+  '<p class="muted">Your own names for a cabin or a venue, so voice knows them: <b>How do I get to mom\'s cabin</b>, ',
+  '<b>I\'m at mom\'s cabin</b>. Give each a name and a cabin number, or a venue name. Up to 20.</p>',
+  '<div id="placesList"></div>',
+  '<button class="pill tonal wide" id="placeAdd">Add a place</button>',
+  '<p class="help">Say it the way you would: <b>mom\'s cabin</b> also works as <b>mom cabin</b>. Save the page to keep them.</p></div>',
   '<div class="card" id="voiceCard"><h2>Try a voice phrase</h2>',
   '<p class="muted">What the watch would show for something you say, answered by the phone with your ',
   'cruise, no watch needed. Nothing is set or opened.</p>',
@@ -554,7 +564,10 @@ var BODY = [
   '<label>Walking distances</label><div class="seg" id="units"><button data-v="ft">Feet</button>',
   '<button data-v="m">Metres</button><button data-v="steps">Steps</button></div>',
   '<p class="help">For walking directions in the watch\'s ship directory, from your stateroom. ',
-  'A step is about 0.75 m (2.5 ft).</p></div>',
+  'A step is about 0.75 m (2.5 ft).</p>',
+  '<label>Closest restroom</label><div class="seg" id="restroomFor"><button data-v="">Either</button>',
+  '<button data-v="m">Men\'s</button><button data-v="w">Women\'s</button></div>',
+  '<p class="help">"Closest restroom" on a place page, and asking by voice, looks for this kind. Either finds the nearest of any.</p></div>',
   '<div class="card"><h2>Safety</h2>',
   '<div class="flab"><label for="muster">Muster station</label><span class="fsrc" id="musterSrc" hidden></span></div>',
   '<input id="muster" maxlength="30" placeholder="B4"><div class="fkept" id="musterKept" hidden></div></div>',
@@ -2323,8 +2336,9 @@ function pageMain(S, V, CL, SH) {
     }
     return '<label for="peTitle">What</label><input id="peTitle" maxlength="63" placeholder="Dinner" value="' +
       esc(p.title) + '">' +
-      '<label for="peVenue">Where</label><input id="peVenue" maxlength="31" placeholder="Main Dining Room" value="' +
-      esc(p.venue) + '"><div class="times"><div><label for="peDate">Day</label><select id="peDate">' +
+      '<label for="peVenue">Where</label><input id="peVenue" maxlength="31" placeholder="Main Dining Room" ' +
+      'autocomplete="off" value="' + esc(p.venue) + '"><div class="sug" id="peSug" role="listbox" ' +
+      'aria-label="Place suggestions"></div><div class="times"><div><label for="peDate">Day</label><select id="peDate">' +
       evDates.map(function(d) {
         return '<option value="' + d + '"' + (d === p.date ? ' selected' : '') + '>' + esc(dayLabel(d)) + '</option>';
       }).join('') + '</select></div><div><label for="peTime">Time</label><input type="time" id="peTime" value="' +
@@ -2853,9 +2867,35 @@ function pageMain(S, V, CL, SH) {
     });
   });
 
+  // Where: offer ship places as it's typed (venue table, the owner's edits and
+  // the schedule's own venue names), so it matches what directions know.
+  function placeNames() {
+    var t = S.venues ? S.venues.table : {venues: {}, aliases: {}};
+    return Object.keys(t.venues || {}).concat(schedV.names.filter(Boolean));
+  }
+
+  function showPlaceSuggestions() {
+    var box = $('peSug');
+    var list = V.suggest(placeNames(), $('peVenue').value, 6);
+    box.innerHTML = list.map(function(n) {
+      return '<button type="button" role="option" data-act="peSug" data-v="' + esc(n) + '">' + esc(n) + '</button>';
+    }).join('');
+  }
+
+  $('evMine').addEventListener('input', function(ev) {
+    if (ev.target.id === 'peVenue') {
+      showPlaceSuggestions();
+    }
+  });
+
   $('evMine').addEventListener('click', function(ev) {
     var b = ev.target.closest('[data-act]');
     if (!b) {
+      return;
+    }
+    if (b.getAttribute('data-act') === 'peSug') {
+      $('peVenue').value = b.getAttribute('data-v').slice(0, 31);
+      $('peSug').innerHTML = '';
       return;
     }
     switch (b.getAttribute('data-act')) {
@@ -3450,6 +3490,7 @@ function pageMain(S, V, CL, SH) {
   var getLead = segment('lead', S.reminderLead || 15);
   var getReserveAt = segment('reserveAt', S.reserveAlertAt || 1200);
   var getUnits = segment('units', S.units || 'm');
+  var getRestroomFor = segment('restroomFor', S.restroomFor || '');
 
   // ---- Me > Usage log (docs/PROJECT_BRIEF.md, "Usage log"). Copied in parts,
   // since the Pebble app's WebView can't save or share a file.
@@ -3541,9 +3582,17 @@ function pageMain(S, V, CL, SH) {
     return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' +
       d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
   }
+  // A ship with no Royal app plan to compare (Explorer) is asked "Is the map right?"
+  // with the same stored answers: 'website right' = map right, 'neither' = map wrong.
+  var MC_ANSWERS_MAP = [['website right', 'Map right'], ['neither', 'Map wrong'], ['not checked', 'Not checked']];
+  function mcAnswersFor(conflictId) {
+    var c = MC.conflicts.filter(function(x) { return x.id === conflictId; })[0];
+    return c && !c.app ? MC_ANSWERS_MAP : MC_ANSWERS;
+  }
   function mcChip(n) {
     if (n.type === 'answer') {
-      var a = MC_ANSWERS.filter(function(x) { return x[0] === n.answer; })[0];
+      var a = mcAnswersFor(n.conflict || String(n.id || '').slice(2)).filter(function(x) { return x[0] === n.answer; })[0] ||
+        MC_ANSWERS.filter(function(x) { return x[0] === n.answer; })[0];
       return n.answer && n.answer !== 'not checked' ? '<span class="schip done">' + a[1] + '</span>' :
         mcHasDetails(n) ? '<span class="schip done">Noted</span>' : '<span class="schip need">Not checked</span>';
     }
@@ -3584,12 +3633,17 @@ function pageMain(S, V, CL, SH) {
     MC.conflicts.forEach(function(c) {
       var id = 'c:' + c.id;
       var n = mcNotes[id] || {id: id, type: 'answer'};
-      html.push(mcItem(id, n, esc(c.check), esc(c.venues ? c.venues.join(', ') : 'Deck ' + c.deck + ' restrooms'),
-        '<p class="src"><b>Website plans:</b> ' + esc(c.svg) + '</p><p class="src"><b>Royal app:</b> ' +
-        esc(c.app) + '</p>' + (c.schedule ? '<p class="src"><b>Royal&#39;s schedule:</b> ' + esc(c.schedule) + '</p>' : '') +
+      var about = c.venues ? c.venues.join(', ') : c.deck ? 'Deck ' + c.deck + (c.kind === 'restroom' ? ' restrooms' : '') : 'Whole ship';
+      html.push(mcItem(id, n, esc(c.check), esc(about),
+        (c.how ? '<p class="src"><b>How to check:</b> ' + esc(c.how) + '</p>' : '') +
+        '<p class="src"><b>Website plans:</b> ' + esc(c.svg) + '</p>' +
+        (c.app ? '<p class="src"><b>Royal app:</b> ' + esc(c.app) + '</p>' : '') +
+        (c.web ? '<p class="src"><b>Other web pages:</b> ' + esc(c.web) + '</p>' : '') +
+        (c.schedule ? '<p class="src"><b>Royal&#39;s schedule:</b> ' + esc(c.schedule) + '</p>' : '') +
         '<p class="src"><b>The map uses:</b> ' +
         esc(c.using === 'svg' ? 'the website plans' : c.using === 'app' ? 'the Royal app' : c.using) + '</p>' +
-        '<label>Which is right?</label>' + mcSeg('answer', n.answer || 'not checked', MC_ANSWERS, 'ans'), false));
+        '<label>' + (c.app ? 'Which is right?' : 'Is the map right?') + '</label>' +
+        mcSeg('answer', n.answer || 'not checked', mcAnswersFor(c.id), 'ans'), false));
     });
     var groups = [['flag', 'Flagged on the watch'], ['found', 'Found by the app'], ['added', 'Problems you added']];
     groups.forEach(function(g) {
@@ -4055,6 +4109,7 @@ function pageMain(S, V, CL, SH) {
       reminderLead: parseInt(getLead(), 10),
       reserveAlertAt: parseInt(getReserveAt(), 10),
       units: getUnits(),
+      restroomFor: getRestroomFor(),
       me: {}
     };
     r.me.src = {};
@@ -4099,6 +4154,9 @@ function pageMain(S, V, CL, SH) {
     }
     if (voiceTry) {
       r.voiceTest = voiceTry;
+    }
+    if (placesChanged) {
+      r.places = myPlaces;
     }
     if (VS && vChanged) {
       r.venues = {ship: VS.ship, overrides: vOver};
@@ -4146,6 +4204,51 @@ function pageMain(S, V, CL, SH) {
   }
   $('save').addEventListener('click', function() { close('save'); });
   var voiceTry = '';
+  var myPlaces = JSON.parse(JSON.stringify(S.places || []));
+  var placesChanged = false;
+  function renderPlaces() {
+    var list = $('placesList');
+    list.innerHTML = '';
+    myPlaces.forEach(function(e, i) {
+      var row = document.createElement('div');
+      row.className = 'chg';
+      var name = document.createElement('input');
+      name.maxLength = 40;
+      name.placeholder = 'Name, e.g. Mom\'s cabin';
+      name.value = e.name || '';
+      var to = document.createElement('input');
+      to.maxLength = 40;
+      to.placeholder = 'Cabin number or venue';
+      to.value = e.cabin || e.place || '';
+      var del = document.createElement('button');
+      del.className = 'textbtn';
+      del.textContent = 'Remove';
+      function sync() {
+        var v = to.value.trim();
+        myPlaces[i] = /^\d{3,5}$/.test(v) ? {name: name.value, cabin: v} : {name: name.value, place: v};
+        placesChanged = true;
+      }
+      name.addEventListener('input', sync);
+      to.addEventListener('input', sync);
+      del.addEventListener('click', function() {
+        myPlaces.splice(i, 1);
+        placesChanged = true;
+        renderPlaces();
+      });
+      row.appendChild(name);
+      row.appendChild(to);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+  $('placeAdd').addEventListener('click', function() {
+    if (myPlaces.length < 20) {
+      myPlaces.push({name: '', place: ''});
+      placesChanged = true;
+      renderPlaces();
+    }
+  });
+  renderPlaces();
   $('voiceTryGo').addEventListener('click', function() {
     voiceTry = $('voiceTry').value.trim();
     if (voiceTry) {
@@ -4181,7 +4284,7 @@ function pad2(n) {
 }
 
 // state: {ships, cruise, status, itinerary, days, categories, hiddenCats, ageFilters, showFeatured, schedule, stars,
-//         personal, venues, me, theme, reminderLead, reserveAlertAt, units, alwaysHints, androidServes,
+//         personal, venues, me, theme, reminderLead, reserveAlertAt, units, restroomFor, alwaysHints, androidServes,
 //         shipSides ({ship, name, decks, all, flipDecks, confirmed} or null), gpsShips (names), api, appKey}
 function buildPage(state, now) {
   now = now || new Date();

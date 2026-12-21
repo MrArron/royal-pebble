@@ -1054,6 +1054,11 @@
     "likelihood": "medium"
    },
    {
+    "text": "polaros",
+    "type": "near-word",
+    "likelihood": "medium"
+   },
+   {
     "text": "boleros bar",
     "type": "other",
     "likelihood": "low"
@@ -2070,6 +2075,12 @@
    },
    {
     "text": "scooter bar",
+    "type": "near-word",
+    "likelihood": "high",
+    "observed": true
+   },
+   {
+    "text": "schooner bark",
     "type": "near-word",
     "likelihood": "high",
     "observed": true

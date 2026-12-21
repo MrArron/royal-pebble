@@ -314,6 +314,13 @@ class SettingsTest {
     }
 
     @Test
+    fun theRestroomKindIsMensWomensOrEither() {
+        assertEquals("", SettingsRules.restroomFor(JsonObject(emptyMap())))
+        assertEquals("w", SettingsRules.restroomFor(JsonObject(mapOf("restroomFor" to JsonPrimitive("w")))))
+        assertEquals("", SettingsRules.restroomFor(JsonObject(mapOf("restroomFor" to JsonPrimitive("x")))))
+    }
+
+    @Test
     fun aPlanRoundTripsBetweenPhones() {
         val mine = store()
         var text = ""

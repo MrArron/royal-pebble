@@ -91,6 +91,31 @@ test('lookup ignores case, marks and spaces and follows aliases', function() {
   assert.strictEqual(L.norm('Caf' + String.fromCharCode(233)), 'cafe');
 });
 
+test('suggest: place names while typing a custom event location', function() {
+  var names = Object.keys(HM.venues).concat(['Windjammer Marketplace']);
+  assert.deepStrictEqual(L.suggest(names, ''), []);
+  assert.deepStrictEqual(L.suggest(names, 'zzz'), []);
+  // prefix first, then a word inside the name
+  var roy = L.suggest(names, 'roy');
+  assert.strictEqual(roy[0].indexOf('Royal'), 0);
+  assert.ok(roy.indexOf('Casino Royale') > roy.indexOf('Royal Theater'));
+  assert.ok(L.suggest(names, 'jam').indexOf('Windjammer Marketplace') !== -1);
+  assert.ok(L.suggest(names, 'chefs')[0] === "Chef's Table");
+  assert.ok(L.suggest(names, 'boot and')[0] === 'Boot & Bonnet Pub');
+  assert.ok(L.suggest(names, 'THEATER').indexOf('Royal Theater') !== -1);
+  // the exact name isn't offered back, nothing repeats, and the limit holds
+  assert.strictEqual(L.suggest(names, 'Studio B').indexOf('Studio B'), -1);
+  assert.strictEqual(L.suggest(['Izumi', 'izumi', 'Izumi Express'], 'iz').length, 2);
+  assert.strictEqual(L.suggest(names, 'a', 4).length, 4);
+});
+
+test('suggest: the Android app\'s built-in place list equals the venue table', function() {
+  var kt = require('fs').readFileSync(require('path').join(__dirname,
+    '../../android/royal/src/main/kotlin/io/github/mrarron/royalpebble/settings/PlaceSuggest.kt'), 'utf8');
+  var listed = (kt.match(/^ {8}"(?:[^"\\]|\\.)*"/gm) || []).map(function(l) { return JSON.parse(l.trim()); });
+  assert.deepStrictEqual(listed, Object.keys(HM.venues));
+});
+
 test('resolve: built-in, flagged, edited and confirmed fields', function() {
   var base = HM.venues['Rock Climbing Wall'];  // deck flagged
   var v = L.resolve('Rock Climbing Wall', base, null);
@@ -276,6 +301,60 @@ test('short names fit the reminder alert', function() {
   assert.strictEqual(f.short('Adventure Ocean'), 'Ocean Theater', 'through an alias');
   assert.strictEqual(f.short('Boardwalk Dog House'), 'Boardwalk Dog House', 'cut on the watch instead');
   assert.strictEqual(f.short('Somewhere New'), 'Somewhere New');
+});
+
+var EX = venues.builtIn('EX');
+
+test('EX: built-in table is well formed', function() {
+  var names = Object.keys(EX.venues);
+  assert.strictEqual(names.length, 71);
+  names.forEach(function(n) {
+    var v = EX.venues[n];
+    assert.ok(v.neighborhood === null || v.neighborhood === venues.ASHORE || venues.AREAS.indexOf(v.neighborhood) !== -1, n);
+    assert.ok(v.position === null || L.POSITIONS.indexOf(v.position) !== -1, n);
+    assert.deepStrictEqual(v.decks, v.decks.slice().sort(function(a, b) { return a - b; }), n);
+    v.decks.forEach(function(d) { assert.ok(d >= 2 && d <= 15, n + ' deck ' + d); });
+  });
+  // No alias hides a venue, shares a key with another alias, or points nowhere.
+  var keys = {};
+  names.forEach(function(n) { keys[L.norm(n)] = n; });
+  Object.keys(EX.aliases).forEach(function(a) {
+    assert.ok(EX.venues[EX.aliases[a]], 'alias target ' + EX.aliases[a]);
+    var k = L.norm(a);
+    assert.ok(!keys[k] || keys[k] === EX.aliases[a], 'alias ' + a + ' clashes with ' + keys[k]);
+    keys[k] = EX.aliases[a];
+  });
+  assert.deepStrictEqual(EX.codes, {}, 'Explorer\'s schedule codes are not known yet');
+});
+
+test('EX: lookup finds the names a schedule is likely to use', function() {
+  [['The Palace Theater', 'The Palace Theatre'], ['Palace Theatre', 'The Palace Theatre'], ['Studio B', 'Studio B'],
+   ['Caf' + String.fromCharCode(233) + ' Promenade', 'Cafe Promenade'], ['Crown and Kettle Pub', 'Crown & Kettle Pub'],
+   ['R-Bar', 'R Bar'], ['Windjammer', 'Windjammer Marketplace'], ['Main Dining Room', 'Sapphire Dining Room'],
+   ['Main Dining Room 4', 'Main Dining Room 4'], ['Next Cruise', 'NextCruise Office'],
+   ['NextCruise', 'NextCruise Office'], ['Library & Card Room', 'Library'], ['Vitality Fitness Center', 'Fitness Center'],
+   ['Perfect Day CocoCay', 'Perfect Day at CocoCay']].forEach(function(p) {
+    assert.strictEqual(L.lookup(EX, p[0]), p[1], p[0]);
+  });
+  assert.strictEqual(L.lookup(EX, 'Central Park'), null);
+  var f = venues.venueFinder('EX', {}, 'Deck 9');
+  assert.deepStrictEqual(f.where('The Palace Theatre'), {deck: 4, deckTo: 0, pos: 1, ashore: false, rel: -5});
+});
+
+test('EX: short names fit the reminder alert', function() {
+  var pack = require('../../src/pkjs/pack');
+  var shortened = 0;
+  Object.keys(EX.venues).forEach(function(n) {
+    var v = EX.venues[n];
+    if (v.short) {
+      shortened++;
+      assert.ok(pack.utf8(n, 99).length > pack.ALARM_VENUE_MAX, n + ' fits without a short name');
+      assert.ok(pack.utf8(v.short, 99).length <= pack.ALARM_VENUE_MAX, v.short);
+    } else {
+      assert.ok(pack.utf8(n, 99).length <= pack.ALARM_VENUE_MAX, n + ' needs a short name');
+    }
+  });
+  assert.strictEqual(shortened, 17);
 });
 
 test('review queue follows the list order', function() {

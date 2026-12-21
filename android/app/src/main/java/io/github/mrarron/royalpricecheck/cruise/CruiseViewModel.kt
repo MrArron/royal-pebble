@@ -46,6 +46,14 @@ object CruiseHome {
         out ?: StarReconciler.KEEP.reconcile(old, new, stars, settings, nowMs, times)
     }
 
+    /** Whether making [shipCode] [sailDate] the followed sailing must wait because the followed one is a cruise under way ([SailingGuard]). */
+    fun holds(app: Application, shipCode: String, sailDate: String): Boolean {
+        val st = store(app)
+        val active = st.sailing() ?: return false
+        val dates = io.github.mrarron.royalpebble.settings.CruiseData.itinerary(st.bundle()).map { it.date }
+        return io.github.mrarron.royalpebble.store.SailingGuard.holds(active.shipCode, active.sailDate, dates, shipCode, sailDate, java.time.LocalDate.now().toString())
+    }
+
     fun store(app: Application): CruiseStore =
         store ?: synchronized(this) { store ?: CruiseStore(File(app.filesDir, "cruise"), bigStack).also { store = it } }
 }
@@ -183,6 +191,11 @@ class CruiseViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Makes a kept sailing the one the app screens and the watch follow. */
     fun useSailing(shipCode: String, sailDate: String) {
+        if (CruiseHome.holds(getApplication(), shipCode, sailDate)) {
+            WatchHost.logApp(getApplication(), "sailing", "kept following the cruise under way; did not switch to $shipCode $sailDate (the watch stays on this cruise)")
+            message = io.github.mrarron.royalpebble.store.SailingGuard.MESSAGE
+            return
+        }
         if (!store.activate(shipCode, sailDate)) return
         WatchHost.logApp(getApplication(), "sailing", "app now follows $shipCode $sailDate (picked in Trip)")
         saved("sailing switched")

@@ -190,4 +190,21 @@ class QuietHoursTest {
         assertEquals(QuietHours(), QuietHours.of(0, 24 * 60))
         assertEquals(QuietHours(9 * 60, 22 * 60), QuietHours.of(9 * 60, 22 * 60))
     }
+
+    @Test
+    fun unpricedWatchesSayWhy() {
+        val w1 = PriceWatch("a", "Drink package", "pt_beverage", "1", shipCode = "HM", sailDate = "2026-12-12")
+        val w2 = PriceWatch("b", "Internet", "pt_internet", "2", shipCode = "HM", sailDate = "2026-12-12")
+        val w3 = PriceWatch("c", "Spa", "pt_spa", "3", shipCode = "HM", sailDate = "2026-12-12")
+        val rows = listOf(
+            WatchedRow("r1", "pt_beverage/1", "Drink package", null, "USD", "not_available_for_passenger", "HM", "20261212"),
+            WatchedRow("r2", "pt_internet/2", "Internet", 20.0, "USD", "priced", "HM", "20270306"),
+        )
+        val u = PriceWatches.apply(listOf(w1, w2, w3), rows, 1L)
+        val lines = PriceWatches.explainUnpriced(u.watches, rows)
+        assertEquals(3, lines.size)
+        assertTrue(lines[0], lines[0].contains("Drink package") && lines[0].contains("script status not_available_for_passenger"))
+        assertTrue(lines[1], lines[1].contains("only on other sailings (HM 20270306)") && lines[1].contains("HM 20261212"))
+        assertTrue(lines[2], lines[2].contains("no row for pt_spa/3"))
+    }
 }

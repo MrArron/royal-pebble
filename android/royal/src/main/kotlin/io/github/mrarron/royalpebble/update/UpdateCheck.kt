@@ -44,8 +44,10 @@ object UpdateCheck {
     const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
 
     sealed interface Result {
-        /** The newest release is this build's version, or older. */
+        /** The newest stable release is this build's version. */
         data class UpToDate(val latest: String) : Result
+        /** This build is newer than the newest stable release (a test or pre-release build): nothing to offer. */
+        data class NewerBuild(val installed: String, val latest: String) : Result
         data class Available(val release: ReleaseInfo) : Result
         /** [reason] is short and safe to show and to put in the log. */
         data class Failed(val reason: String) : Result
@@ -65,7 +67,11 @@ object UpdateCheck {
         val release = try { parseRelease(response.body) } catch (e: IllegalArgumentException) {
             return Result.Failed(e.message ?: "unreadable answer")
         }
-        return if (isNewer(release.version, installedVersion)) Result.Available(release) else Result.UpToDate(release.version)
+        return when {
+            isNewer(release.version, installedVersion) -> Result.Available(release)
+            isNewer(installedVersion, release.version) -> Result.NewerBuild(installedVersion, release.version)
+            else -> Result.UpToDate(release.version)
+        }
     }
 
     /** The newest release whether or not it is newer than this build (the watch app button wants the file either way): Available, or Failed with a short reason. */
@@ -76,6 +82,9 @@ object UpdateCheck {
         val o = try { parseJson(json) as? JsonObject } catch (e: Exception) { null }
             ?: throw IllegalArgumentException("unreadable answer")
         fun str(e: JsonObject, k: String) = (e[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        // releases/latest never returns these; refuse them anyway so a test build is never offered.
+        if ((o["prerelease"] as? JsonPrimitive)?.content == "true" || (o["draft"] as? JsonPrimitive)?.content == "true")
+            throw IllegalArgumentException("the newest release is a pre-release, not a stable one")
         val tag = str(o, "tag_name") ?: throw IllegalArgumentException("no release tag")
         val version = tag.removePrefix("v")
         if (parseVersion(version) == null) throw IllegalArgumentException("release tag $tag isn't a version")
@@ -102,6 +111,11 @@ object UpdateCheck {
         if (parts.size < 2 || parts.size > 4) return null
         return parts.map { it.toIntOrNull() ?: return null }
     }
+
+    /** The line Settings > About shows for an equal or newer build; the same words go to the log. */
+    fun upToDateText(latest: String) = "Up to date (latest release $latest)."
+    fun newerBuildText(installed: String, latest: String) =
+        "You have a newer build than the latest release (installed $installed, latest $latest)."
 
     /** True when [candidate] is a higher version than [installed]; an unknown installed version ("?") never updates. */
     fun isNewer(candidate: String, installed: String): Boolean {
